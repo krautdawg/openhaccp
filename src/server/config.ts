@@ -1,11 +1,14 @@
 import { fileURLToPath } from 'node:url';
+import { BRAND } from '../shared/brand.ts';
 const env = process.env;
 
 export const config = {
-  port: Number(env.PORT ?? 3300),
+  port: Number(env.PORT ?? 3400),
+  /** Search engines may index the pages only with ALLOW_INDEXING=true; otherwise every page says noindex. */
+  allowIndexing: env.ALLOW_INDEXING === 'true',
   /** API requests per minute and client address (one office behind one address shares it) */
   rateLimitPerMinute: Math.max(Number(env.RATE_LIMIT_PER_MINUTE ?? 600) || 600, 60),
-  databaseUrl: env.DATABASE_URL ?? 'postgres://openverein:openverein@localhost:54329/openverein',
+  databaseUrl: env.DATABASE_URL ?? 'postgres://openapps:openapps@localhost:55440/chassis_dev',
   cookieSecure: env.COOKIE_SECURE === 'true',
   // Comma-separated proxy addresses/CIDRs whose X-Forwarded-For is trusted (e.g. "127.0.0.1,172.16.0.0/12").
   // Empty = trust no proxy, so clients cannot pick their own rate-limit key.
@@ -14,11 +17,11 @@ export const config = {
   // Hours between demo resets; 0 = never. Capped at 24 days (setInterval's limit).
   demoResetHours: demoResetHours(env.DEMO_RESET_HOURS),
   // Public address of this installation, used in links inside e-mails.
-  publicUrl: (env.PUBLIC_URL ?? `http://localhost:${env.PORT ?? 3300}`).replace(/\/$/, ''),
+  publicUrl: (env.PUBLIC_URL ?? `http://localhost:${env.PORT ?? 3400}`).replace(/\/$/, ''),
   // Uploaded files, stored by SHA-256 (content-addressed). Mount a volume here in production.
   filesDir: env.FILES_DIR ?? 'data/files',
-  smtpUrl: env.SMTP_URL ?? 'smtp://localhost:11025',
-  mailFrom: env.MAIL_FROM ?? 'OpenVerein <verein@example.org>',
+  smtpUrl: env.SMTP_URL ?? 'smtp://localhost:11125',
+  mailFrom: env.MAIL_FROM ?? BRAND.mailFrom,
   // shortcut: a fixed development key when DATA_KEY is unset outside production; set a real one for any club data.
   dataKey: env.DATA_KEY || (env.NODE_ENV === 'production' ? '' : 'b3BlbnZlcmVpbi1kZXZlbG9wbWVudC1rZXktbm90LXNlY3JldA=='),
   // Webhooks to private addresses or plain http: only for development and tests (SSRF guard).
@@ -32,8 +35,6 @@ export const config = {
   oidcAllowHttp: env.OIDC_ALLOW_HTTP === 'true',
   /** OIDC issuers (and the endpoints they name) in private networks: only for development and tests. */
   oidcAllowPrivate: env.OIDC_ALLOW_PRIVATE === 'true',
-  /** PayPal API base instead of api-m.(sandbox.)paypal.com: only for tests (a local stand-in); never a club setting. */
-  paypalApiBase: env.PAYPAL_API_BASE || null as string | null,
   /**
    * Count an OIDC sign-in as the second factor when the ID token proves MFA (#140): `amr` holds a value from oidcMfaAmr
    * (default `mfa`; never a combination of methods, RFC 8176) or `acr` is one of oidcMfaAcr.

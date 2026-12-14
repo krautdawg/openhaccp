@@ -1,44 +1,37 @@
 import { sql } from 'kysely';
-import { capGrants } from '../agents/tokens.ts';
 import type { Db, JobKind } from '../db.ts';
 import { JobError, type Job, type JobContext } from './job.ts';
 import { Problem } from '../http/problem.ts';
 import { loadGrants, mfaRequired, type Actor } from '../policy.ts';
 import { config } from '../config.ts';
 import { runFullExport } from '../exports/fullJob.ts';
-import { runMemberBulk } from '../members/bulkJob.ts';
 
 export type { Job } from './job.ts';
 
 /** A handler checks the actor's current permission itself and returns the result file, if any. */
 type Handler = (ctx: JobContext) => Promise<{ fileId?: string; result?: unknown }>;
 
-const HANDLERS: Record<JobKind, Handler> = { full_export: runFullExport, member_bulk: runMemberBulk };
-export const JOB_LABEL: Record<JobKind, string> = { full_export: 'Gesamtexport', member_bulk: 'Sammelaktion Mitglieder' };
+/** A product adds its long-running jobs here (and to the job kind check in its migration). */
+const HANDLERS: Record<JobKind, Handler> = { full_export: runFullExport };
+export const JOB_LABEL: Record<JobKind, string> = { full_export: 'Gesamtexport' };
 
 /** A running job whose claim is older than this counts as crashed; it is retried once, then failed. */
 const STALE_MINUTES = 30;
 const MAX_ATTEMPTS = 2;
 
 /** The starting user as they are now: a deactivated account or a removed role stops the job. */
-async function currentActor(db: Db, job: Job, lock = false): Promise<Actor> {
+async function currentActor(db: Db, job: Job): Promise<Actor> {
   const user = job.created_by ? await db.selectFrom('app_user').innerJoin('organization', 'organization.id', 'app_user.organization_id').select(['app_user.id', 'app_user.name', 'app_user.status', 'app_user.organization_id', 'app_user.totp_enabled_at', 'app_user.passkey_count', 'organization.is_demo', 'organization.oidc_enabled']).where('app_user.id', '=', job.created_by).executeTakeFirst() : undefined;
   if (!user || user.status !== 'active' || user.organization_id !== job.organization_id) throw new JobError('Das Konto, das die Aufgabe gestartet hat, ist nicht mehr aktiv.');
   const grants = await loadGrants(db, user.id);
-  // The second factor as it is now, as for a session: a reset second factor closes finance data to the job too. No
+  // The second factor as it is now, as for a session: a reset second factor closes MFA modules to the job too. No
   // fresh confirmation (`at`): a job never passes a step-up check.
   const demo = config.demoMode || user.is_demo;
-  // A person whose second factor is the provider's MFA (#140) counts while the operator trusts it, the club still uses the
-  // provider and such a session is open; never for an agent's job (as for agent tokens themselves, `auth/session.ts`).
-  const oidc = !job.token_id && config.oidcTrustMfa && user.oidc_enabled && !!(await db.selectFrom('session').select('token_hash').where('user_id', '=', user.id).where('mfa_oidc', '=', true).where('expires_at', '>', new Date()).executeTakeFirst());
+  // A person whose second factor is the provider's MFA counts while the operator trusts it, the organisation still uses
+  // the provider and such a session is open.
+  const oidc = config.oidcTrustMfa && user.oidc_enabled && !!(await db.selectFrom('session').select('token_hash').where('user_id', '=', user.id).where('mfa_oidc', '=', true).where('expires_at', '>', new Date()).executeTakeFirst());
   const mfa = { required: !demo && mfaRequired(grants), enrolled: demo || !!user.totp_enabled_at || user.passkey_count > 0 || oidc, at: null };
-  if (!job.token_id) return { kind: 'user', id: user.id, userId: user.id, name: user.name, organizationId: job.organization_id, grants, mfa };
-  // Started by an agent: its token's narrowed rights, and a revoked or expired token stops the job.
-  const q = db.selectFrom('personal_token').selectAll().where('id', '=', job.token_id).where('revoked_at', 'is', null).where('expires_at', '>', new Date());
-  // In the mutation's transaction the token row is locked: a revocation either lands before (the job stops) or after.
-  const t = await (lock ? q.forShare() : q).executeTakeFirst();
-  if (!t) throw new JobError('Das Agenten-Token, das die Aufgabe gestartet hat, gilt nicht mehr.');
-  return { kind: 'user', via: 'token', tokenId: t.id, id: user.id, userId: user.id, name: `${user.name} (Agent: ${t.name})`, organizationId: job.organization_id, grants: capGrants(grants, t), mfa };
+  return { kind: 'user', id: user.id, userId: user.id, name: user.name, organizationId: job.organization_id, grants, mfa };
 }
 
 /** Runs queued jobs one after another until none is left; returns how many ran. */
@@ -71,7 +64,7 @@ export async function processJobs(db: Db) {
         const row = await tx.selectFrom('job').select('id').where('id', '=', job.id).where('attempts', '=', job.attempts).where('status', '=', 'running').forUpdate().executeTakeFirst();
         if (!row) throw new JobError('Die Aufgabe wurde inzwischen neu gestartet.');
         // The rights as they are now, in this transaction: a revoked token or changed role stops the job before it writes.
-        const now = await currentActor(tx, job, true);
+        const now = await currentActor(tx, job);
         if (JSON.stringify(now.grants) !== JSON.stringify(actor.grants) || now.mfa?.enrolled !== actor.mfa?.enrolled) throw new JobError('Die Rechte haben sich geändert, seit die Aufgabe begann. Bitte neu starten.');
       };
       const result = await HANDLERS[job.kind]({ db, job, actor, progress, owned });

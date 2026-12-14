@@ -9,7 +9,7 @@ import { config } from '../config.ts';
 import { decrypt, encrypt } from '../crypto.ts';
 import type { Db } from '../db.ts';
 import { notFound, Problem } from '../http/problem.ts';
-import { isClubAdmin, requireStepUp } from '../policy.ts';
+import { isAdmin, requireStepUp } from '../policy.ts';
 import { baseUrlOf, tenantForRequest } from '../tenant.ts';
 import { guardedFetch } from '../http/guardedFetch.ts';
 import { ticketFor, userActor } from './auth.ts';
@@ -92,7 +92,7 @@ export const oidcRoutes: FastifyPluginAsyncZod = async (app) => {
     if (!t || !c) throw notFound('Anmeldung über das Vereins-Konto');
     // A step-up belongs to the signed-in person; the callback checks the provider signs in the same one.
     const stepup = req.query.stepup ? requireActor(req) : undefined;
-    if (stepup && (!config.oidcTrustMfa || stepup.kind !== 'user' || stepup.via === 'token' || stepup.organizationId !== t.id)) throw new Problem(409, 'oidc-step-up-off', 'Die Bestätigung über das Vereins-Konto ist nicht eingeschaltet.');
+    if (stepup && (!config.oidcTrustMfa || stepup.kind !== 'user' || stepup.organizationId !== t.id)) throw new Problem(409, 'oidc-step-up-off', 'Die Bestätigung über das Vereins-Konto ist nicht eingeschaltet.');
     const verifier = client.randomPKCECodeVerifier();
     const state = client.randomState();
     const nonce = client.randomNonce();
@@ -182,13 +182,13 @@ export const oidcRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.get('/settings/oidc', { schema: { tags, summary: 'Einstellungen der Anmeldung über das Vereins-Konto (ohne Geheimnis)', response: { 200: settingsDto } } }, async (req) => {
     const actor = requireActor(req);
-    if (!isClubAdmin(actor)) throw new Problem(403, 'forbidden', 'Das richten nur Admins ein.', undefined, { permission: 'admin' });
+    if (!isAdmin(actor)) throw new Problem(403, 'forbidden', 'Das richten nur Admins ein.', undefined, { permission: 'admin' });
     return settingsOf(actor.organizationId);
   });
 
   app.put('/settings/oidc', { schema: { tags, summary: 'Anmeldung über das Vereins-Konto einrichten (Issuer, Client-ID, Client-Secret)', body: z.object({ enabled: z.boolean(), issuer: z.url().max(300).nullable(), clientId: z.string().trim().max(300).nullable(), clientSecret: z.string().max(500).optional(), label: z.string().trim().max(60).nullable() }), response: { 200: settingsDto } } }, async (req) => {
     const actor = requireActor(req);
-    if (!isClubAdmin(actor)) throw new Problem(403, 'forbidden', 'Das richten nur Admins ein.', undefined, { permission: 'admin' });
+    if (!isAdmin(actor)) throw new Problem(403, 'forbidden', 'Das richten nur Admins ein.', undefined, { permission: 'admin' });
     requireStepUp(actor);
     const b = req.body;
     if (b.issuer && !b.issuer.startsWith('https://') && !config.oidcAllowHttp) throw new Problem(400, 'validation', 'Die Eingaben sind nicht gültig.', undefined, { errors: [{ field: 'issuer', message: 'Der Issuer muss mit https:// beginnen.' }] });

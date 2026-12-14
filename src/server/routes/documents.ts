@@ -9,8 +9,8 @@ import { deleteChain, deletionBlocker, lockChain } from '../files/chain.ts';
 import { getBlob, putBlob } from '../files/store.ts';
 import { notFound, Problem } from '../http/problem.ts';
 import { uploadName } from '../http/upload.ts';
-import { loadMemberRow, orgToday } from '../members/query.ts';
-import { can, requirePermission, scopeOf, type Actor } from '../policy.ts';
+import { orgToday } from '../tenant.ts';
+import { requirePermission, type Actor } from '../policy.ts';
 import { patchOf } from '../../shared/patch.ts';
 
 const tags = ['documents'];
@@ -22,56 +22,31 @@ const addYears = (date: string, n: number) => `${Number(date.slice(0, 4)) + n}${
 // Vouchers (Buchungsbelege) are kept 8 years after the end of the calendar year (§ 147 AO, § 257 HGB).
 const retainUntil = (cls: RetentionClass, today: string) => (cls === 'voucher' ? addYears(`${today.slice(0, 4)}-12-31`, 8) : null);
 
-/** Effective access of a folder: its own groups, else its parent's; null means everyone with documents access. */
-export function effectiveGroups(folders: FolderRow[], id: string | null): string[] | null {
-  for (let f = folders.find((x) => x.id === id), depth = 0; f && depth < 50; f = folders.find((x) => x.id === f!.parent_id), depth++) {
-    if (f.group_ids) return f.group_ids;
-  }
-  return null;
-}
-
-// The online signed mandate carries the full IBAN: the same rule as IBAN columns in member lists (cf. ibanActor/seesIban
-// in members.ts): a SEPA reader whose grant does not hide the IBAN, for this member, with an enrolled second factor.
-const ibanActor = (actor: Actor): Actor => ({ ...actor, grants: actor.grants.filter((g) => g.permissions.sepa && g.permissions.sepa !== 'none' && !g.restricted.includes('iban')) });
-const signedMandate = sql<boolean>`exists (select 1 from sepa_mandate s where s.signature_file_id = file.id)`;
-
 export const documentRoutes: FastifyPluginAsyncZod = async (app) => {
   const { db } = app;
-
-  async function seesIbanOf(actor: Actor, memberId: string) {
-    const a = ibanActor(actor);
-    if (!can(actor, 'sepa', 'read') || actor.mfa?.enrolled !== true || !a.grants.length) return false;
-    return loadMemberRow(db, a, memberId, 'read', 'sepa').then(() => true, () => false);
-  }
 
   // Uploads send raw bytes. application/octet-stream is not a CORS-simple type, so a cross-site form cannot send it;
   // the origin check in app.ts still applies.
   app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: MAX_FILE_BYTES }, (_req, body, done) => done(null, body));
 
   const allFolders = (actor: Actor) => db.selectFrom('folder').selectAll().where('organization_id', '=', actor.organizationId).orderBy('name').execute();
-  const allowed = (actor: Actor, mode: 'read' | 'write', groups: string[] | null) => {
-    const scope = scopeOf(actor, 'documents', mode);
-    return scope === null || groups === null || groups.some((g) => scope.includes(g));
-  };
 
-  async function folderFor(actor: Actor, id: string, mode: 'read' | 'write') {
-    const folders = await allFolders(actor);
-    const f = folders.find((x) => x.id === id);
-    if (!f || !allowed(actor, 'read', effectiveGroups(folders, id))) throw notFound('Ordner');
-    if (mode === 'write' && !allowed(actor, 'write', effectiveGroups(folders, id))) throw new Problem(403, 'forbidden', 'Dafür fehlt Dir die Berechtigung.', 'In diesen Ordner darfst Du nichts ablegen.', { permission: 'documents:write' });
+  async function folderFor(actor: Actor, id: string) {
+    const f = (await allFolders(actor)).find((x) => x.id === id);
+    if (!f) throw notFound('Ordner');
     return f;
   }
 
-  /** Checks access to where a file lives: a member's record or a folder (top level = documents module). */
-  async function assertPlace(actor: Actor, place: { folder_id: string | null; member_id: string | null }, mode: 'read' | 'write') {
-    if (place.member_id) {
-      requirePermission(actor, 'members', mode);
-      await loadMemberRow(db, actor, place.member_id, mode);
+  /** Checks access to where a file lives: a person's record (persons module) or a folder (documents module). */
+  async function assertPlace(actor: Actor, place: { folder_id: string | null; person_id: string | null }, mode: 'read' | 'write') {
+    if (place.person_id) {
+      requirePermission(actor, 'persons', mode);
+      const p = await db.selectFrom('person').select('id').where('id', '=', place.person_id).where('organization_id', '=', actor.organizationId).executeTakeFirst();
+      if (!p) throw notFound('Person');
       return;
     }
     requirePermission(actor, 'documents', mode);
-    if (place.folder_id) await folderFor(actor, place.folder_id, mode);
-    else if (mode === 'write' && scopeOf(actor, 'documents', 'write') !== null) throw new Problem(403, 'forbidden', 'Dafür fehlt Dir die Berechtigung.', 'Leg die Datei in einen Ordner Deiner Gruppe.', { permission: 'documents:write (ganzer Verein)' });
+    if (place.folder_id) await folderFor(actor, place.folder_id);
   }
 
   async function loadFile(actor: Actor, id: string, mode: 'read' | 'write') {
@@ -80,13 +55,6 @@ export const documentRoutes: FastifyPluginAsyncZod = async (app) => {
     await assertPlace(actor, f, mode);
     // Place, retention and hold belong to the whole document; they change only through its current version.
     if (mode === 'write' && f.superseded_at) throw new Problem(409, 'superseded', 'Das ist eine ältere Fassung. Ändere die aktuelle.');
-    if (!f.member_id || !(await db.selectFrom('sepa_mandate').select('id').where('signature_file_id', '=', f.id).executeTakeFirst())) return f;
-    // Hidden, as in the listing, from anyone who may not see this member's IBAN.
-    if (!(await seesIbanOf(actor, f.member_id))) throw notFound('Datei');
-    // An online signed mandate is the evidence the bank may ask for; it stays exactly as it was made.
-    if (mode === 'write') {
-      throw new Problem(409, 'signed-mandate', 'Ein online unterschriebenes Mandat lässt sich nicht ändern oder löschen.', 'Für eine neue Bankverbindung leg ein neues Mandat an.');
-    }
     return f;
   }
 
@@ -102,7 +70,7 @@ export const documentRoutes: FastifyPluginAsyncZod = async (app) => {
     return rows.map((r) => ({
       id: r.id,
       folderId: r.folder_id,
-      memberId: r.member_id,
+      personId: r.person_id,
       name: r.name,
       mimeType: r.mime_type,
       sizeBytes: Number(r.size_bytes),
@@ -118,41 +86,34 @@ export const documentRoutes: FastifyPluginAsyncZod = async (app) => {
 
   // ---------- Folders ----------
 
-  const folderDto = (folders: FolderRow[], f: FolderRow) => ({ id: f.id, parentId: f.parent_id, name: f.name, groupIds: f.group_ids, restricted: effectiveGroups(folders, f.id) !== null, shareWithMembers: f.share_with_members });
+  const folderDto = (f: FolderRow) => ({ id: f.id, parentId: f.parent_id, name: f.name });
 
-  app.get('/folders', { schema: { tags, summary: 'Ordner, die Du sehen darfst', response: { 200: z.array(folder) } } }, async (req) => {
+  app.get('/folders', { schema: { tags, summary: 'Alle Ordner', response: { 200: z.array(folder) } } }, async (req) => {
     const actor = requireActor(req);
     requirePermission(actor, 'documents', 'read');
-    const folders = await allFolders(actor);
-    return folders.filter((f) => allowed(actor, 'read', effectiveGroups(folders, f.id))).map((f) => folderDto(folders, f));
+    return (await allFolders(actor)).map(folderDto);
   });
-
-  const unscoped = (actor: Actor) => {
-    if (scopeOf(actor, 'documents', 'write') !== null) throw new Problem(403, 'forbidden', 'Dafür fehlt Dir die Berechtigung.', 'Ordner verwalten Zugänge für den ganzen Verein.', { permission: 'documents:write (ganzer Verein)' });
-  };
 
   app.post('/folders', { schema: { tags, summary: 'Ordner anlegen', body: folderInput, response: { 201: folder } } }, async (req, reply) => {
     const actor = requireActor(req);
     requirePermission(actor, 'documents', 'write');
-    unscoped(actor);
-    if (req.body.parentId) await folderFor(actor, req.body.parentId, 'write');
+    if (req.body.parentId) await folderFor(actor, req.body.parentId);
     const f = await db.transaction().execute(async (tx) => {
-      const f = await tx.insertInto('folder').values({ organization_id: actor.organizationId, parent_id: req.body.parentId ?? null, name: req.body.name, group_ids: req.body.groupIds?.length ? req.body.groupIds : null, share_with_members: req.body.shareWithMembers ?? false }).returningAll().executeTakeFirstOrThrow();
+      const f = await tx.insertInto('folder').values({ organization_id: actor.organizationId, parent_id: req.body.parentId ?? null, name: req.body.name }).returningAll().executeTakeFirstOrThrow();
       await audit(tx, actor.organizationId, actor, { action: 'folder.created', entityType: 'folder', entityId: f.id, diff: { name: [null, f.name] } });
       return f;
     });
     reply.status(201);
-    return folderDto(await allFolders(actor), f);
+    return folderDto(f);
   });
 
-  app.patch('/folders/:id', { schema: { tags, summary: 'Ordner umbenennen, verschieben oder Zugriff ändern', params: idParam, body: patchOf(folderInput), response: { 200: folder } } }, async (req) => {
+  app.patch('/folders/:id', { schema: { tags, summary: 'Ordner umbenennen oder verschieben', params: idParam, body: patchOf(folderInput), response: { 200: folder } } }, async (req) => {
     const actor = requireActor(req);
     requirePermission(actor, 'documents', 'write');
-    unscoped(actor);
-    const before = await folderFor(actor, req.params.id, 'write');
-    if (req.body.parentId) await folderFor(actor, req.body.parentId, 'write');
+    const before = await folderFor(actor, req.params.id);
+    if (req.body.parentId) await folderFor(actor, req.body.parentId);
     const f = await db.transaction().execute(async (tx) => {
-      // Serialise folder moves per club, then check for cycles on fresh data.
+      // Serialise folder moves per organisation, then check for cycles on fresh data.
       await sql`select pg_advisory_xact_lock(hashtext(${`folders:${actor.organizationId}`}))`.execute(tx);
       if (req.body.parentId) {
         const folders = await tx.selectFrom('folder').selectAll().where('organization_id', '=', actor.organizationId).execute();
@@ -165,23 +126,20 @@ export const documentRoutes: FastifyPluginAsyncZod = async (app) => {
         .set({
           ...(req.body.name ? { name: req.body.name } : {}),
           ...(req.body.parentId !== undefined ? { parent_id: req.body.parentId ?? null } : {}),
-          ...(req.body.groupIds !== undefined ? { group_ids: req.body.groupIds?.length ? req.body.groupIds : null } : {}),
-          ...(req.body.shareWithMembers !== undefined ? { share_with_members: req.body.shareWithMembers } : {}),
         })
         .where('id', '=', before.id)
         .returningAll()
         .executeTakeFirstOrThrow();
-      await audit(tx, actor.organizationId, actor, { action: 'folder.updated', entityType: 'folder', entityId: f.id, diff: { name: [before.name, f.name], groupIds: [before.group_ids, f.group_ids], shared: [before.share_with_members, f.share_with_members] } });
+      await audit(tx, actor.organizationId, actor, { action: 'folder.updated', entityType: 'folder', entityId: f.id, diff: { name: [before.name, f.name], parentId: [before.parent_id, f.parent_id] } });
       return f;
     });
-    return folderDto(await allFolders(actor), f);
+    return folderDto(f);
   });
 
   app.delete('/folders/:id', { schema: { tags, summary: 'Leeren Ordner löschen', params: idParam, response: { 204: z.null() } } }, async (req, reply) => {
     const actor = requireActor(req);
     requirePermission(actor, 'documents', 'write');
-    unscoped(actor);
-    const f = await folderFor(actor, req.params.id, 'write');
+    const f = await folderFor(actor, req.params.id);
     await db.transaction().execute(async (tx) => {
       const used = await tx.selectFrom('file').select('id').where('folder_id', '=', f.id).union(tx.selectFrom('folder').select('id').where('parent_id', '=', f.id)).executeTakeFirst();
       if (used) throw new Problem(409, 'not-empty', 'Der Ordner ist nicht leer.', 'Verschieb oder lösch zuerst die Dateien und Unterordner.');
@@ -196,15 +154,14 @@ export const documentRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.get(
     '/files',
-    { schema: { tags, summary: 'Dateien in einem Ordner (ohne Angabe: oberste Ebene) oder bei einem Mitglied', querystring: z.object({ folderId: z.uuid().optional(), memberId: z.uuid().optional() }), response: { 200: z.array(fileDto) } } },
+    { schema: { tags, summary: 'Dateien in einem Ordner (ohne Angabe: oberste Ebene) oder bei einer Person', querystring: z.object({ folderId: z.uuid().optional(), personId: z.uuid().optional() }), response: { 200: z.array(fileDto) } } },
     async (req) => {
       const actor = requireActor(req);
-      const place = { folder_id: req.query.folderId ?? null, member_id: req.query.memberId ?? null };
-      if (place.folder_id && place.member_id) throw new Problem(400, 'validation', 'Entweder Ordner oder Mitglied.');
+      const place = { folder_id: req.query.folderId ?? null, person_id: req.query.personId ?? null };
+      if (place.folder_id && place.person_id) throw new Problem(400, 'validation', 'Entweder Ordner oder Person.');
       await assertPlace(actor, place, 'read');
       let q = db.selectFrom('file').selectAll().where('organization_id', '=', actor.organizationId).where('superseded_at', 'is', null).where('purpose', '=', 'document');
-      q = place.member_id ? q.where('member_id', '=', place.member_id) : q.where('member_id', 'is', null).where('folder_id', place.folder_id ? '=' : 'is', place.folder_id);
-      if (place.member_id && !(await seesIbanOf(actor, place.member_id))) q = q.where(sql<boolean>`not ${signedMandate}`);
+      q = place.person_id ? q.where('person_id', '=', place.person_id) : q.where('person_id', 'is', null).where('folder_id', place.folder_id ? '=' : 'is', place.folder_id);
       return dtos(await q.orderBy('name').execute());
     },
   );
@@ -213,7 +170,7 @@ export const documentRoutes: FastifyPluginAsyncZod = async (app) => {
     /** deprecated: names can hold personal data and URLs end up in logs; send X-File-Name instead */
     name: z.string().trim().min(1).max(255).optional(),
     folderId: z.uuid().optional(),
-    memberId: z.uuid().optional(),
+    personId: z.uuid().optional(),
     retentionClass: z.enum(['document', 'voucher', 'temporary']).default('document'),
   });
 
@@ -238,18 +195,18 @@ export const documentRoutes: FastifyPluginAsyncZod = async (app) => {
       const actor = requireActor(req);
       const q = req.query;
       const name = uploadName(req, q.name);
-      if (q.folderId && q.memberId) throw new Problem(400, 'validation', 'Entweder Ordner oder Mitglied.');
-      await assertPlace(actor, { folder_id: q.folderId ?? null, member_id: q.memberId ?? null }, 'write');
+      if (q.folderId && q.personId) throw new Problem(400, 'validation', 'Entweder Ordner oder Person.');
+      await assertPlace(actor, { folder_id: q.folderId ?? null, person_id: q.personId ?? null }, 'write');
       const bytes = bytesOf(req.body);
       const sha = await putBlob(bytes);
       const today = await orgToday(db, actor.organizationId);
       const f = await db.transaction().execute(async (tx) => {
         const f = await tx
           .insertInto('file')
-          .values({ organization_id: actor.organizationId, folder_id: q.folderId ?? null, member_id: q.memberId ?? null, sha256: sha, size_bytes: bytes.length, mime_type: mimeOf(req), name, retention_class: q.retentionClass, retain_until: retainUntil(q.retentionClass, today), uploaded_by: actor.userId })
+          .values({ organization_id: actor.organizationId, folder_id: q.folderId ?? null, person_id: q.personId ?? null, sha256: sha, size_bytes: bytes.length, mime_type: mimeOf(req), name, retention_class: q.retentionClass, retain_until: retainUntil(q.retentionClass, today), uploaded_by: actor.userId })
           .returningAll()
           .executeTakeFirstOrThrow();
-        await audit(tx, actor.organizationId, actor, { action: 'file.uploaded', entityType: 'file', entityId: f.id, diff: { name: [null, f.name], sha256: [null, sha], member: [null, f.member_id] } });
+        await audit(tx, actor.organizationId, actor, { action: 'file.uploaded', entityType: 'file', entityId: f.id, diff: { name: [null, f.name], sha256: [null, sha], person: [null, f.person_id] } });
         return f;
       });
       reply.status(201);
@@ -274,7 +231,7 @@ export const documentRoutes: FastifyPluginAsyncZod = async (app) => {
         await assertPlace(actor, locked, 'write');
         const f = await tx
           .insertInto('file')
-          .values({ organization_id: actor.organizationId, folder_id: locked.folder_id, member_id: locked.member_id, sha256: sha, size_bytes: bytes.length, mime_type: mimeOf(req), name: locked.name, retention_class: locked.retention_class, retain_until: retainUntil(locked.retention_class, today), legal_hold: locked.legal_hold, previous_id: locked.id, uploaded_by: actor.userId })
+          .values({ organization_id: actor.organizationId, folder_id: locked.folder_id, person_id: locked.person_id, sha256: sha, size_bytes: bytes.length, mime_type: mimeOf(req), name: locked.name, retention_class: locked.retention_class, retain_until: retainUntil(locked.retention_class, today), legal_hold: locked.legal_hold, previous_id: locked.id, uploaded_by: actor.userId })
           .returningAll()
           .executeTakeFirstOrThrow();
         await audit(tx, actor.organizationId, actor, { action: 'file.version_uploaded', entityType: 'file', entityId: f.id, diff: { previous: [null, old.id], sha256: [old.sha256, sha] } });
@@ -319,10 +276,9 @@ export const documentRoutes: FastifyPluginAsyncZod = async (app) => {
     const f = await loadFile(actor, req.params.id, 'write');
     const b = req.body;
     if (b.folderId !== undefined) {
-      if (f.member_id) throw new Problem(409, 'member-file', 'Dateien eines Mitglieds bleiben beim Mitglied.');
-      await assertPlace(actor, { folder_id: b.folderId, member_id: null }, 'write');
+      if (f.person_id) throw new Problem(409, 'person-file', 'Dateien einer Person bleiben bei der Person.');
+      await assertPlace(actor, { folder_id: b.folderId, person_id: null }, 'write');
     }
-    if (b.legalHold !== undefined) unscoped(actor);
     const today = await orgToday(db, actor.organizationId);
     const updated = await db.transaction().execute(async (tx) => {
       const chain = await lockChain(tx, f.id);

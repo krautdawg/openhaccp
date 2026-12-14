@@ -37,7 +37,7 @@ async function meOf(db: Db, user: AppUser, grants?: Grant[], session?: Actor['mf
     id: user.id,
     name: user.name,
     email: user.email,
-    organization: { id: org.id, name: org.name, isDemo: org.is_demo, brandPrimary: config.demoMode ? null : org.brand_primary, brandSecondary: config.demoMode ? null : org.brand_secondary },
+    organization: { id: org.id, name: org.name, isDemo: org.is_demo },
     permissions: Object.fromEntries(MODULES.map((m) => [m, level(actor, m)])),
     roles: g.map((x) => x.roleName),
     restricted: [...restrictedFields(actor)],
@@ -102,12 +102,12 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     '/setup',
     { ...limited, schema: { ...publicRoute, tags: ['auth'], summary: 'Verein und erstes Admin-Konto anlegen (nur einmal möglich)', body: setupBody, response: { 201: me } } },
     async (req, reply) => {
-      const alreadySetUp = () => new Problem(409, 'already-set-up', 'Der Verein ist bereits eingerichtet.');
-      // On a public demo, a visitor must never get to create the club between a reset and the reseed.
+      const alreadySetUp = () => new Problem(409, 'already-set-up', 'Die Organisation ist bereits eingerichtet.');
+      // On a public demo, a visitor must never get to create the organisation between a reset and the reseed.
       const demoSeed = req.headers['x-demo-seed'] === DEMO_SEED_KEY;
       if (config.demoMode && !demoSeed) throw new Problem(403, 'demo', 'In der Demo ist das gesperrt.');
-      // Under managed hosting the operator creates clubs; nobody may set one up through the open setup page.
-      if (config.multiTenant) throw new Problem(403, 'operator', 'Neue Vereine legt der Betreiber an.');
+      // Under managed hosting the operator creates organisations; nobody may set one up through the open setup page.
+      if (config.multiTenant) throw new Problem(403, 'operator', 'Neue Organisationen legt der Betreiber an.');
       // Cheap check before the expensive hash; the authoritative check runs under the lock below.
       if (await db.selectFrom('organization').select('id').executeTakeFirst()) throw alreadySetUp();
       const pwProblem = passwordProblem(req.body.password);
@@ -116,7 +116,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       const { user, token } = await db.transaction().execute(async (tx) => {
         await sql`select pg_advisory_xact_lock(4711)`.execute(tx);
         if (await tx.selectFrom('organization').select('id').executeTakeFirst()) throw alreadySetUp();
-        const { org, user } = await createClub(tx, { name: req.body.clubName, isDemo: demoSeed, hostname: null, admin: { email: req.body.email, name: req.body.name, passwordHash } });
+        const { org, user } = await createOrganization(tx, { name: req.body.organizationName, isDemo: demoSeed, hostname: null, admin: { email: req.body.email, name: req.body.name, passwordHash } });
         await audit(tx, org.id, userActor(user), { action: 'organization.setup', entityType: 'organization', entityId: org.id });
         return { user, token: await insertSession(tx, user.id, req.headers['user-agent']) };
       });
@@ -313,7 +313,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.get('/auth/passkeys', { schema: { tags: ['auth'], summary: 'Meine Passkeys', response: { 200: z.array(z.object({ id: z.string(), label: z.string().nullable(), createdAt: z.string(), lastUsedAt: z.string().nullable() })) } } }, async (req) => {
     const actor = requireActor(req);
-    if (actor.kind !== 'user' || actor.via) return [];
+    if (actor.kind !== 'user') return [];
     const rows = await db.selectFrom('webauthn_credential').select(['id', 'device_label', 'created_at', 'last_used_at']).where('user_id', '=', actor.id).orderBy('created_at', 'desc').execute();
     return rows.map((r) => ({ id: r.id, label: r.device_label, createdAt: r.created_at.toISOString(), lastUsedAt: r.last_used_at?.toISOString() ?? null }));
   });
@@ -400,7 +400,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.get('/auth/sessions', { schema: { tags: ['auth'], summary: 'Meine aktiven Anmeldungen', response: { 200: z.array(z.object({ id: z.string(), current: z.boolean(), userAgent: z.string().nullable(), createdAt: z.string(), lastSeenAt: z.string() })) } } }, async (req) => {
     const actor = requireActor(req);
-    if (actor.kind !== 'user' || actor.via) return [];
+    if (actor.kind !== 'user') return [];
     const rows = await db.selectFrom('session').select(['token_hash', 'user_agent', 'created_at', 'last_seen_at']).where('user_id', '=', actor.id).where('expires_at', '>', new Date()).$if(!config.oidcTrustMfa, (qb) => qb.where('mfa_oidc', '=', false)).orderBy('last_seen_at', 'desc').execute();
     return rows.map((r) => ({ id: r.token_hash.slice(0, 12), current: r.token_hash === currentSession(req), userAgent: r.user_agent, createdAt: r.created_at.toISOString(), lastSeenAt: r.last_seen_at.toISOString() }));
   });
@@ -555,8 +555,8 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
 };
 
 
-/** A club with its built-in roles, its chart of accounts and a first admin (setup, or the operator under managed hosting). */
-export async function createClub(tx: Db, v: { name: string; isDemo: boolean; hostname: string | null; admin: { email: string; name: string; passwordHash: string | null } }) {
+/** An organisation with its built-in roles and a first admin (setup, or the operator under managed hosting). */
+export async function createOrganization(tx: Db, v: { name: string; isDemo: boolean; hostname: string | null; admin: { email: string; name: string; passwordHash: string | null } }) {
   const org = await tx.insertInto('organization').values({ name: v.name, is_demo: v.isDemo, hostname: v.hostname }).returningAll().executeTakeFirstOrThrow();
   const user = await tx
     .insertInto('app_user')
@@ -564,7 +564,6 @@ export async function createClub(tx: Db, v: { name: string; isDemo: boolean; hos
     .returningAll()
     .executeTakeFirstOrThrow();
   await sql`select ov_seed_builtin_roles(${org.id}::uuid)`.execute(tx);
-  await sql`select ov_seed_ledger(${org.id}::uuid)`.execute(tx);
   const admin = await tx.selectFrom('role').select('id').where('organization_id', '=', org.id).where('builtin_key', '=', 'admin').executeTakeFirstOrThrow();
   await tx.insertInto('role_grant').values({ organization_id: org.id, user_id: user.id, role_id: admin.id }).execute();
   return { org, user };

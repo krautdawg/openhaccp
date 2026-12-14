@@ -7,7 +7,7 @@ import { audit } from '../audit.ts';
 import { requireActor } from '../auth/session.ts';
 import { encrypt } from '../crypto.ts';
 import { notFound, Problem } from '../http/problem.ts';
-import { requireClubWide, type Actor } from '../policy.ts';
+import { requirePermission, type Actor } from '../policy.ts';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { config } from '../config.ts';
@@ -23,8 +23,8 @@ export const webhookRoutes: FastifyPluginAsyncZod = async (app) => {
   const { db } = app;
   /** Webhooks reveal what changes in the club: admins of settings and API only. */
   const guard = (actor: Actor) => {
-    requireClubWide(actor, 'settings', 'write');
-    requireClubWide(actor, 'api', 'write');
+    requirePermission(actor, 'settings', 'write');
+    requirePermission(actor, 'api', 'write');
   };
   const target = async (url: string) => {
     try {

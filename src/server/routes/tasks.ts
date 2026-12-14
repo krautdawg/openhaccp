@@ -2,22 +2,22 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { baseUrlOf } from '../tenant.ts';
 import { z } from 'zod';
 import { formatDate } from '../../shared/dates.ts';
-import { displayName } from '../../shared/members.ts';
+import { displayName } from '../../shared/persons.ts';
 import { task, taskInput, taskPatch } from '../../shared/tasks.ts';
 import { audit } from '../audit.ts';
 import { requireActor } from '../auth/session.ts';
 import type { Db } from '../db.ts';
 import { notFound, Problem } from '../http/problem.ts';
 import { mailer, senderOf } from '../mail/transport.ts';
-import { loadMemberRow, orgToday } from '../members/query.ts';
-import { level, type Actor } from '../policy.ts';
+import { orgToday } from '../tenant.ts';
+import { can, level, type Actor } from '../policy.ts';
 
 const tags = ['tasks'];
 const idParam = z.object({ id: z.uuid() });
 
 /**
- * Tasks (spec P25): every user of the club sees and creates them; editing is for the creator, the assignee and
- * administrators. A linked member is only named to those who may read that member.
+ * Tasks: every user of the organisation sees and creates them; editing is for the creator, the assignee and
+ * administrators. A linked person is only named to those who may read persons.
  */
 export const taskRoutes: FastifyPluginAsyncZod = async (app) => {
   const { db } = app;
@@ -28,13 +28,15 @@ export const taskRoutes: FastifyPluginAsyncZod = async (app) => {
     return actor.userId;
   };
 
-  async function memberName(actor: Actor, memberId: string) {
-    try {
-      const { row } = await loadMemberRow(db, actor, memberId, 'read');
-      return displayName({ kind: row.kind, firstName: row.first_name, lastName: row.last_name, companyName: row.company_name });
-    } catch {
-      return null;
-    }
+  async function personName(actor: Actor, personId: string) {
+    if (!can(actor, 'persons', 'read')) return null;
+    const p = await db.selectFrom('person').select(['kind', 'first_name', 'last_name', 'company_name']).where('id', '=', personId).where('organization_id', '=', actor.organizationId).executeTakeFirst();
+    return p ? displayName({ kind: p.kind, firstName: p.first_name, lastName: p.last_name, companyName: p.company_name }) : null;
+  }
+
+  /** The linked person must exist in this organisation and be readable by the actor. */
+  async function assertPerson(actor: Actor, personId: string) {
+    if (!(await personName(actor, personId))) throw notFound('Person');
   }
 
   async function list(actor: Actor, opts: { id?: string; filter?: 'open' | 'mine' | 'done' }) {
@@ -49,11 +51,11 @@ export const taskRoutes: FastifyPluginAsyncZod = async (app) => {
     }
     const rows = await (opts.filter === 'done' ? q.orderBy('task.done_at', 'desc').limit(200) : q.orderBy('task.due_on', 'asc').orderBy('task.created_at', 'asc').limit(500)).execute();
     return Promise.all(rows.map(async (t) => {
-      const name = t.member_id ? await memberName(actor, t.member_id) : null;
+      const name = t.person_id ? await personName(actor, t.person_id) : null;
       return {
         id: t.id, title: t.title, note: t.note, dueOn: t.due_on, overdue: !t.done_at && !!t.due_on && t.due_on < today,
         assignee: t.assignee_user_id ? { id: t.assignee_user_id, name: t.assignee_name ?? '' } : null,
-        member: t.member_id && name ? { id: t.member_id, name } : null,
+        person: t.person_id && name ? { id: t.person_id, name } : null,
         done: !!t.done_at, doneAt: t.done_at?.toISOString() ?? null, createdBy: t.creator_name,
         canEdit: t.created_by === actor.userId || t.assignee_user_id === actor.userId || isAdmin(actor),
         canDelete: t.created_by === actor.userId || isAdmin(actor),
@@ -76,7 +78,7 @@ export const taskRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.get('/tasks', { schema: { tags, summary: 'Aufgaben: offen (Standard), meine oder erledigt', querystring: z.object({ filter: z.enum(['open', 'mine', 'done']).default('open') }), response: { 200: z.array(task) } } }, async (req) => {
     const actor = requireActor(req);
-    // Tasks are between people of the club: an API key (scoped to some module or group) sees none.
+    // Tasks are between people of the organisation: an API key sees none.
     personal(actor);
     return list(actor, { filter: req.query.filter });
   });
@@ -91,10 +93,10 @@ export const taskRoutes: FastifyPluginAsyncZod = async (app) => {
     const actor = requireActor(req);
     const userId = personal(actor);
     const b = req.body;
-    if (b.memberId) await loadMemberRow(db, actor, b.memberId, 'read');
+    if (b.personId) await assertPerson(actor, b.personId);
     const assignee = b.assigneeUserId ? await assigneeOf(db, actor, b.assigneeUserId) : null;
     const id = await db.transaction().execute(async (tx) => {
-      const t = await tx.insertInto('task').values({ organization_id: actor.organizationId, title: b.title, note: b.note ?? null, due_on: b.dueOn ?? null, assignee_user_id: assignee?.id ?? null, member_id: b.memberId ?? null, created_by: userId }).returning('id').executeTakeFirstOrThrow();
+      const t = await tx.insertInto('task').values({ organization_id: actor.organizationId, title: b.title, note: b.note ?? null, due_on: b.dueOn ?? null, assignee_user_id: assignee?.id ?? null, person_id: b.personId ?? null, created_by: userId }).returning('id').executeTakeFirstOrThrow();
       await audit(tx, actor.organizationId, actor, { action: 'task.created', entityType: 'task', entityId: t.id, diff: { title: [null, b.title] } });
       return t.id;
     });

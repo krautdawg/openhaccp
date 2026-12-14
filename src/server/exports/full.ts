@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { sql } from 'kysely';
-import { decrypt, decryptBytes } from '../crypto.ts';
+import { decrypt } from '../crypto.ts';
 import type { Db } from '../db.ts';
 import { getBlob } from '../files/store.ts';
 import { MIGRATIONS_TABLE } from '../migrate.ts';
@@ -11,22 +11,12 @@ import { zip } from './zip.ts';
 export const EXPORT_SCHEMA_VERSION = '2';
 
 /** Sign-in secrets and live sessions never leave the instance. */
-const SKIP_TABLES = new Set(['session', 'portal_session', 'portal_calendar_token', 'login_code', 'portal_verify_failure', 'totp_recovery_code', 'webauthn_credential', 'webauthn_challenge', 'idempotency_key', 'instance_setting', 'operator_event', 'personal_token', 'agent_call', 'oauth_code', MIGRATIONS_TABLE]);
+const SKIP_TABLES = new Set(['session', 'totp_recovery_code', 'webauthn_credential', 'webauthn_challenge', 'idempotency_key', 'instance_setting', 'operator_event', MIGRATIONS_TABLE]);
 /** Credentials, tokens and keyed hashes are dropped; they are useless elsewhere and dangerous in a file. */
-const DROP_COLUMN = /^(password_hash|invite_token_hash|reset_token_hash|token_hash|feed_token_hash|token_mac|code_hash|email_hash|iban_hash|counterparty_iban_hash|totp_secret_encrypted|totp_pending_secret_encrypted|totp_last_step|secret_encrypted|oidc_client_secret_encrypted|paypal_client_secret_encrypted)$/;
+const DROP_COLUMN = /^(password_hash|invite_token_hash|reset_token_hash|token_hash|code_hash|email_hash|totp_secret_encrypted|totp_pending_secret_encrypted|totp_last_step|secret_encrypted|oidc_client_secret_encrypted)$/;
 /** Tables without organization_id, exported through their parent. */
-export const CHILDREN: Record<string, { parent: string; key: string }> = {
-  receipt_line: { parent: 'receipt', key: 'receipt_id' },
-  donation_receipt_item: { parent: 'donation_receipt', key: 'receipt_id' },
-  datev_export_entry: { parent: 'datev_export', key: 'export_id' },
-  household_rule: { parent: 'household', key: 'household_id' },
-  assembly_item: { parent: 'assembly', key: 'assembly_id' },
-  assembly_attendance: { parent: 'assembly', key: 'assembly_id' },
-  poll_vote: { parent: 'poll', key: 'poll_id' },
-  // Skipped in the export, but the tenant purge deletes children through this map (cascades are off there).
-  agent_call: { parent: 'personal_token', key: 'token_id' },
-  member_profile_link: { parent: 'member_profile', key: 'profile_id' },
-};
+/** A product with child tables (lines of a document, …) lists them here: `child: { parent, key }`. */
+export const CHILDREN: Record<string, { parent: string; key: string }> = {};
 
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
 const csvCell = (v: unknown) => {
@@ -54,25 +44,8 @@ function clean(table: string, row: Record<string, unknown>, failed: Record<strin
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(row)) {
     if (DROP_COLUMN.test(k)) continue;
-    // The board sees only the counts of a poll: the export does not say who answered what either.
-    if (table === 'poll_vote' && k === 'member_id') continue;
     if (k.endsWith('_encrypted')) {
       out[k.slice(0, -'_encrypted'.length)] = tryDecrypt(k, v);
-      continue;
-    }
-    // Bank changes from the portal keep both values encrypted in the generic value columns.
-    if (table === 'change_request' && row.field === 'iban' && (k === 'old_value' || k === 'new_value') && typeof v === 'string' && v.startsWith('v1:')) {
-      out[k] = tryDecrypt(k, v);
-      continue;
-    }
-    // The issued XRechnung is stored encrypted without the `_encrypted` suffix: exported as the readable XML.
-    if (table === 'invoice_einvoice' && k === 'xml' && Buffer.isBuffer(v)) {
-      try {
-        out[k] = decryptBytes(v).toString('utf8');
-      } catch {
-        failed[`${table}.${k}`] = (failed[`${table}.${k}`] ?? 0) + 1;
-        out[k] = null;
-      }
       continue;
     }
     out[k] = v instanceof Date ? v.toISOString() : Buffer.isBuffer(v) ? { base64: v.toString('base64') } : v;

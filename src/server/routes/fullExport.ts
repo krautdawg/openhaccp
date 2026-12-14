@@ -6,7 +6,7 @@ import { audit } from '../audit.ts';
 import { requireActor } from '../auth/session.ts';
 import { getBlob } from '../files/store.ts';
 import { notFound, Problem } from '../http/problem.ts';
-import { isClubAdmin, requireStepUp, type Actor } from '../policy.ts';
+import { isAdmin, requireStepUp, type Actor } from '../policy.ts';
 import { jobDto, jobSchema } from './jobs.ts';
 
 const tags = ['system'];
@@ -14,7 +14,7 @@ const dto = z.object({ id: z.uuid(), sizeBytes: z.number(), sha256: z.string(), 
 
 /** Only signed-in admins: the export holds everything, decrypted bank details included. */
 function requireAdmin(actor: Actor) {
-  if (!isClubAdmin(actor)) throw new Problem(403, 'forbidden', 'Den Gesamtexport dürfen nur Admins starten.', undefined, { permission: 'admin' });
+  if (!isAdmin(actor)) throw new Problem(403, 'forbidden', 'Den Gesamtexport dürfen nur Admins starten.', undefined, { permission: 'admin' });
 }
 
 export const fullExportRoutes: FastifyPluginAsyncZod = async (app) => {
@@ -29,12 +29,12 @@ export const fullExportRoutes: FastifyPluginAsyncZod = async (app) => {
     return rows.map(toDto);
   });
 
-  app.post('/exports/full', { schema: { tags, summary: 'Gesamtexport starten (Hintergrundaufgabe): alle Daten des Vereins als ZIP (JSON-Lines, CSV, Dateien, manifest.json mit SHA-256); danach 7 Tage abrufbar', body: z.object({}).optional(), response: { 202: jobSchema } } }, async (req, reply) => {
+  app.post('/exports/full', { schema: { tags, summary: 'Gesamtexport starten (Hintergrundaufgabe): alle Daten der Organisation als ZIP (JSON-Lines, CSV, Dateien, manifest.json mit SHA-256); danach 7 Tage abrufbar', body: z.object({}).optional(), response: { 202: jobSchema } } }, async (req, reply) => {
     const actor = requireActor(req);
     requireAdmin(actor);
     requireStepUp(actor);
-    // One at a time per club (index job_one_active): a retried request gets 409, not a second export.
-    const job = await db.insertInto('job').values({ organization_id: actor.organizationId, kind: 'full_export', created_by: actor.userId, token_id: actor.tokenId ?? null }).returningAll().executeTakeFirstOrThrow();
+    // One at a time per organisation (index job_one_active): a retried request gets 409, not a second export.
+    const job = await db.insertInto('job').values({ organization_id: actor.organizationId, kind: 'full_export', created_by: actor.userId }).returningAll().executeTakeFirstOrThrow();
     reply.status(202);
     return jobDto(job);
   });

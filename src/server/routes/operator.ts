@@ -11,17 +11,17 @@ import { buildFullExport } from '../exports/full.ts';
 import { baseUrlOf } from '../tenant.ts';
 import { lockClub, purgeTenant } from '../tenantPurge.ts';
 import { erasuresSince, lockErasures } from '../gdpr/service.ts';
-import { createClub } from './auth.ts';
+import { createOrganization } from './auth.ts';
 
 const tags = ['operator'];
 const hostname = z.string().trim().toLowerCase().max(253).regex(/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/, 'Bitte einen Hostnamen wie verein.example.org angeben.');
-const tenant = z.object({ id: z.uuid(), name: z.string(), hostname: z.string().nullable(), members: z.number(), users: z.number(), createdAt: z.string() });
+const tenant = z.object({ id: z.uuid(), name: z.string(), hostname: z.string().nullable(), persons: z.number(), users: z.number(), createdAt: z.string() });
 const INVITE_DAYS = 7;
-CONSTRAINT_MESSAGES.organization_hostname_key = 'Dieser Hostname gehört schon einem Verein.';
+CONSTRAINT_MESSAGES.organization_hostname_key = 'Dieser Hostname gehört schon einer Organisation.';
 
 /**
- * Operator API for managed hosting (roadmap P2.11): creating clubs and their first admin. Only with MULTI_TENANT=true,
- * authorized by the X-Operator-Token header (not a user session: the operator is not a member of any club).
+ * Operator API for managed hosting (roadmap P2.11): creating organisations and their first admin. Only with MULTI_TENANT=true,
+ * authorized by the X-Operator-Token header (not a user session: the operator belongs to no organisation).
  */
 export const operatorRoutes: FastifyPluginAsyncZod = async (app) => {
   const { db } = app;
@@ -35,23 +35,23 @@ export const operatorRoutes: FastifyPluginAsyncZod = async (app) => {
     if (typeof given !== 'string' || !timingSafeEqual(digest(given), digest(config.operatorToken))) throw new Problem(401, 'operator-token', 'Betreiber-Schlüssel fehlt oder stimmt nicht.');
   });
 
-  app.get('/operator/tenants', { schema: { tags, summary: 'Vereine dieser Installation (Betreiber)', security: [], response: { 200: z.array(tenant) } } }, async () => {
+  app.get('/operator/tenants', { schema: { tags, summary: 'Organisationen dieser Installation (Betreiber)', security: [], response: { 200: z.array(tenant) } } }, async () => {
     const rows = await db.selectFrom('organization').select(['id', 'name', 'hostname', 'created_at'])
       .select((eb) => [
-        eb.selectFrom('member').select(sql<number>`count(*)::int`.as('n')).whereRef('member.organization_id', '=', 'organization.id').where('member.status', 'in', ['active', 'future', 'resigned']).as('members'),
+        eb.selectFrom('person').select(sql<number>`count(*)::int`.as('n')).whereRef('person.organization_id', '=', 'organization.id').where('person.status', '=', 'active').as('persons'),
         eb.selectFrom('app_user').select(sql<number>`count(*)::int`.as('n')).whereRef('app_user.organization_id', '=', 'organization.id').where('app_user.status', '=', 'active').as('users'),
       ])
       .orderBy('created_at').execute();
-    return rows.map((r) => ({ id: r.id, name: r.name, hostname: r.hostname, members: Number(r.members ?? 0), users: Number(r.users ?? 0), createdAt: r.created_at.toISOString() }));
+    return rows.map((r) => ({ id: r.id, name: r.name, hostname: r.hostname, persons: Number(r.persons ?? 0), users: Number(r.users ?? 0), createdAt: r.created_at.toISOString() }));
   });
 
-  app.post('/operator/tenants', { schema: { tags, summary: 'Verein anlegen: mit Hostname und erstem Admin, der eine Einladung bekommt (Betreiber)', security: [], body: z.object({ clubName: z.string().trim().min(1).max(200), hostname, adminName: z.string().trim().min(2).max(120), adminEmail: z.email().max(254) }), response: { 201: z.object({ id: z.uuid(), hostname: z.string(), inviteLink: z.string(), mailed: z.boolean() }) } } }, async (req, reply) => {
+  app.post('/operator/tenants', { schema: { tags, summary: 'Organisation anlegen: mit Hostname und erstem Admin, der eine Einladung bekommt (Betreiber)', security: [], body: z.object({ organizationName: z.string().trim().min(1).max(200), hostname, adminName: z.string().trim().min(2).max(120), adminEmail: z.email().max(254) }), response: { 201: z.object({ id: z.uuid(), hostname: z.string(), inviteLink: z.string(), mailed: z.boolean() }) } } }, async (req, reply) => {
     const b = req.body;
-    if (await db.selectFrom('organization').select('id').where('hostname', '=', b.hostname).executeTakeFirst()) throw new Problem(409, 'hostname-taken', 'Dieser Hostname gehört schon einem Verein.');
-    if (await db.selectFrom('app_user').select('id').where(sql<boolean>`lower(email) = ${b.adminEmail.toLowerCase()}`).executeTakeFirst()) throw new Problem(409, 'email-taken', 'Diese E-Mail-Adresse hat hier schon einen Zugang.', 'Ein Zugang gehört zu genau einem Verein; nimm eine andere Adresse.');
+    if (await db.selectFrom('organization').select('id').where('hostname', '=', b.hostname).executeTakeFirst()) throw new Problem(409, 'hostname-taken', 'Dieser Hostname gehört schon einer Organisation.');
+    if (await db.selectFrom('app_user').select('id').where(sql<boolean>`lower(email) = ${b.adminEmail.toLowerCase()}`).executeTakeFirst()) throw new Problem(409, 'email-taken', 'Diese E-Mail-Adresse hat hier schon einen Zugang.', 'Ein Zugang gehört zu genau einer Organisation; nimm eine andere Adresse.');
     const token = randomBytes(32).toString('base64url');
     const org = await db.transaction().execute(async (tx) => {
-      const { org, user } = await createClub(tx, { name: b.clubName, isDemo: false, hostname: b.hostname, admin: { email: b.adminEmail, name: b.adminName, passwordHash: null } });
+      const { org, user } = await createOrganization(tx, { name: b.organizationName, isDemo: false, hostname: b.hostname, admin: { email: b.adminEmail, name: b.adminName, passwordHash: null } });
       await tx.updateTable('app_user').set({ invite_token_hash: sha256(token), invite_expires_at: new Date(Date.now() + INVITE_DAYS * 86_400_000) }).where('id', '=', user.id).execute();
       await audit(tx, org.id, null, { action: 'organization.provisioned', entityType: 'organization', entityId: org.id, diff: { hostname: [null, b.hostname] } });
       return org;
@@ -62,12 +62,12 @@ export const operatorRoutes: FastifyPluginAsyncZod = async (app) => {
     return { id: org.id, hostname: b.hostname, inviteLink, mailed };
   });
 
-  app.patch('/operator/tenants/:id', { schema: { tags, summary: 'Hostname oder Namen eines Vereins ändern (Betreiber)', security: [], params: z.object({ id: z.uuid() }), body: z.object({ hostname: hostname.optional(), clubName: z.string().trim().min(1).max(200).optional() }), response: { 200: tenant.pick({ id: true, name: true, hostname: true }) } } }, async (req) => {
+  app.patch('/operator/tenants/:id', { schema: { tags, summary: 'Hostname oder Namen einer Organisation ändern (Betreiber)', security: [], params: z.object({ id: z.uuid() }), body: z.object({ hostname: hostname.optional(), organizationName: z.string().trim().min(1).max(200).optional() }), response: { 200: tenant.pick({ id: true, name: true, hostname: true }) } } }, async (req) => {
     const b = req.body;
     const r = await db.transaction().execute(async (tx) => {
       const before = await tx.selectFrom('organization').select(['hostname', 'name']).where('id', '=', req.params.id).forUpdate().executeTakeFirst();
-      if (!before) throw notFound('Verein');
-      const r = await tx.updateTable('organization').set({ ...(b.hostname ? { hostname: b.hostname } : {}), ...(b.clubName ? { name: b.clubName } : {}), updated_at: new Date() }).where('id', '=', req.params.id).returning(['id', 'name', 'hostname']).executeTakeFirstOrThrow();
+      if (!before) throw notFound('Organisation');
+      const r = await tx.updateTable('organization').set({ ...(b.hostname ? { hostname: b.hostname } : {}), ...(b.organizationName ? { name: b.organizationName } : {}), updated_at: new Date() }).where('id', '=', req.params.id).returning(['id', 'name', 'hostname']).executeTakeFirstOrThrow();
       // The real before-values, and only fields that changed: the log must tell where a host name pointed before.
       const diff: Record<string, [string | null, string | null]> = {};
       if (before.hostname !== r.hostname) diff.hostname = [before.hostname, r.hostname];
@@ -82,17 +82,17 @@ export const operatorRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.get('/operator/tenants/:id/export.zip', { schema: { tags, summary: 'Gesamtexport eines Vereins zur Übergabe (Betreiber)', security: [], params: z.object({ id: z.uuid() }) } }, async (req, reply) => {
     const o = await db.selectFrom('organization').select(['id', 'hostname']).where('id', '=', req.params.id).executeTakeFirst();
-    if (!o) throw notFound('Verein');
+    if (!o) throw notFound('Organisation');
     const { file, manifest } = await buildFullExport(db, o.id);
     // A deletion that committed before the export's snapshot leaves a valid but empty archive: refuse it.
-    if (manifest.counts.organization !== 1) throw notFound('Verein');
+    if (manifest.counts.organization !== 1) throw notFound('Organisation');
     // Checked and recorded in one transaction under the club and erasure locks (Codex review G18): a purge or an
     // erasure either committed before (the club is gone, or the count moved: refused) or waits until the export is
     // recorded, so no archive leaves with data deleted before it was handed over.
     await db.transaction().execute(async (tx) => {
       await lockClub(tx, o.id);
       await lockErasures(tx, o.id);
-      if (!(await tx.selectFrom('organization').select('id').where('id', '=', o.id).executeTakeFirst())) throw notFound('Verein');
+      if (!(await tx.selectFrom('organization').select('id').where('id', '=', o.id).executeTakeFirst())) throw notFound('Organisation');
       if (await erasuresSince(tx, o.id, manifest.counts.erasure_log ?? 0)) throw new Problem(409, 'erased-meanwhile', 'Während des Exports wurde eine Person anonymisiert.', 'Rufe den Export noch einmal ab.');
       await tx.insertInto('operator_event').values({ action: 'tenant.exported', organization_id: o.id, hostname: o.hostname, detail: JSON.stringify({ sha256: createHash('sha256').update(file).digest('hex'), bytes: file.length }) }).execute();
     });

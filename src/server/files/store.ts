@@ -5,7 +5,7 @@ import { config } from '../config.ts';
 import { sql } from 'kysely';
 import { audit } from '../audit.ts';
 import type { Db } from '../db.ts';
-import { orgToday } from '../members/query.ts';
+import { orgToday } from '../tenant.ts';
 import { deleteChain, deletionBlocker, lockChain } from './chain.ts';
 import { Problem } from '../http/problem.ts';
 

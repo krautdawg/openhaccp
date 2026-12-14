@@ -6,9 +6,9 @@ export const taskInput = z.object({
   note: z.string().trim().max(2000).nullish(),
   dueOn: z.iso.date().nullish(),
   assigneeUserId: z.uuid().nullish(),
-  memberId: z.uuid().nullish(),
+  personId: z.uuid().nullish(),
 });
-export const taskPatch = patchOf(taskInput.omit({ memberId: true })).extend({ done: z.boolean().optional() });
+export const taskPatch = patchOf(taskInput.omit({ personId: true })).extend({ done: z.boolean().optional() });
 export const task = z.object({
   id: z.uuid(),
   title: z.string(),
@@ -16,8 +16,8 @@ export const task = z.object({
   dueOn: z.string().nullable(),
   overdue: z.boolean(),
   assignee: z.object({ id: z.uuid(), name: z.string() }).nullable(),
-  /** only when the viewer may read that member */
-  member: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  /** only when the viewer may read persons */
+  person: z.object({ id: z.uuid(), name: z.string() }).nullable(),
   done: z.boolean(),
   doneAt: z.string().nullable(),
   createdBy: z.string(),

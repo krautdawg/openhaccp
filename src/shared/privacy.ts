@@ -1,17 +1,16 @@
 import { z } from 'zod';
 
 export const CONSENT_PURPOSES = ['newsletter', 'photos', 'phone_list', 'other'] as const;
-export const CONSENT_PURPOSE_LABEL = { newsletter: 'Newsletter per E-Mail', photos: 'Fotos auf Website und in sozialen Medien', phone_list: 'Kontaktdaten in der Mannschaftsliste', other: 'Sonstiges' } as const;
+export const CONSENT_PURPOSE_LABEL = { newsletter: 'Newsletter per E-Mail', photos: 'Fotos auf Website und in sozialen Medien', phone_list: 'Kontaktdaten in einer Telefonliste', other: 'Sonstiges' } as const;
 export const CONSENT_SOURCES = ['form', 'portal', 'paper', 'admin'] as const;
-export const CONSENT_SOURCE_LABEL = { form: 'Online-Antrag', portal: 'Mitgliederbereich', paper: 'Auf Papier', admin: 'Mündlich, vom Vorstand erfasst' } as const;
+export const CONSENT_SOURCE_LABEL = { form: 'Online-Antrag', portal: 'Selbst online erteilt', paper: 'Auf Papier', admin: 'Mündlich, von der Verwaltung erfasst' } as const;
 
-/** Retention shown in the settings; books and vouchers follow § 147 AO (vouchers 8 years since 2025, BEG IV). */
+/** Retention shown in the settings; books and vouchers follow § 147 AO (vouchers 8 years since 2025, BEG IV). A product adds its own periods. */
 export const RETENTION_CLASSES = [
   { name: 'Bücher, Journal, Jahresabschlüsse', period: '10 Jahre', basis: '§ 147 Abs. 1 Nr. 1, Abs. 3 AO' },
-  { name: 'Buchungsbelege, Rechnungen, Zuwendungsbestätigungen', period: '8 Jahre', basis: '§ 147 Abs. 1 Nr. 4, Abs. 3 AO (seit 2025)' },
+  { name: 'Buchungsbelege, Rechnungen', period: '8 Jahre', basis: '§ 147 Abs. 1 Nr. 4, Abs. 3 AO (seit 2025)' },
   { name: 'Sonstige steuerlich bedeutsame Unterlagen, Geschäftsbriefe', period: '6 Jahre', basis: '§ 147 Abs. 1 Nr. 2, 3, 5 AO' },
-  { name: 'SEPA-Mandate', period: '14 Monate nach dem letzten Einzug', basis: 'SEPA-Regelwerk: Erstattungsanspruch bei fehlendem Mandat 13 Monate' },
-  { name: 'Mitgliedsdaten nach Austritt', period: 'Einstellbar (Standard 24 Monate)', basis: 'Art. 5 Abs. 1 lit. e, Art. 17 DSGVO: nur so lange wie erforderlich' },
+  { name: 'Daten archivierter Personen', period: 'Einstellbar (Standard 24 Monate)', basis: 'Art. 5 Abs. 1 lit. e, Art. 17 DSGVO: nur so lange wie erforderlich' },
 ] as const;
 
 export const consentInput = z.object({
@@ -36,5 +35,6 @@ export type Consent = z.infer<typeof consent>;
 export const privacyState = z.object({ consents: z.array(consent), legalHoldReason: z.string().nullable(), anonymisedAt: z.string().nullable(), blockers: z.array(z.string()) });
 export type PrivacyState = z.infer<typeof privacyState>;
 
-export const reviewItem = z.object({ personId: z.uuid(), name: z.string(), exitDate: z.string(), blockers: z.array(z.string()) });
+/** `since`: the day the person was last changed (archived). */
+export const reviewItem = z.object({ personId: z.uuid(), name: z.string(), since: z.string(), blockers: z.array(z.string()) });
 export type ReviewItem = z.infer<typeof reviewItem>;

@@ -6,7 +6,7 @@ import { notFound } from '../http/problem.ts';
 import { JOB_LABEL, type Job } from '../jobs/worker.ts';
 
 /** Where the result of a finished job lives in the web app. */
-const RESULT_PATH: Record<JobKind, string> = { full_export: '/einstellungen/export', member_bulk: '/mitglieder' };
+const RESULT_PATH: Record<JobKind, string> = { full_export: '/einstellungen/export' };
 
 export const jobSchema = z.object({
   id: z.uuid(),

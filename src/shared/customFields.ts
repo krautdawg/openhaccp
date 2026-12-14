@@ -13,8 +13,6 @@ export const customField = z.object({
   options: z.array(z.string()),
   required: z.boolean(),
   position: z.number(),
-  visibleToMember: z.boolean(),
-  editableByMember: z.boolean(),
   sensitive: z.boolean(),
   archived: z.boolean(),
   valueCount: z.number(),
@@ -28,8 +26,6 @@ export const customFieldInput = z.object({
   options: z.array(z.string().trim().min(1).max(100)).max(100).default([]),
   required: z.boolean().default(false),
   position: z.number().int().min(0).max(1000).default(0),
-  visibleToMember: z.boolean().default(false),
-  editableByMember: z.boolean().default(false),
   sensitive: z.boolean().default(false),
 });
 export const customFieldPatch = patchOf(customFieldInput.omit({ key: true })).extend({ archived: z.boolean().optional() });

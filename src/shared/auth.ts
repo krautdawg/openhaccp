@@ -8,7 +8,7 @@ export const email = z.preprocess(
 export const loginBody = z.object({ email, password: z.string().min(1).max(128) });
 
 export const setupBody = z.object({
-  clubName: z.string().trim().min(2, 'Mindestens 2 Zeichen.').max(200),
+  organizationName: z.string().trim().min(2, 'Mindestens 2 Zeichen.').max(200),
   name: z.string().trim().min(2, 'Mindestens 2 Zeichen.').max(120),
   email,
   password: z.string().min(12, 'Mindestens 12 Zeichen.').max(128, 'Höchstens 128 Zeichen.'),
@@ -20,13 +20,13 @@ export const me = z.object({
   id: z.uuid(),
   name: z.string(),
   email: z.string(),
-  organization: z.object({ id: z.uuid(), name: z.string(), isDemo: z.boolean(), brandPrimary: z.string().nullable(), brandSecondary: z.string().nullable() }),
+  organization: z.object({ id: z.uuid(), name: z.string(), isDemo: z.boolean() }),
   /** Effective level per module, so the UI can hide what the user may not use. The API enforces it regardless. */
   permissions: z.record(z.string(), levelSchema),
   roles: z.array(z.string()),
-  /** Member fields the user's roles hide (birth_date, email, iban …); the UI leaves them out, the API enforces it. */
+  /** Person fields the user's roles hide (birth_date, email, …); the UI leaves them out, the API enforces it. */
   restricted: z.array(z.string()).default([]),
-  /** Second factor: required for finance roles; enrolled once set up. */
+  /** Second factor: required for MFA modules (policy.ts); enrolled once set up. */
   /** enrolled: TOTP set up, or (oidc) this session's identity provider proved MFA; totp: TOTP set up */
   mfa: z.object({ required: z.boolean(), enrolled: z.boolean(), oidc: z.boolean().optional(), totp: z.boolean().optional(), passkey: z.boolean().optional() }),
   /** order and hidden sections of the overview (empty order = default) */
@@ -54,24 +54,18 @@ export const passwordChangeBody = z.object({
 });
 export type Me = z.infer<typeof me>;
 
-/** Sections of the overview a user can order and hide. `steps` once held "Erste Schritte"; the key stays so saved layouts remain valid. */
-export const OVERVIEW_SECTIONS = { steps: 'Jetzt dran', changes: 'Änderungswünsche', tasks: 'Deine Aufgaben', figures: 'Stand heute' } as const;
+/** Sections of the overview a user can order and hide. A product adds its own. */
+export const OVERVIEW_SECTIONS = { steps: 'Jetzt dran', tasks: 'Deine Aufgaben', figures: 'Stand heute' } as const;
 export type OverviewSection = keyof typeof OVERVIEW_SECTIONS;
 const sectionKey = z.enum(Object.keys(OVERVIEW_SECTIONS) as [OverviewSection, ...OverviewSection[]]);
 export const overviewLayout = z.object({ order: z.array(sectionKey).max(20), hidden: z.array(sectionKey).max(20) });
 export type OverviewLayout = z.infer<typeof overviewLayout>;
 
-/** Waiting work for the overview and the rail. null = the user may not see that module for the whole club. */
+/** Waiting work for the overview and the rail. null = the user may not see that module. */
 export const overviewCounts = z.object({
-  invoicesOverdue: z.object({ count: z.number().int(), openCents: z.number().int() }).nullable(),
-  bankUnmatched: z.number().int().nullable(),
-  feeRunPreview: z.object({ id: z.uuid(), until: z.string(), warnings: z.number().int() }).nullable(),
-  applications: z.number().int().nullable(),
-  applicants: z.number().int().nullable(),
+  persons: z.number().int().nullable(),
   myTasks: z.number().int(),
-  /** Required persons by status of their extended police certificate (§ 72a SGB VIII). */
-  policeChecks: z.object({ missing: z.number().int(), overdue: z.number().int(), entry: z.number().int(), due: z.number().int() }).nullable(),
-  setup: z.object({ mfa: z.boolean().nullable(), clubDetails: z.boolean(), groups: z.boolean().nullable(), members: z.boolean().nullable(), users: z.boolean().nullable() }),
-  missing: z.object({ bankAccount: z.boolean().nullable(), creditorId: z.boolean().nullable() }),
+  openTasks: z.number().int(),
+  setup: z.object({ mfa: z.boolean().nullable(), orgDetails: z.boolean(), persons: z.boolean().nullable(), users: z.boolean().nullable() }),
 });
 export type OverviewCounts = z.infer<typeof overviewCounts>;

@@ -1,42 +1,23 @@
-import { randomBytes } from 'node:crypto';
 import { appendFile, mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { sql } from 'kysely';
 import { audit } from '../audit.ts';
 import { config } from '../config.ts';
-import { encrypt } from '../crypto.ts';
 import type { Db } from '../db.ts';
 import { deleteChain, deletionBlocker, lockChain } from '../files/chain.ts';
-import { emailHash } from '../mail/worker.ts';
 import { purgeTenant, recordPurgeFile } from '../tenantPurge.ts';
-import { orgToday } from '../members/query.ts';
+import { orgToday } from '../tenant.ts';
 
 export const ANONYMOUS = 'Anonymisiert';
 const erasureFile = () => join(config.filesDir, 'erasure-log.jsonl');
 
-/** Reasons that keep a person from being anonymised today; empty when it may go ahead. */
+/** Reasons that keep a person from being anonymised today; empty when it may go ahead. A product adds its own (open cases, retention periods). */
 export async function anonymiseBlockers(tx: Db, organizationId: string, personId: string) {
   const out: string[] = [];
   const p = await tx.selectFrom('person').select(['legal_hold_reason', 'anonymised_at']).where('id', '=', personId).where('organization_id', '=', organizationId).executeTakeFirst();
   if (!p) return ['Person nicht gefunden.'];
   if (p.anonymised_at) return ['Schon anonymisiert.'];
   if (p.legal_hold_reason) out.push(`Löschsperre: ${p.legal_hold_reason}`);
-  const live = await tx.selectFrom('member').select('membership_number').where('person_id', '=', personId).where('status', 'in', ['applicant', 'future', 'active', 'resigned']).execute();
-  for (const m of live) out.push(`Mitgliedschaft ${m.membership_number} ist noch nicht beendet.`);
-  const open = await tx.selectFrom('invoice').select(['number', 'status']).where('recipient_person_id', '=', personId).where('status', 'in', ['draft', 'open', 'partially_paid']).execute();
-  for (const i of open) out.push(i.status === 'draft' ? 'Ein Rechnungsentwurf ist noch offen.' : `Rechnung ${i.number} ist noch offen.`);
-  const today = await orgToday(tx, organizationId);
-  // SEPA mandates are kept 14 months after the last collection (proof for refund claims).
-  const keep = await sql<{ reference: string; until: string }>`
-    select reference, (coalesce(last_collected_on, revoked_on, signed_on) + interval '14 months')::date::text as until from sepa_mandate
-    where person_id = ${personId} and (status in ('active', 'pending_evidence') or coalesce(last_collected_on, revoked_on, signed_on) + interval '14 months' >= ${today}::date)`.execute(tx);
-  for (const m of keep.rows) out.push(`SEPA-Mandat ${m.reference} muss bis ${m.until.split('-').reverse().join('.')} aufbewahrt werden.`);
-  const payerOf = await tx.selectFrom('household').select('name').where('payer_person_id', '=', personId).execute();
-  for (const h of payerOf) out.push(`Zahlende Person des Haushalts „${h.name}“: wähle dort zuerst eine andere.`);
-  // The address is needed for the receipt.
-  const unreceipted = await tx.selectFrom('donation').select(sql<number>`count(*)::int`.as('n')).where('person_id', '=', personId).where('voided_at', 'is', null)
-    .where((eb) => eb.not(eb.exists(eb.selectFrom('donation_receipt_item').select('donation_id').whereRef('donation_receipt_item.donation_id', '=', 'donation.id').where('live', '=', true)))).executeTakeFirstOrThrow();
-  if (unreceipted.n) out.push(`${unreceipted.n} Spende${unreceipted.n === 1 ? ' ist' : 'n sind'} noch nicht bestätigt.`);
   return out;
 }
 
@@ -51,82 +32,39 @@ export async function erasuresSince(tx: Db, organizationId: string, inSnapshot: 
   return now.n > inSnapshot;
 }
 
-export const lockErasures = (tx: Db, organizationId: string) => sql`select pg_advisory_xact_lock(hashtext(${`openverein:erasure:${organizationId}`}))`.execute(tx);
+export const lockErasures = (tx: Db, organizationId: string) => sql`select pg_advisory_xact_lock(hashtext(${`erasure:${organizationId}`}))`.execute(tx);
 
 export async function anonymise(tx: Db, organizationId: string, personId: string) {
   await lockErasures(tx, organizationId);
-  const p = await tx.selectFrom('person').select('email').where('id', '=', personId).where('organization_id', '=', organizationId).forUpdate().executeTakeFirstOrThrow();
+  await tx.selectFrom('person').select('id').where('id', '=', personId).where('organization_id', '=', organizationId).forUpdate().executeTakeFirstOrThrow();
   const today = await orgToday(tx, organizationId);
   await tx
     .updateTable('person')
-    .set({ kind: 'natural', first_name: null, last_name: ANONYMOUS, company_name: null, birth_date: null, email: null, phone: null, street: null, postal_code: null, city: null, note: null, custom: sql`'{}'::jsonb`, einvoice_format: 'none', buyer_reference: null, gender: null, einvoice_address: null, vat_id: null, preferred_channel: 'none', source_system: null, source_id: null, anonymised_at: new Date(), updated_at: new Date() })
+    .set({ kind: 'natural', first_name: null, last_name: ANONYMOUS, company_name: null, birth_date: null, email: null, phone: null, street: null, postal_code: null, city: null, note: null, custom: sql`'{}'::jsonb`, anonymised_at: new Date(), updated_at: new Date() })
     .where('id', '=', personId)
     .execute();
-  // The person's agent tokens (keyed by the address) go with the address: trigger member_tokens_follow_email.
-  // Notes about the person go entirely (before member files, which an entry may point to).
-  await tx.deleteFrom('contact_log').where('person_id', '=', personId).execute();
-  // Police check records have no reason to outlive the person (§ 72a (5) SGB VIII).
-  const checkIds = (await tx.deleteFrom('police_check').where('person_id', '=', personId).returning('id').execute()).map((r) => r.id);
-  // Payer rules name the person and hold their account; creating one locks the person row, so none slips in after this.
-  const ruleIds = (await tx.deleteFrom('bank_rule').where('person_id', '=', personId).returning('id').execute()).map((r) => r.id);
-  // Rules deleted earlier still name the person in their audit trail; every payer-rule event records the personId.
-  const pastRules = await tx.selectFrom('audit_event').select('entity_id').distinct().where('organization_id', '=', organizationId).where('entity_type', '=', 'bank_rule').where(sql<boolean>`diff->'personId' ? ${personId}`).execute();
-  ruleIds.push(...pastRules.flatMap((r) => (r.entity_id ? [r.entity_id] : [])));
-  // Expense claims stay as vouchers, but the payout details are no longer needed.
-  await tx.updateTable('expense_claim').set({ account_holder: ANONYMOUS, iban_encrypted: encrypt('') }).where('person_id', '=', personId).execute();
-  const members = (await tx.selectFrom('member').select('id').where('person_id', '=', personId).execute()).map((m) => m.id);
+  // Tasks about the person ("Müller zurückrufen") go with their audit trail.
+  const taskIds = (await tx.deleteFrom('task').where('person_id', '=', personId).returning('id').execute()).map((t) => t.id);
+  // Deletable files of the person go; vouchers in retention and files on hold stay.
   const fileIds: string[] = [];
-  // Tasks about the person ("Müller wegen Rückstand anrufen") go with their audit trail; honours go too.
-  // Issued offers stay, like invoices: they are business letters to keep (§ 147 AO), frozen by trigger. Drafts were
-  // never sent, so nothing keeps them.
-  const drafts = (await tx.selectFrom('offer').select('id').where('person_id', '=', personId).where('status', '=', 'draft').execute()).map((o) => o.id);
-  if (drafts.length) {
-    await tx.deleteFrom('offer_line').where('offer_id', 'in', drafts).execute();
-    await tx.deleteFrom('offer').where('id', 'in', drafts).execute();
-  }
-  const taskIds = members.length ? (await tx.deleteFrom('task').where('member_id', 'in', members).returning('id').execute()).map((t) => t.id) : [];
-  if (members.length) await tx.deleteFrom('honour').where('member_id', 'in', members).execute();
-  if (members.length) {
-    await tx.updateTable('member').set({ exit_reason: null }).where('id', 'in', members).execute();
-    // The profile goes first (it points at the photo, a member file deleted below).
-    await tx.deleteFrom('member_profile').where('member_id', 'in', members).execute();
-    // Deletable member files go; vouchers in retention and files on hold stay.
-    const heads = await tx.selectFrom('file').select('id').where('member_id', 'in', members).where('superseded_at', 'is', null).execute();
-    for (const h of heads) {
-      const chain = await lockChain(tx, h.id);
-      if (chain && !deletionBlocker(chain, today)) {
-        fileIds.push(...chain.map((v) => v.id));
-        await deleteChain(tx, chain);
-      }
+  const heads = await tx.selectFrom('file').select('id').where('person_id', '=', personId).where('superseded_at', 'is', null).execute();
+  for (const h of heads) {
+    const chain = await lockChain(tx, h.id);
+    if (chain && !deletionBlocker(chain, today)) {
+      fileIds.push(...chain.map((v) => v.id));
+      await deleteChain(tx, chain);
     }
-    // The drawn signature goes too (its file row may have stayed behind, e.g. without a member link).
-    await tx.deleteFrom('file').where('purpose', '=', 'signature').where('id', 'in', (eb) => eb.selectFrom('application').select('signature_file_id').where('member_id', 'in', members).where('signature_file_id', 'is not', null)).execute();
-    // mandate_snapshot stays: it holds only the club's name, creditor ID and mandate text, nothing about the person.
-    // The application triggers allow exactly this scrub once a decision was made.
-    await tx.updateTable('application').set({ payload: '{}', iban_encrypted: null, iban_last4: null, reason: null, signed_at: null, signature_ip: null }).where('member_id', 'in', members).where('status', '<>', 'new').execute();
-  }
-  await tx.updateTable('change_request').set({ old_value: null, new_value: '', requested_by_email: '', reason: null }).where('person_id', '=', personId).execute();
-  await tx.updateTable('donation').set({ note: null }).where('person_id', '=', personId).where('note', 'is not', null).execute();
-  await tx.updateTable('collection_item').set({ amended_from_iban_encrypted: null }).where('person_id', '=', personId).execute();
-  // A random hash, so bank matching no longer suggests this person for that IBAN.
-  for (const m of await tx.selectFrom('sepa_mandate').select('id').where('person_id', '=', personId).execute()) {
-    await tx.updateTable('sepa_mandate').set({ account_holder: ANONYMOUS, iban_encrypted: encrypt(''), iban_hash: randomBytes(32).toString('hex'), amended_from_iban_encrypted: null, revoke_reason: null, updated_at: new Date() }).where('id', '=', m.id).execute();
   }
   await tx.updateTable('delivery').set({ status: 'skipped', error: null }).where('person_id', '=', personId).where('status', 'in', ['queued', 'sending']).execute();
   await tx.updateTable('delivery').set({ email: '', error: null }).where('person_id', '=', personId).execute();
   await tx.deleteFrom('consent').where('person_id', '=', personId).execute();
-  if (p.email) {
-    await tx.deleteFrom('portal_session').where('organization_id', '=', organizationId).where(sql`lower(email)`, '=', p.email.toLowerCase()).execute();
-    await tx.deleteFrom('portal_calendar_token').where('organization_id', '=', organizationId).where('email', '=', p.email.toLowerCase()).execute();
-    await tx.deleteFrom('login_code').where('organization_id', '=', organizationId).where('email_hash', '=', emailHash(p.email)).execute();
-  }
   // Audit entries keep what happened and when, not the values (the trigger allows exactly this inside the scrub).
   await sql`select set_config('ov.scrub', 'on', true)`.execute(tx);
-  await tx.updateTable('audit_event').set({ diff: null }).where('organization_id', '=', organizationId).where('entity_id', 'in', [personId, ...members, ...fileIds, ...taskIds, ...checkIds, ...ruleIds]).where('diff', 'is not', null).execute();
+  await tx.updateTable('audit_event').set({ diff: null }).where('organization_id', '=', organizationId).where('entity_id', 'in', [personId, ...fileIds, ...taskIds]).where('diff', 'is not', null).execute();
   await sql`select set_config('ov.scrub', 'off', true)`.execute(tx);
   // Full exports contain the person; they are recreated on demand, never kept past an erasure.
   await tx.deleteFrom('file').where('organization_id', '=', organizationId).where('purpose', '=', 'export').execute();
-  // Stored API responses may name the person. The keys stay, so a retry is still recognised as done, not booked twice.
+  // Stored API responses may name the person. The keys stay, so a retry is still recognised as done.
   await tx.updateTable('idempotency_key').set({ response: null }).where('organization_id', '=', organizationId).where('response', 'is not', null).execute();
   await tx.insertInto('erasure_log').values({ organization_id: organizationId, person_id: personId }).execute();
 }
@@ -176,7 +114,7 @@ export async function replayErasures(db: Db, log: { warn: (msg: string) => void 
     await recordErasureFile(r.organization_id, r.person_id);
     seen.add(r.person_id);
   }
-  // Deleted clubs (managed hosting): the database record wins if the file append failed after the commit.
+  // Deleted organisations (managed hosting): the database record wins if the file append failed after the commit.
   for (const r of await db.selectFrom('operator_event').select('organization_id').where('action', '=', 'tenant.purged').execute()) {
     if (purged.has(r.organization_id)) continue;
     await recordPurgeFile(r.organization_id);
@@ -189,11 +127,11 @@ export async function replayErasures(db: Db, log: { warn: (msg: string) => void 
     if (!(await db.selectFrom('organization').select('id').where('id', '=', o).executeTakeFirst())) continue;
     try {
       await purgeTenant(db, o);
-      log.warn(`club ${o} deleted again after a restore`);
+      log.warn(`organisation ${o} deleted again after a restore`);
       n++;
     } catch (err) {
-      log.warn(`Deletion of club ${o} could not be repeated after the restore; repeat it by hand: ${String(err)}`);
-      failed.push(`club ${o}`);
+      log.warn(`Deletion of organisation ${o} could not be repeated after the restore; repeat it by hand: ${String(err)}`);
+      failed.push(`organisation ${o}`);
     }
   }
   for (const { o, p } of entries) {

@@ -1,28 +1,19 @@
-import { checkUnclearPayments } from './payments/service.ts';
 import { buildApp } from './app.ts';
 import { config } from './config.ts';
 import { assertDataKey } from './crypto.ts';
 import { verifyDataKey } from './keyCheck.ts';
 import { createDb } from './db.ts';
 import { sweepFiles } from './files/store.ts';
-import { pruneSignIns } from './routes/portal.ts';
-import { pruneAgentCalls } from './agents/tokens.ts';
-import { pruneOAuthCodes } from './agents/oauth.ts';
-import { pruneApplications } from './routes/applications.ts';
 import { startMailWorker } from './mail/worker.ts';
 import { pruneJobs, startJobWorker } from './jobs/worker.ts';
 import { pruneWebhookDeliveries, startWebhookWorker } from './webhooks/worker.ts';
-import { runFeeSchedules } from './routes/fees.ts';
-import { pruneGreetings, runGreetings } from './members/greetings.ts';
-import { prunePoliceChecks } from './members/policeChecks.ts';
-import { refreshMemberStatuses } from './members/status.ts';
-import { applyAgeMoves } from './members/ageMoves.ts';
 import { migrate } from './migrate.ts';
 import { endOidcMfaSessions } from './auth/session.ts';
 import { replayErasures } from './gdpr/service.ts';
 import { pruneIdempotencyKeys } from './http/idempotency.ts';
 
 assertDataKey();
+// Every start applies pending migrations first (one migrator at a time, see migrate.ts): a deploy needs no manual step.
 await migrate(config.databaseUrl);
 const db = createDb(config.databaseUrl);
 try {
@@ -40,12 +31,12 @@ const replayed = await replayErasures(db, app.log).catch((err: Error) => {
   process.exit(1);
 });
 if (replayed) app.log.warn(`${replayed} erased persons anonymised again after a restore`);
-// Public demo: refuse to run demo mode on a real club (it would swallow mail and lock accounts), load the demo
+// Public demo: refuse to run demo mode on real data (it would swallow mail and lock accounts), load the demo
 // before accepting requests, and reset it on a schedule.
 if (config.demoMode) {
   const org = await db.selectFrom('organization').select('is_demo').executeTakeFirst();
   if (org && !org.is_demo) {
-    app.log.fatal('DEMO_MODE=true, but this instance holds a real club. Remove DEMO_MODE to start.');
+    app.log.fatal('DEMO_MODE=true, but this instance holds a real organisation. Remove DEMO_MODE to start.');
     process.exit(1);
   }
   const { seedDemo } = await import('./demo/seed.ts');
@@ -62,31 +53,16 @@ if (config.demoMode) {
 
 await app.listen({ port: config.port, host: '0.0.0.0' });
 
-// Date-driven status changes (future → active, resigned → former, mandate expiry). Hourly is enough: dates, not times, matter.
+// Housekeeping, hourly. A product adds its own date-driven work here.
 const refresh = () =>
   Promise.all([
-    refreshMemberStatuses(db).then((n) => n && app.log.info(`${n} member statuses updated`)),
-    applyAgeMoves(db).then((n) => n && app.log.info(`${n} members moved by age rule`)),
     sweepFiles(db).then((n) => n && app.log.info(`${n} unused files removed`)),
-    pruneSignIns(db),
-    pruneAgentCalls(db),
-    pruneOAuthCodes(db),
-    pruneApplications(db),
     pruneIdempotencyKeys(db),
     pruneWebhookDeliveries(db),
     pruneJobs(db),
-    runGreetings(db).then((n) => n && app.log.info(`${n} greeting mails sent`)),
-    pruneGreetings(db),
-    prunePoliceChecks(db).then((n) => n && app.log.info(`${n} police check records deleted (§ 72a)`)),
-    runFeeSchedules(db).then((n) => n && app.log.info(`${n} scheduled fee-run previews created`)),
   ]).catch((err) => app.log.error(err));
 await refresh();
 setInterval(refresh, 60 * 60 * 1000).unref();
-// PayPal captures with an unclear outcome: settled with PayPal hourly, off the start path (each call has its own timeout).
-const paypalCheck = () => void checkUnclearPayments(db, (msg) => app.log.warn(msg)).then((n) => n && app.log.info(`${n} PayPal payments settled`), (err) => app.log.error(err));
-paypalCheck();
-setInterval(paypalCheck, 60 * 60 * 1000).unref();
 startMailWorker(db, config.publicUrl, (err) => app.log.error(err));
 startJobWorker(db, (err) => app.log.error(err));
 startWebhookWorker(db, (err) => app.log.error(err));
-

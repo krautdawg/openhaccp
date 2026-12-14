@@ -1,0 +1,9 @@
+- [x] Migration `0122_mandate_signature.sql` (Einstellung, Dateizweck, Spalten, Trigger) und Typen in `src/server/db.ts`
+- [x] Einstellung `mandateSignature` in `organization`/`organizationPatch` und unter Einstellungen → Aufnahme
+- [x] PNG-Prüfung an der Vertrauensgrenze (`src/server/applications/signature.ts`)
+- [x] Öffentliches Formular: Unterschriftenfeld (`SignaturePad`), Pflichtprüfung im Browser; Server prüft Pflicht, speichert Datei, Zeitstempel und IP
+- [x] Annehmen: unterschriebenes Mandats-PDF beim Mitglied, `sepa_mandate.signature_file_id`, Mandat aktiv, Audit-Ereignis in derselben Transaktion
+- [x] Unveränderlich: Dateirouten lehnen Änderungen am unterschriebenen Mandat ab
+- [x] Bereinigung abgelehnter Anträge löscht die Unterschrift
+- [x] Tests: `tests/mandateSignature.test.ts`, `e2e/75-mandate-signature.spec.ts`
+- [x] Doku: `docs/handbuch-verwaltung.md`, README

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Sicherheitslücke melden
+    url: https://github.com/KI-Klub-Werder-e-V/openverein/security/policy
+    about: Sicherheitslücken bitte vertraulich melden, nicht als öffentliches Issue.
+  - name: Öffentliche Demo ausprobieren
+    url: https://openverein.ki-klub-werder.de
+    about: Probier OpenVerein ohne Installation aus, bevor Du einen Fehler meldest.

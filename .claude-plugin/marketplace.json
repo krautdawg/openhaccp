@@ -1,0 +1,17 @@
+{
+  "name": "openverein",
+  "owner": {
+    "name": "OpenVerein",
+    "url": "https://github.com/KI-Klub-Werder-e-V/openverein"
+  },
+  "metadata": {
+    "description": "OpenVerein, die Open-Source-Vereinsverwaltung für eingetragene Vereine: Verbinde Claude Code mit Deinem Verein."
+  },
+  "plugins": [
+    {
+      "name": "openverein",
+      "source": "./plugins/openverein",
+      "description": "Verbindet Claude Code mit Deinem Verein in OpenVerein (MCP mit OAuth): Mitglieder sehen ihr Portal, die Vereinsverwaltung arbeitet mit ihren eigenen Rechten."
+    }
+  ]
+}

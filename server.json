@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.KI-Klub-Werder-e-V/openverein",
+  "title": "OpenVerein",
+  "description": "Club management for German e.V. clubs: members, fees, invoices, events and member portal.",
+  "repository": { "url": "https://github.com/KI-Klub-Werder-e-V/openverein", "source": "github" },
+  "websiteUrl": "https://github.com/KI-Klub-Werder-e-V/openverein#mit-claude-code-verbinden",
+  "version": "0.1.1",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://{club_host}/mcp",
+      "variables": {
+        "club_host": {
+          "description": "Host name of your club's OpenVerein instance, e.g. verein.example.org. Public demo: openverein.ki-klub-werder.de",
+          "default": "openverein.ki-klub-werder.de",
+          "isRequired": true
+        }
+      }
+    }
+  ]
+}

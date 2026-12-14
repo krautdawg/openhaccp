@@ -1,0 +1,6 @@
+- [x] Neue Portalfunktionen und Standardwerte in `PORTAL_FEATURES`/`resolvePortalFeatures` (`agents` aus)
+- [x] Server erzwingt die Schalter: Auslagen, Agenten-Tokens/OAuth, Dokumente, Profilseite
+- [x] `/portal/me` liefert das `documents`-Flag (geteilte Dateien oder eigene Bescheinigungen)
+- [x] Portal-UI: Reiter und Profil-Button an die Schalter gebunden; Agenten-Text ohne „Termine"
+- [x] Bestehende Tokens auflisten und widerrufen ohne Schalter; `profilePage` fällt auf das alte `profile` zurück
+- [x] Tests: neue Schalter (Gating, Defaults, Dokumente-Reiter), Agenten-Suites schalten die Funktion ein

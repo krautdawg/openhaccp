@@ -1,0 +1,4 @@
+Membership number;Plan;Amount;Payment interval;Start;End
+M-0001;Erwachsene;60,00 €;yearly;2016-03-01;
+M-0006;Erwachsene;60,00 €;yearly;2022-01-01;
+M-0002;Familie;90,00 €;yearly;2019-01-01;2025-12-31

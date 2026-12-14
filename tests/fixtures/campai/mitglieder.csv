@@ -1,0 +1,7 @@
+ID;Membership number;Contact types;Salutation;First name;Last name;Organization;Gender;Birthdate;Email;Phone;Address line;Zip;City;Country;Entry date;Termination date;Exit date;Termination reason;Departments;Groups;Tags;Debtor number;Payment method;Account holder;IBAN;BIC;SEPA mandate ID;Signature date;T-Shirt-Größe;Language
+c-001;M-0001;Member;Ms;Clara;Fink;;female;1984-05-12;clara.fink@example.org;030 1234;Am Sportplatz 3;14542;Werder;Germany;2016-03-01;;;;Leichtathletik;Vorstand;Ehrenamt, Newsletter;20001;SEPA direct debit;Clara Fink;DE73100100100000000111;;CMP-M-0001;2016-03-01;M;de
+c-002;M-0002;Member, Sponsor;Mr;Jonas;Wendt;;male;12.11.1979;jonas@example.org;;Seestr. 8;14542;Werder;Deutschland;01.01.2019;15.09.2025;31.12.2025;Umzug;Fußball;;Newsletter;20002;Transfer;;;;;;L;de
+c-003;M-0003;Member;;Ida;Sommer;;diverse;2010-07-30;;;Havelweg 1;14542;Werder;DE;2020-04-01;2022-10-01;2022-12-31;Keine Zeit mehr;Leichtathletik;;;;Cash;;;;;;;de
+c-004;;Sponsor;;;;Bäckerei Korn;;;info@baeckerei-korn.example;;Markt 2;14542;Werder;DE;;;;;;;Sponsor 2026;20004;Transfer;;;;;;;de
+c-005;M-0005;Member;;Paul;;;male;2001-01-01;;;;;;;2021-01-01;;;;;;;;;;;;;;;de
+c-006;M-0006;Member;Mr;Ole;Brandt;;male;1990-02-02;ole@example.org;;Lindenweg 5;14542;Werder;DE;2022-01-01;;;;Fußball;;;20006;SEPA direct debit;;;;;;S;de

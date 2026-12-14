@@ -1,0 +1,4 @@
+- [x] Query-Parameter `fee` (`active | none | <fee_plan_id>`) in `memberListQuery` (`src/shared/members.ts`)
+- [x] Filter in `listQuery` über `exists` auf `fee_assignment` (Haupt-Beitrag für active/none, beliebige aktive Zuordnung für einen Plan); Gate auf `fees:read` (403)
+- [x] Filter-Sheet: Auswahlfeld „Beitragspflicht" (egal / beitragspflichtig / beitragsfrei / bestimmter Beitrag), nur bei Beitragsrecht; Facette `beitrag → fee` in `FILTERS`
+- [x] Tests (`tests/members.test.ts`): active/none/nach Plan filtern; 403 ohne Beitragsrecht

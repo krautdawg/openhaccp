@@ -1,0 +1,10 @@
+Konto;Bezeichnung;Art;Sphäre;DATEV-Konto;aktiv;ausgeblendet;Steuerschlüssel
+1000;Kasse;Geldkonto;Ideeller Bereich;1600;ja;nein;
+1100;Bank;Geldkonto;Ideeller Bereich;1800;ja;nein;
+1570;Vorsteuer;Steuer;Wirtschaftlicher Geschäftsbetrieb;1406;ja;nein;
+1770;Umsatzsteuer;Steuer;Wirtschaftlicher Geschäftsbetrieb;3806;ja;nein;
+4000;Mitgliedsbeiträge;Einnahmen;Ideeller Bereich;4000;ja;nein;
+4300;Kurs- und Teilnahmegebühren;Einnahmen;Zweckbetrieb;4300;ja;nein;19
+4600;Verkauf und Bewirtung;Einnahmen;Wirtschaftlicher Geschäftsbetrieb;4600;ja;nein;19
+4700;Sponsoring Trikotwerbung;Einnahmen;Wirtschaftlicher Geschäftsbetrieb;4700;ja;nein;19
+6200;Hallen- und Platzmiete;Ausgaben;Ideeller Bereich;6200;ja;nein;

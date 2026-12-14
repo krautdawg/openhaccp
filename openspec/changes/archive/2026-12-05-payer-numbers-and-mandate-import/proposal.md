@@ -1,0 +1,21 @@
+## Why
+
+A club switching from Campai must keep collecting without new mandates and must keep stable debtor numbers for its tax adviser. OpenVerein had a household payer but no fixed debtor number (the members spec promised automatic DATEV debtor numbers that the code never assigned), no account statement per payer, no way to take over mandates with their reference, signature date and sequence state, no `final` mandate status, and the member sheet did not say who pays. A wrong sequence type or a changed reference makes banks reject debits: this is risk no. 1 of the switch (PM slice 3: M01, M03, M04; flows FIN-09, CRM-10; redesign R15).
+
+## What Changes
+
+- **Debtor numbers (M03, slim).** A payer gets a fixed numeric debtor number from the club's counter (default from 10000) with the first issued invoice; a database trigger assigns it, so every way of issuing an invoice is covered. Existing payers (persons with issued invoices and household payers) get numbers in the migration. Numbers are unique per club, never change and are never handed out again; imported numbers are kept and the counter continues above them. No new debtor object: invoices and mandates stay on the payer person (PM decision).
+- **Account statement per payer.** Issued invoices, credit notes, cancellations and confirmed payments with a running balance, on the member's Beiträge tab and as PDF.
+- **DATEV.** The journal is kept on a cash basis (no receivables account), so there is no place where a debtor account is expected. Payment entries carry the payer's debtor number as document info (Beleginfo "Debitor"); the GoBD Z3 export keys its debtor table by the debtor number.
+- **Contact type (M01, slim).** One contact type per person (`member`, `address`, `customer`, `sponsor`, `contributor`, `employee`, `supplier`); members get `member`, everyone else `address`. No number ranges per type and no multi-type model (PM override).
+- **Mandate import (M04).** CSV import with dry run, plan hash and rollback like the member import: payer by membership or debtor number, debtor number, IBAN, BIC, account holder, mandate reference (kept exactly), signature date, creditor ID (must match the club's), sequence state (FRST/RCUR), status (active, final, revoked, signature missing) and last collection. Duplicates (reference in the club or in the file, a second valid mandate per payer, a debtor number in use) are refused; existing mandates are never replaced. Imported mandates are marked "übernommen aus <source>".
+- **Mandate status `final`.** The last debit was made; never collected again. Recurrent mandates keep being collected as RCUR (decision of 2025-10-25, allowed since the 2016 rulebook); the stored sequence state only says whether the bank has seen the mandate.
+- **R15 UI.** The Beiträge tab opens with "Wer zahlt" (covered members, payer, household, debtor number, statement), then the mandate. The signature is a choice of two radio cards that say whether the mandate is collected; earlier mandates are listed with their origin. A built-in member view "Mandat unvollständig"; "Mandat anfordern" in the member warning and the fee-run issue list opens the mandate request of `sepa-mandatsformular` (form as PDF letter or by e-mail) for those members; there is no second way to ask for a mandate. The import page gets a second mode "Debitoren und Mandate".
+
+Skipped: creditor (supplier) numbers, a pattern or start setting for the debtor range, amounts and sum per covered member in "Wer zahlt" (plan name only), entering a mandate for a payer who is not a member (only the import reaches them), mandate evidence uploads ("Scan anhängen").
+
+## Impact
+
+- Migration 0108 (`person.contact_type`, table `debtor`, `ov_assign_debtor_number`, invoice trigger, backfill, mandate status `final`, `sepa_mandate.imported_from`, import run kind `mandates`). 0109 unused.
+- API: `POST /imports/mandates/preview`, `POST /imports/mandates`, `GET /members/{id}/payer`, `GET /members/{id}/statement`, `GET /members/{id}/statement.pdf`; mandate DTO gains `firstCollected`, `importedFrom`, `createdAt` and status `final`; import runs gain `kind`.
+- Code: imports route, payers route, DATEV and Z3 export, Art. 15 export, MemberSheet (Beiträge tab), MemberMandate, new MemberPayer, MemberFilters (built-in view), FeeRuns (issue action), ImportSettings.

@@ -13,7 +13,7 @@ Deliverable A (`saaskiller/easyverein/deliverables/A-architecture-plan.md`, lieg
 | Backend-Framework | NestJS auf Fastify | Schlichtes Fastify 5 mit `fastify-type-provider-zod` | Zod-Schemas prüfen Eingaben, erzeugen OpenAPI und werden mit der Web-App geteilt. Kein DI-Container nötig. |
 | Build | kompiliertes TypeScript | Node 24 führt `.ts` direkt aus (Type Stripping, `erasableSyntaxOnly`) | Kein Build-Schritt für den Server; Vite baut nur die Web-App. |
 | Auth | Better Auth | Eigene Session-Authentifizierung (argon2id, gehashte Session-Tokens, HttpOnly-Cookie) | ~150 Zeilen, vollständig getestet. Better Auth neu prüfen, sobald TOTP, Passkeys oder OIDC gebaut werden. |
-| Mandantenfähigkeit | `organization_id` + RLS | `organization_id` in jeder Zeile, im Code gefiltert, ein Verein pro Installation | RLS kommt mit dem verwalteten Multi-Tenant-Hosting (A, Phase 2). |
+| Mandantenfähigkeit | `organization_id` + RLS | `organization_id` in jeder Zeile, im Code gefiltert, eine Organisation pro Installation | RLS kommt mit dem verwalteten Multi-Tenant-Hosting (A, Phase 2). |
 | Router | TanStack Router | React Router (deklarativer Modus) | Weniger bewegliche Teile, keine Codegenerierung. |
 | Styling | nicht festgelegt | Schlichtes CSS mit Design-Tokens | Eine Token-Datei, ein Stylesheet; kein Utility-Framework. |
 | Jobs | pg-boss + Outbox | Kommt mit dem ersten Slice, der Hintergrundarbeit braucht | In Slice 0 läuft nichts im Hintergrund. |

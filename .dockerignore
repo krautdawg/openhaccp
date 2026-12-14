@@ -6,3 +6,8 @@ test-results
 playwright-report
 android
 ios
+data
+backups
+deploy/.env
+.claude
+.codex

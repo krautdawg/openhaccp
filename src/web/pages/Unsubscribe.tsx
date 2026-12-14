@@ -26,12 +26,12 @@ export function Unsubscribe() {
       {state === 'done' ? (
         <>
           <h1>Abbestellt</h1>
-          <p>Du bekommst keine Rundschreiben mehr. Wichtige Vereinspost wie Rechnungen oder Einladungen zur Mitgliederversammlung erreicht Dich weiterhin.</p>
+          <p>Du bekommst keine Rundschreiben mehr. Wichtige Nachrichten, die Du bekommen musst, erreichen Dich weiterhin.</p>
         </>
       ) : (
         <>
           <h1>Rundschreiben abbestellen?</h1>
-          <p>Rechnungen und Einladungen zur Mitgliederversammlung bekommst Du weiterhin.</p>
+          <p>Wichtige Nachrichten bekommst Du weiterhin.</p>
           {error && <div className="alert alert-error" role="alert">{error}</div>}
           <button className="btn btn-primary btn-block" aria-busy={state === 'busy'} disabled={state === 'busy' || !token} onClick={() => void confirm()}>Ja, abbestellen</button>
         </>

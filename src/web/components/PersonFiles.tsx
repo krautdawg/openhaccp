@@ -4,19 +4,19 @@ import type { FileDto } from '../../shared/documents.ts';
 import { api, uploadAll } from '../lib/api.ts';
 import { bytes } from '../lib/format.ts';
 
-/** Files kept with one member (signed application, mandate scan, certificates). */
-export function MemberFiles({ memberId, canWrite }: { memberId: string; canWrite: boolean }) {
+/** Files kept with one person (signed forms, certificates, scans). */
+export function PersonFiles({ personId, canWrite }: { personId: string; canWrite: boolean }) {
   const qc = useQueryClient();
-  const { data } = useQuery({ queryKey: ['files', 'member', memberId], queryFn: () => api<FileDto[]>(`/files?memberId=${memberId}`) });
+  const { data } = useQuery({ queryKey: ['files', 'person', personId], queryFn: () => api<FileDto[]>(`/files?personId=${personId}`) });
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
   async function upload(list: FileList) {
     setBusy(true);
-    setError(await uploadAll(list, { memberId }));
+    setError(await uploadAll(list, { personId }));
     setBusy(false);
-    await qc.invalidateQueries({ queryKey: ['files', 'member', memberId] });
+    await qc.invalidateQueries({ queryKey: ['files', 'person', personId] });
   }
 
   if (!data || (!data.length && !canWrite)) return null;
@@ -24,7 +24,7 @@ export function MemberFiles({ memberId, canWrite }: { memberId: string; canWrite
     <section className="sheet-section" aria-labelledby="m-files">
       <h3 id="m-files">Dateien</h3>
       {error && <div className="alert alert-error" role="alert">{error}</div>}
-      {data.length === 0 && <p className="muted">Zum Beispiel der unterschriebene Aufnahmeantrag oder ein eingescanntes Mandat.</p>}
+      {data.length === 0 && <p className="muted">Zum Beispiel ein unterschriebenes Formular oder ein eingescannter Nachweis.</p>}
       <ul className="timeline">
         {data.map((f) => (
           <li key={f.id} style={{ gridTemplateColumns: '1fr auto' }}>

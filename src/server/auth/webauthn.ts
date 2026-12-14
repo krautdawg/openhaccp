@@ -1,3 +1,4 @@
+import { BRAND } from '../../shared/brand.ts';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import {
   generateAuthenticationOptions,
@@ -14,7 +15,7 @@ import type { Db } from '../db.ts';
 const CHALLENGE_COOKIE = 'ov_wa';
 const CHALLENGE_MS = 5 * 60_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const RP_NAME = 'OpenVerein';
+const RP_NAME = BRAND.name;
 
 type Purpose = 'register' | 'login' | 'step_up';
 // The option objects go straight to the browser; the server only reads `challenge`.

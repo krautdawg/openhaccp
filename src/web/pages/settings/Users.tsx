@@ -6,34 +6,22 @@ import { Field } from '../../components/Field.tsx';
 import { SecondFactorHint } from '../../components/SecondFactorHint.tsx';
 import { Sheet } from '../../components/Sheet.tsx';
 import { api, ApiError } from '../../lib/api.ts';
-import { useGroups } from '../../lib/hooks.ts';
 import { useTitle } from '../../lib/useTitle.ts';
 
 export const inviteUrl = (token: string) => `${window.location.origin}/einladung#${token}`;
 
-function GrantPicker({ roles, defaultRole, defaultScope }: { roles: Role[]; defaultRole?: string; defaultScope?: string[] | null }) {
-  const { data: groups } = useGroups();
+function GrantPicker({ roles, defaultRole }: { roles: Role[]; defaultRole?: string }) {
   return (
-    <>
-      <div className="field">
-        <label htmlFor="roleId">Rolle</label>
-        <select id="roleId" name="roleId" className="select" style={{ width: '100%' }} defaultValue={defaultRole}>
-          {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-        </select>
-      </div>
-      {groups && groups.length > 0 && (
-        <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
-          <legend className="label">Beschränkt auf Gruppen <span className="meta">(leer = ganzer Verein)</span></legend>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0 var(--s-4)' }}>
-            {groups.map((g) => <label key={g.id} className="check"><input type="checkbox" name="scope" value={g.id} defaultChecked={defaultScope?.includes(g.id)} /> {g.name}</label>)}
-          </div>
-        </fieldset>
-      )}
-    </>
+    <div className="field">
+      <label htmlFor="roleId">Rolle</label>
+      <select id="roleId" name="roleId" className="select" style={{ width: '100%' }} defaultValue={defaultRole}>
+        {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+      </select>
+    </div>
   );
 }
 
-const grantFrom = (f: FormData) => ({ roleId: f.get('roleId'), scopeGroupIds: f.getAll('scope').length ? f.getAll('scope') : null });
+const grantFrom = (f: FormData) => ({ roleId: f.get('roleId') });
 
 interface Invite { inviteToken: string; mailed: boolean }
 
@@ -76,7 +64,7 @@ export function Users({ me }: { me: Me }) {
   return (
     <>
       <div className="page-head" style={{ marginBottom: 'var(--s-4)' }}>
-        <div><h2>Zugänge</h2><p>Wer die Verwaltung nutzen darf. Admins müssen keine Mitglieder sein.</p></div>
+        <div><h2>Zugänge</h2><p>Wer die Verwaltung nutzen darf. Ein Zugang ist unabhängig von den Personen in der Verwaltung.</p></div>
         {me.permissions.settings === 'write' && !creating && <button className="btn btn-primary" disabled={!canWrite} onClick={() => { setCreating(true); setInvite(undefined); }}>Zugang anlegen</button>}
       </div>
       {me.permissions.settings === 'write' && <SecondFactorHint me={me} what="Zugänge anlegen und ändern" />}
@@ -103,7 +91,7 @@ export function Users({ me }: { me: Me }) {
               <tr key={u.id} data-href tabIndex={0} onClick={() => setOpen(u.id)} onKeyDown={(e) => e.key === 'Enter' && setOpen(u.id)}>
                 <td className="name">{u.name}</td>
                 <td className="hide-sm">{u.email}</td>
-                <td>{u.grants.map((g) => g.roleName + (g.scopeGroupIds ? ' (Gruppen)' : '')).join(', ')}</td>
+                <td>{u.grants.map((g) => g.roleName).join(', ')}</td>
                 <td>{u.status === 'disabled' ? <span className="pill">gesperrt</span> : u.invited ? <span className="pill">eingeladen</span> : 'aktiv'}</td>
               </tr>
             ))}
@@ -120,7 +108,7 @@ function UserSheet({ user, roles, me, onClose }: { user: User | null; roles: Rol
   const canWrite = me.permissions.settings === 'write' && me.mfa.enrolled;
   const perms = useQuery({
     queryKey: ['permissions', user?.id, user?.grants],
-    queryFn: () => api<{ modules: { module: string; level: keyof typeof LEVEL_LABEL; scope: string[] | null }[]; restrictedFields: string[] }>(`/users/${user!.id}/permissions`),
+    queryFn: () => api<{ modules: { module: string; level: keyof typeof LEVEL_LABEL }[]; restrictedFields: string[] }>(`/users/${user!.id}/permissions`),
     enabled: !!user,
   });
   const [error, setError] = useState<string>();
@@ -147,7 +135,7 @@ function UserSheet({ user, roles, me, onClose }: { user: User | null; roles: Rol
             <p className="muted">{user.email}{user.lastLoginAt && ` · zuletzt angemeldet ${new Date(user.lastLoginAt).toLocaleString('de-DE')}`} · zweiter Faktor {user.totpEnabled ? 'eingerichtet' : 'nicht eingerichtet'}</p>
             {canWrite && (
               <form className="inline-form" onSubmit={(e) => { e.preventDefault(); void patch({ grants: [grantFrom(new FormData(e.currentTarget))] }); }} aria-label="Rolle ändern" key={user.id}>
-                <GrantPicker roles={roles} defaultRole={user.grants[0]?.roleId} defaultScope={user.grants[0]?.scopeGroupIds} />
+                <GrantPicker roles={roles} defaultRole={user.grants[0]?.roleId} />
                 <div className="actions-row" style={{ marginTop: 0 }}><button className="btn btn-primary">Rolle speichern</button></div>
               </form>
             )}
@@ -165,7 +153,7 @@ function UserSheet({ user, roles, me, onClose }: { user: User | null; roles: Rol
               {perms.data?.modules.filter((m) => m.level !== 'none').map((m) => (
                 <div key={m.module} style={{ display: 'contents' }}>
                   <dt>{MODULE_LABEL[m.module] ?? m.module}</dt>
-                  <dd>{LEVEL_LABEL[m.level]}{m.scope && <span className="muted"> · nur {m.scope.join(', ')}</span>}</dd>
+                  <dd>{LEVEL_LABEL[m.level]}</dd>
                 </div>
               ))}
             </dl>

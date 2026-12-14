@@ -21,7 +21,7 @@ const delivery = z.object({ id: z.uuid(), event: z.string(), entityType: z.strin
 
 export const webhookRoutes: FastifyPluginAsyncZod = async (app) => {
   const { db } = app;
-  /** Webhooks reveal what changes in the club: admins of settings and API only. */
+  /** Webhooks reveal what changes in the organisation: admins of settings and API only. */
   const guard = (actor: Actor) => {
     requirePermission(actor, 'settings', 'write');
     requirePermission(actor, 'api', 'write');
@@ -55,7 +55,7 @@ export const webhookRoutes: FastifyPluginAsyncZod = async (app) => {
     return list(actor.organizationId);
   });
 
-  app.post('/webhooks', { schema: { tags, summary: 'Webhook anlegen; das Signatur-Geheimnis wird nur jetzt angezeigt. Nutzlast: id, event, entityType, entityId, occurredAt (Details über die API); Kopfzeilen X-OpenVerein-Signature (sha256=HMAC des Zeitstempels, Punkt und Body), X-OpenVerein-Timestamp', body: z.object({ url: z.string().trim().url('Bitte eine vollständige Adresse.').max(500), topics }), response: { 201: z.object({ webhook: hook, secret: z.string() }) } } }, async (req, reply) => {
+  app.post('/webhooks', { schema: { tags, summary: 'Webhook anlegen; das Signatur-Geheimnis wird nur jetzt angezeigt. Nutzlast: id, event, entityType, entityId, occurredAt (Details über die API); Kopfzeilen X-OpenApp-Signature (sha256=HMAC des Zeitstempels, Punkt und Body), X-OpenApp-Timestamp', body: z.object({ url: z.string().trim().url('Bitte eine vollständige Adresse.').max(500), topics }), response: { 201: z.object({ webhook: hook, secret: z.string() }) } } }, async (req, reply) => {
     const actor = requireActor(req);
     guard(actor);
     await target(req.body.url);

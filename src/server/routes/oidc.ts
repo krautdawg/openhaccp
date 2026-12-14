@@ -19,7 +19,7 @@ const COOKIE = 'ov_oidc';
 const FLOW_MS = 10 * 60_000;
 const settingsDto = z.object({ enabled: z.boolean(), issuer: z.string().nullable(), clientId: z.string().nullable(), label: z.string().nullable(), hasSecret: z.boolean(), redirectUri: z.string() });
 
-/** The flow cookie (PKCE verifier, state, nonce) is signed, so it cannot be forged or swapped between clubs. */
+/** The flow cookie (PKCE verifier, state, nonce) is signed, so it cannot be forged or swapped between organisations. */
 const sign = (payload: string) => createHmac('sha256', `oidc-flow:${config.dataKey}`).update(payload).digest('base64url');
 type Flow = { org: string; verifier: string; state: string; nonce: string; weiter?: string; stepup?: string; zurueck?: string };
 function packFlow(v: Flow) {
@@ -36,7 +36,7 @@ function unpackFlow(raw: string | undefined) {
 /**
  * The issuer and every endpoint its metadata names (token, keys, user info) are fetched by the server: each request
  * goes through a fetch that checks the address in the connection's own lookup (no private networks, no DNS
- * rebinding, no redirects), else a club admin could probe the operator's internal network (same rule as webhooks).
+ * rebinding, no redirects), else an organisation admin could probe the operator's internal network (same rule as webhooks).
  */
 const oidcFetch = guardedFetch(() => config.oidcAllowPrivate);
 
@@ -73,26 +73,26 @@ async function clientConfig(db: Db, orgId: string) {
 }
 
 /**
- * Sign-in through the club's identity provider (roadmap P3.10), e.g. Google Workspace, Microsoft or Nextcloud.
+ * Sign-in through the organisation's identity provider (roadmap P3.10), e.g. Google Workspace, Microsoft or Nextcloud.
  * Only accesses that already exist and are active sign in this way (matched by the provider's verified e-mail);
  * a second factor required for finance roles is still asked for afterwards.
  */
 export const oidcRoutes: FastifyPluginAsyncZod = async (app) => {
   const { db } = app;
 
-  app.get('/auth/oidc', { schema: { tags, summary: 'Ob die Anmeldung über das Vereins-Konto (OIDC) eingerichtet ist', security: [], response: { 200: z.object({ enabled: z.boolean(), label: z.string() }) } } }, async (req) => {
+  app.get('/auth/oidc', { schema: { tags, summary: 'Ob die Anmeldung über das Organisations-Konto (OIDC) eingerichtet ist', security: [], response: { 200: z.object({ enabled: z.boolean(), label: z.string() }) } } }, async (req) => {
     const t = await tenantForRequest(db, req);
     const o = t ? await db.selectFrom('organization').select(['oidc_enabled', 'oidc_label']).where('id', '=', t.id).executeTakeFirst() : undefined;
-    return { enabled: !!o?.oidc_enabled, label: o?.oidc_label || 'Vereins-Konto' };
+    return { enabled: !!o?.oidc_enabled, label: o?.oidc_label || 'Organisations-Konto' };
   });
 
   app.get('/auth/oidc/start', { schema: { tags, summary: 'Anmeldung beim Identitätsanbieter beginnen (Weiterleitung). Mit stepup=1 bestätigt eine angemeldete Person eine kritische Aktion durch eine frische Anmeldung dort (nur mit OIDC_TRUST_MFA)', security: [], querystring: z.object({ weiter: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/).optional(), stepup: z.literal('1').optional(), zurueck: returnPath.optional() }) } }, async (req, reply) => {
     const t = await tenantForRequest(db, req);
     const c = t ? await clientConfig(db, t.id) : null;
-    if (!t || !c) throw notFound('Anmeldung über das Vereins-Konto');
+    if (!t || !c) throw notFound('Anmeldung über das Organisations-Konto');
     // A step-up belongs to the signed-in person; the callback checks the provider signs in the same one.
     const stepup = req.query.stepup ? requireActor(req) : undefined;
-    if (stepup && (!config.oidcTrustMfa || stepup.kind !== 'user' || stepup.organizationId !== t.id)) throw new Problem(409, 'oidc-step-up-off', 'Die Bestätigung über das Vereins-Konto ist nicht eingeschaltet.');
+    if (stepup && (!config.oidcTrustMfa || stepup.kind !== 'user' || stepup.organizationId !== t.id)) throw new Problem(409, 'oidc-step-up-off', 'Die Bestätigung über das Organisations-Konto ist nicht eingeschaltet.');
     const verifier = client.randomPKCECodeVerifier();
     const state = client.randomState();
     const nonce = client.randomNonce();
@@ -180,13 +180,13 @@ export const oidcRoutes: FastifyPluginAsyncZod = async (app) => {
     return { enabled: o.oidc_enabled, issuer: o.oidc_issuer, clientId: o.oidc_client_id, label: o.oidc_label, hasSecret: !!o.oidc_client_secret_encrypted, redirectUri: `${baseUrlOf(o)}/api/v1/auth/oidc/callback` };
   };
 
-  app.get('/settings/oidc', { schema: { tags, summary: 'Einstellungen der Anmeldung über das Vereins-Konto (ohne Geheimnis)', response: { 200: settingsDto } } }, async (req) => {
+  app.get('/settings/oidc', { schema: { tags, summary: 'Einstellungen der Anmeldung über das Organisations-Konto (ohne Geheimnis)', response: { 200: settingsDto } } }, async (req) => {
     const actor = requireActor(req);
     if (!isAdmin(actor)) throw new Problem(403, 'forbidden', 'Das richten nur Admins ein.', undefined, { permission: 'admin' });
     return settingsOf(actor.organizationId);
   });
 
-  app.put('/settings/oidc', { schema: { tags, summary: 'Anmeldung über das Vereins-Konto einrichten (Issuer, Client-ID, Client-Secret)', body: z.object({ enabled: z.boolean(), issuer: z.url().max(300).nullable(), clientId: z.string().trim().max(300).nullable(), clientSecret: z.string().max(500).optional(), label: z.string().trim().max(60).nullable() }), response: { 200: settingsDto } } }, async (req) => {
+  app.put('/settings/oidc', { schema: { tags, summary: 'Anmeldung über das Organisations-Konto einrichten (Issuer, Client-ID, Client-Secret)', body: z.object({ enabled: z.boolean(), issuer: z.url().max(300).nullable(), clientId: z.string().trim().max(300).nullable(), clientSecret: z.string().max(500).optional(), label: z.string().trim().max(60).nullable() }), response: { 200: settingsDto } } }, async (req) => {
     const actor = requireActor(req);
     if (!isAdmin(actor)) throw new Problem(403, 'forbidden', 'Das richten nur Admins ein.', undefined, { permission: 'admin' });
     requireStepUp(actor);

@@ -26,7 +26,7 @@ export const setStepUpHandler = (h: typeof stepUpHandler) => {
 };
 // Several requests may need the step-up at once: they share one prompt.
 const openKeys = new Map<string, string>();
-// randomUUID needs a secure context; clubs on plain HTTP in the local network still get a random key.
+// randomUUID needs a secure context; organisations on plain HTTP in the local network still get a random key.
 const newKey = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 const stepUp = (problem: ApiProblem) => (stepUpInFlight ??= stepUpHandler!(problem).finally(() => (stepUpInFlight = null)));
 

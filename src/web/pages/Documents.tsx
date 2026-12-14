@@ -7,11 +7,9 @@ import { RETENTION_LABEL, type FileDto, type Folder } from '../../shared/documen
 import { Field } from '../components/Field.tsx';
 import { InlineEdit } from '../components/InlineEdit.tsx';
 import { PageHead } from '../components/PageHead.tsx';
-import { DocumentsNav } from './Inventory.tsx';
 import { Sheet } from '../components/Sheet.tsx';
 import { api, ApiError, uploadAll, uploadFile } from '../lib/api.ts';
 import { bytes } from '../lib/format.ts';
-import { useGroups } from '../lib/hooks.ts';
 import { useTitle } from '../lib/useTitle.ts';
 
 const date = (iso: string) => new Date(iso).toLocaleDateString('de-DE');
@@ -27,7 +25,7 @@ export function Documents({ me }: { me: Me }) {
   const folders = useQuery({ queryKey: ['folders'], queryFn: () => api<Folder[]>('/folders') });
   const files = useQuery({ queryKey: ['files', folderId ?? 'root'], queryFn: () => api<FileDto[]>(`/files${folderId ? `?folderId=${folderId}` : ''}`) });
   const [creating, setCreating] = useState(false);
-  const [access, setAccess] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [dragging, setDragging] = useState(false);
@@ -56,7 +54,7 @@ export function Documents({ me }: { me: Me }) {
     <div className="page" onDragOver={(e) => { e.preventDefault(); if (canWrite) setDragging(true); }} onDragLeave={(e) => e.currentTarget === e.target && setDragging(false)} onDrop={onDrop}>
       <PageHead
         title="Dokumente"
-        intro="Satzung, Protokolle, Formulare. Ordner lassen sich auf Gruppen beschränken; Belege bleiben acht Jahre gesperrt."
+        intro="Protokolle, Formulare, Nachweise. Belege bleiben acht Jahre gesperrt."
         actions={canWrite && (
           <>
             <button className="btn" onClick={() => setCreating(true)}>Ordner anlegen</button>
@@ -66,7 +64,6 @@ export function Documents({ me }: { me: Me }) {
         )}
       />
 
-      <DocumentsNav />
       <nav className="crumbs" aria-label="Ordnerpfad">
         {trail.length ? <button className="linklike" onClick={() => open()}>Alle Dokumente</button> : <span aria-current="page">Alle Dokumente</span>}
         {trail.map((f, i) => (
@@ -75,7 +72,7 @@ export function Documents({ me }: { me: Me }) {
             {i === trail.length - 1 ? <span aria-current="page">{f.name}</span> : <button className="linklike" onClick={() => open(f.id)}>{f.name}</button>}
           </span>
         ))}
-        {current && canWrite && <button className="btn btn-ghost" style={{ marginLeft: 'auto' }} onClick={() => setAccess(true)}>{current.restricted ? <><Lock size={14} aria-hidden /> Zugriff</> : 'Zugriff'}</button>}
+        {current && canWrite && <button className="btn btn-ghost" style={{ marginLeft: 'auto' }} onClick={() => setRenaming(true)}>Ordner bearbeiten</button>}
       </nav>
 
       {error && <div className="alert alert-error" role="alert">{error}</div>}
@@ -91,7 +88,7 @@ export function Documents({ me }: { me: Me }) {
             <tbody>
               {children.map((f) => (
                 <tr key={f.id} data-href tabIndex={0} onClick={() => open(f.id)} onKeyDown={(e) => e.key === 'Enter' && open(f.id)}>
-                  <td><span className="file-name"><FolderIcon size={16} aria-hidden /> <span className="name">{f.name}</span>{f.restricted && <Lock size={12} aria-label="eingeschränkt" />}</span></td>
+                  <td><span className="file-name"><FolderIcon size={16} aria-hidden /> <span className="name">{f.name}</span></span></td>
                   <td className="hide-sm" /><td className="hide-sm" /><td />
                 </tr>
               ))}
@@ -110,7 +107,7 @@ export function Documents({ me }: { me: Me }) {
       {dragging && <p className="meta" role="status">Loslassen zum Hochladen{current ? ` in „${current.name}“` : ''}.</p>}
 
       {creating && <FolderSheet parent={current} onClose={() => setCreating(false)} />}
-      {access && current && <FolderSheet folder={current} onClose={() => setAccess(false)} />}
+      {renaming && current && <FolderSheet folder={current} onClose={() => setRenaming(false)} />}
       <FileSheet id={fileId ?? null} folders={folders.data ?? []} canWrite={canWrite} canHold={canWrite} onClose={() => navigate(folderId ? `/dokumente?ordner=${folderId}` : '/dokumente')} onOpen={(nid) => navigate(`/dokumente/${nid}${folderId ? `?ordner=${folderId}` : ''}`, { replace: true })} />
     </div>
   );
@@ -119,16 +116,14 @@ export function Documents({ me }: { me: Me }) {
 function FolderSheet({ folder, parent, onClose }: { folder?: Folder; parent?: Folder; onClose: () => void }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const { data: groups } = useGroups();
   const [error, setError] = useState<ApiError>();
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const ids = f.getAll('groups');
     setError(undefined);
     try {
-      const body = { name: f.get('name'), groupIds: ids.length ? ids : null, shareWithMembers: f.get('share') === 'on' };
+      const body = { name: f.get('name') };
       const saved = folder ? await api<Folder>(`/folders/${folder.id}`, { method: 'PATCH', body }) : await api<Folder>('/folders', { method: 'POST', body: { ...body, parentId: parent?.id ?? null } });
       await qc.invalidateQueries({ queryKey: ['folders'] });
       onClose();
@@ -153,13 +148,6 @@ function FolderSheet({ folder, parent, onClose }: { folder?: Folder; parent?: Fo
       <form className="form" noValidate onSubmit={submit}>
         {error && <div className="alert alert-error" role="alert">{error.problem.detail ?? error.problem.title}</div>}
         <Field label="Name" name="name" required defaultValue={folder?.name} placeholder="Protokolle" error={error?.fieldError('name')} />
-        {groups && groups.length > 0 && (
-          <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
-            <legend className="label">Nur für diese Gruppen <span className="meta">(nichts gewählt = {folder?.parentId || parent ? 'wie der übergeordnete Ordner' : 'alle mit Zugang zu Dokumenten'})</span></legend>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0 var(--s-4)' }}>{groups.map((g) => <label key={g.id} className="check"><input type="checkbox" name="groups" value={g.id} defaultChecked={folder?.groupIds?.includes(g.id)} /> {g.name}</label>)}</div>
-          </fieldset>
-        )}
-        <label className="check"><input type="checkbox" name="share" defaultChecked={folder?.shareWithMembers} /> Im Mitgliederportal für alle Mitglieder zeigen</label>
         <div className="actions-row">
           <button className="btn btn-primary">{folder ? 'Speichern' : 'Ordner anlegen'}</button>
           {folder && <button type="button" className="btn btn-ghost btn-danger" onClick={() => void remove()}>Ordner löschen</button>}
@@ -224,7 +212,7 @@ export function FileSheet({ id, folders, canWrite, canHold, onClose, onOpen }: {
           <section className="sheet-section">
             <dl className="facts">
               <dt>Name</dt><dd>{canWrite ? <InlineEdit label="Dateiname" value={f.name} onSave={(name) => patch({ name })} /> : f.name}</dd>
-              {!f.memberId && (
+              {!f.personId && (
                 <>
                   <dt>Ordner</dt>
                   <dd>

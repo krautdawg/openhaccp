@@ -46,7 +46,7 @@ declare module 'fastify' {
 /** Body schemas of all PATCH routes, so a test can check that none fills in fields the client did not send. */
 export const patchBodies = new Map<string, unknown>();
 
-/** `GET /members/:id/fees` → `getMembersIdFees`; `/api/v1` is left out. */
+/** `GET /persons/:id/files` → `getPersonsIdFiles`; `/api/v1` is left out. */
 export function operationIdOf(method: string, url: string) {
   const words = url.replace(/^\/api\/v1/, '').split(/[/._-]+/).filter(Boolean).map((w) => w.replace(/^:/, '').replace(/[^A-Za-z0-9]/g, ''));
   return method.toLowerCase() + words.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join('');

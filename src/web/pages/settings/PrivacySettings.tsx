@@ -69,14 +69,14 @@ export function PrivacySettings({ me }: { me: Me }) {
           ) : (
             <div className="table-wrap">
               <table className="table" aria-label="Zur Löschung fällig">
-                <thead><tr><th scope="col">Name</th><th scope="col" className="num">Ausgetreten</th><th scope="col">Stand</th></tr></thead>
+                <thead><tr><th scope="col">Name</th><th scope="col" className="num">Archiviert seit</th><th scope="col">Stand</th></tr></thead>
                 <tbody>
                   {review.data.items.map((i) => (
                     <tr key={i.personId}>
                       <td><span className="name">{i.name}</span></td>
-                      <td className="num">{formatDate(i.exitDate)}</td>
+                      <td className="num">{formatDate(i.since)}</td>
                       <td>
-                        {i.blockers.length ? <span className="muted">{i.blockers.join(' ')}</span> : me.permissions.members === 'write' ? <button className="btn btn-ghost" aria-label={`${i.name} anonymisieren`} onClick={() => void anonymise(i)}>Anonymisieren</button> : <span className="muted">fällig</span>}
+                        {i.blockers.length ? <span className="muted">{i.blockers.join(' ')}</span> : me.permissions.persons === 'write' ? <button className="btn btn-ghost" aria-label={`${i.name} anonymisieren`} onClick={() => void anonymise(i)}>Anonymisieren</button> : <span className="muted">fällig</span>}
                       </td>
                     </tr>
                   ))}
@@ -84,7 +84,7 @@ export function PrivacySettings({ me }: { me: Me }) {
               </table>
             </div>
           )}
-          <p className="muted" style={{ marginTop: 'var(--s-4)' }}>Auskunft und Einwilligungen einzelner Personen findest Du in der <Link to="/mitglieder">Mitgliederliste</Link> im Abschnitt Datenschutz.</p>
+          <p className="muted" style={{ marginTop: 'var(--s-4)' }}>Auskunft und Einwilligungen einzelner Personen findest Du in der <Link to="/personen">Personenliste</Link> im Abschnitt Datenschutz.</p>
         </section>
       )}
     </>

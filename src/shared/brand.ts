@@ -17,6 +17,8 @@ export const BRAND = {
   themeColor: '#12355b',
   /** Default sender when neither MAIL_FROM nor the organisation's own sender is set. */
   mailFrom: 'OpenApp <noreply@example.org>',
-  /** Source code link (AGPL: users of a network service may ask for the source). */
+  /** Base of RFC 9457 problem type URIs. */
+  problemBase: 'https://openapp.example/problems/',
+  /** Source code link (AGPL: users of a network service may ask for the source). Point it at the product's own repository. */
   sourceUrl: 'https://github.com/KI-Klub-Werder-e-V/openverein',
 } as const;

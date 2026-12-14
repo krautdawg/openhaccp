@@ -1,3 +1,4 @@
+import { BRAND } from '../../shared/brand.ts';
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
 
@@ -22,14 +23,12 @@ export const forbidden = (permission: string) =>
 export const notFound = (what = 'Eintrag') => new Problem(404, 'not-found', `${what} nicht gefunden.`);
 export const conflict = (detail: string) => new Problem(409, 'conflict', 'Konflikt mit vorhandenen Daten.', detail);
 
-const base = 'https://openverein.org/problems/';
+const base = BRAND.problemBase;
 
 /** Safe German messages for known constraints; modules add theirs. */
 export const CONSTRAINT_MESSAGES: Record<string, string> = {
   app_user_email_key: 'Es gibt schon ein Konto mit dieser E-Mail-Adresse.',
   ledger_account_organization_id_number_key: 'Diese Kontonummer gibt es schon.',
-  club_group_age_move_complete: 'Für den Wechsel nach Alter braucht es Zielgruppe, Alter und Zeitpunkt.',
-  club_group_age_move_not_self: 'Eine Gruppe kann nicht in sich selbst wechseln.',
   assembly_board_group: 'Eine Vorstandssitzung braucht die eingeladene Gruppe.',
   assembly_closed: 'Die Versammlung ist abgeschlossen; das Protokoll wird nicht mehr geändert.',
   article_name_active: 'Einen Artikel mit diesem Namen gibt es schon.',

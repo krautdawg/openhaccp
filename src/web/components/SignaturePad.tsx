@@ -67,7 +67,7 @@ export function SignaturePad({ label, required, error, onChange }: { label: stri
         />
       </div>
       <div className="sig-actions">
-        <span id={`${id}-hint`} className="hint">Unterschreib mit Finger, Stift oder Maus über der Linie. Mit der Tastatur geht das nicht; frag dann den Verein nach dem Mandat auf Papier.</span>
+        <span id={`${id}-hint`} className="hint">Unterschreib mit Finger, Stift oder Maus über der Linie. Mit der Tastatur geht das nicht; frag dann nach einem Formular auf Papier.</span>
         <button type="button" className="btn btn-ghost" onClick={clear}>Unterschrift löschen</button>
       </div>
       {error && <span id={`${id}-error`} className="error" role="alert">{error}</span>}

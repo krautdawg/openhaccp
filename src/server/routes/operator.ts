@@ -1,3 +1,4 @@
+import { BRAND } from '../../shared/brand.ts';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { sql } from 'kysely';
@@ -9,12 +10,12 @@ import { CONSTRAINT_MESSAGES, notFound, Problem } from '../http/problem.ts';
 import { sendSystemMail } from '../mail/system.ts';
 import { buildFullExport } from '../exports/full.ts';
 import { baseUrlOf } from '../tenant.ts';
-import { lockClub, purgeTenant } from '../tenantPurge.ts';
+import { lockOrganization, purgeTenant } from '../tenantPurge.ts';
 import { erasuresSince, lockErasures } from '../gdpr/service.ts';
 import { createOrganization } from './auth.ts';
 
 const tags = ['operator'];
-const hostname = z.string().trim().toLowerCase().max(253).regex(/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/, 'Bitte einen Hostnamen wie verein.example.org angeben.');
+const hostname = z.string().trim().toLowerCase().max(253).regex(/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/, 'Bitte einen Hostnamen wie kunde.example.org angeben.');
 const tenant = z.object({ id: z.uuid(), name: z.string(), hostname: z.string().nullable(), persons: z.number(), users: z.number(), createdAt: z.string() });
 const INVITE_DAYS = 7;
 CONSTRAINT_MESSAGES.organization_hostname_key = 'Dieser Hostname gehört schon einer Organisation.';
@@ -78,33 +79,33 @@ export const operatorRoutes: FastifyPluginAsyncZod = async (app) => {
     return r;
   });
 
-  // ---------- A club leaves (AVV section 6): hand over the export, then delete everything ----------
+  // ---------- An organisation leaves (AVV section 6): hand over the export, then delete everything ----------
 
-  app.get('/operator/tenants/:id/export.zip', { schema: { tags, summary: 'Gesamtexport eines Vereins zur Übergabe (Betreiber)', security: [], params: z.object({ id: z.uuid() }) } }, async (req, reply) => {
+  app.get('/operator/tenants/:id/export.zip', { schema: { tags, summary: 'Gesamtexport einer Organisation zur Übergabe (Betreiber)', security: [], params: z.object({ id: z.uuid() }) } }, async (req, reply) => {
     const o = await db.selectFrom('organization').select(['id', 'hostname']).where('id', '=', req.params.id).executeTakeFirst();
     if (!o) throw notFound('Organisation');
     const { file, manifest } = await buildFullExport(db, o.id);
     // A deletion that committed before the export's snapshot leaves a valid but empty archive: refuse it.
     if (manifest.counts.organization !== 1) throw notFound('Organisation');
-    // Checked and recorded in one transaction under the club and erasure locks (Codex review G18): a purge or an
-    // erasure either committed before (the club is gone, or the count moved: refused) or waits until the export is
+    // Checked and recorded in one transaction under the organisation and erasure locks (Codex review G18): a purge or an
+    // erasure either committed before (the organisation is gone, or the count moved: refused) or waits until the export is
     // recorded, so no archive leaves with data deleted before it was handed over.
     await db.transaction().execute(async (tx) => {
-      await lockClub(tx, o.id);
+      await lockOrganization(tx, o.id);
       await lockErasures(tx, o.id);
       if (!(await tx.selectFrom('organization').select('id').where('id', '=', o.id).executeTakeFirst())) throw notFound('Organisation');
       if (await erasuresSince(tx, o.id, manifest.counts.erasure_log ?? 0)) throw new Problem(409, 'erased-meanwhile', 'Während des Exports wurde eine Person anonymisiert.', 'Rufe den Export noch einmal ab.');
       await tx.insertInto('operator_event').values({ action: 'tenant.exported', organization_id: o.id, hostname: o.hostname, detail: JSON.stringify({ sha256: createHash('sha256').update(file).digest('hex'), bytes: file.length }) }).execute();
     });
     req.log.warn({ organizationId: o.id }, 'operator downloaded full export');
-    // The whole club in clear text: no cache may keep it (the operator token is not a standard auth header).
-    return reply.header('cache-control', 'private, no-store').header('content-type', 'application/zip').header('content-disposition', `attachment; filename="openverein-${o.hostname ?? o.id}.zip"`).send(file);
+    // The whole organisation in clear text: no cache may keep it (the operator token is not a standard auth header).
+    return reply.header('cache-control', 'private, no-store').header('content-type', 'application/zip').header('content-disposition', `attachment; filename="${BRAND.shortName.toLowerCase()}-${o.hostname ?? o.id}.zip"`).send(file);
   });
 
-  app.delete('/operator/tenants/:id', { schema: { tags, summary: 'Verein mit allen Daten endgültig löschen; zur Bestätigung den Hostnamen angeben (Betreiber)', security: [], params: z.object({ id: z.uuid() }), body: z.object({ confirmHostname: z.string().trim().toLowerCase() }), response: { 200: z.object({ deleted: z.record(z.string(), z.number()) }) } } }, async (req) => {
+  app.delete('/operator/tenants/:id', { schema: { tags, summary: 'Organisation mit allen Daten endgültig löschen; zur Bestätigung den Hostnamen angeben (Betreiber)', security: [], params: z.object({ id: z.uuid() }), body: z.object({ confirmHostname: z.string().trim().toLowerCase() }), response: { 200: z.object({ deleted: z.record(z.string(), z.number()) }) } } }, async (req) => {
     const deleted = await purgeTenant(db, req.params.id, req.body.confirmHostname);
-    // The club's own audit log is gone with it; operator_event and the server log keep the fact.
-    req.log.warn({ organizationId: req.params.id, deleted }, 'operator deleted club');
+    // The organisation's own audit log is gone with it; operator_event and the server log keep the fact.
+    req.log.warn({ organizationId: req.params.id, deleted }, 'operator deleted organisation');
     return { deleted };
   });
 };

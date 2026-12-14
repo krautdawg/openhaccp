@@ -1,3 +1,4 @@
+import { BRAND } from '../../../shared/brand.ts';
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Me } from '../../../shared/auth.ts';
@@ -10,7 +11,7 @@ interface Hook { id: string; url: string; topics: string[]; active: boolean; cre
 interface Delivery { id: string; event: string; occurredAt: string; status: string; attempts: number; responseStatus: number | null; error: string | null }
 const STATUS: Record<string, string> = { queued: 'wartet', sending: 'wird gesendet', sent: 'zugestellt', failed: 'fehlgeschlagen' };
 
-/** Webhooks: the club's website or tools hear about changes; payloads carry ids, details come from the API. */
+/** Webhooks: the organisation's website or tools hear about changes; payloads carry ids, details come from the API. */
 export function Webhooks({ me }: { me: Me }) {
   useTitle('Webhooks');
   const qc = useQueryClient();
@@ -40,17 +41,17 @@ export function Webhooks({ me }: { me: Me }) {
     <section aria-labelledby="wh-title">
       <h2 id="wh-title" style={{ marginBottom: 'var(--s-2)' }}>Webhooks</h2>
       <p className="muted" style={{ maxWidth: '72ch', marginBottom: 'var(--s-4)' }}>
-        OpenVerein meldet Änderungen an eine Adresse Deiner Website oder eines Werkzeugs, etwa wenn ein Mitglied angelegt wird. Die Nachricht enthält nur Art und Kennung; die Details holt der Empfänger mit einem API-Schlüssel. Jede Nachricht ist signiert (Kopfzeile X-OpenVerein-Signature) und wird bei Fehlern bis zu sechsmal wiederholt.
+        {BRAND.name} meldet Änderungen an eine Adresse Deiner Website oder eines Werkzeugs, etwa wenn eine Person angelegt wird. Die Nachricht enthält nur Art und Kennung; die Details holt der Empfänger mit einem API-Schlüssel. Jede Nachricht ist signiert (Kopfzeile X-OpenVerein-Signature) und wird bei Fehlern bis zu sechsmal wiederholt.
       </p>
       {hooks.error && <div className="alert alert-error" role="alert">{hooks.error instanceof ApiError ? hooks.error.problem.title : 'Nicht verfügbar.'}</div>}
       {secret && <div className="alert alert-ok" role="status" style={{ marginBottom: 'var(--s-4)' }}>Geheimnis zum Prüfen der Signatur (nur jetzt sichtbar): <code style={{ wordBreak: 'break-all' }}>{secret}</code></div>}
       {canWrite && !hooks.error && (
         <form className="form" style={{ maxWidth: 640, marginBottom: 'var(--s-6)' }} noValidate onSubmit={(e) => void create(e)} aria-label="Neuer Webhook">
           {error && <div className="alert alert-error" role="alert">{error.problem.errors?.map((x) => x.message).join(' ') ?? error.problem.title}</div>}
-          <Field label="Adresse (https)" name="url" type="url" placeholder="https://www.mein-verein.de/openverein-hook" error={error?.fieldError('url')} />
+          <Field label="Adresse (https)" name="url" type="url" placeholder="https://www.example.org/webhook" error={error?.fieldError('url')} />
           <fieldset className="checks">
             <legend>Themen</legend>
-            {Object.entries(WEBHOOK_TOPICS).map(([k, v]) => <label key={k} className="check"><input type="checkbox" name="topics" value={k} defaultChecked={k === 'member'} /> {v}</label>)}
+            {Object.entries(WEBHOOK_TOPICS).map(([k, v]) => <label key={k} className="check"><input type="checkbox" name="topics" value={k} defaultChecked={k === 'person'} /> {v}</label>)}
           </fieldset>
           <div className="actions-row"><button className="btn btn-primary">Webhook anlegen</button></div>
         </form>

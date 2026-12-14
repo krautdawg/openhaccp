@@ -1,3 +1,4 @@
+import { BRAND } from '../../shared/brand.ts';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { AuthLayout } from '../components/AuthLayout.tsx';
@@ -32,7 +33,7 @@ export function ResetPassword() {
     return (
       <AuthLayout>
         <h1>Passwort geändert</h1>
-        <p>Alle bisherigen Anmeldungen sind beendet. Melde Dich jetzt mit dem neuen Passwort an; hast Du einen zweiten Faktor, fragt OpenVerein danach wie gewohnt nach dem Code.</p>
+        <p>Alle bisherigen Anmeldungen sind beendet. Melde Dich jetzt mit dem neuen Passwort an; hast Du einen zweiten Faktor, fragt {BRAND.name} danach wie gewohnt nach dem Code.</p>
         <Link className="btn btn-primary btn-block" to="/anmelden">Zur Anmeldung</Link>
       </AuthLayout>
     );

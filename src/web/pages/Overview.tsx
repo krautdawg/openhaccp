@@ -3,21 +3,12 @@ import { Fragment, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { OVERVIEW_SECTIONS, type Me, type OverviewCounts, type OverviewSection } from '../../shared/auth.ts';
-import { euro } from '../../shared/fees.ts';
-import { ChangeInbox } from '../components/ChangeInbox.tsx';
 import { PageHead } from '../components/PageHead.tsx';
 import { api } from '../lib/api.ts';
 import { useTitle } from '../lib/useTitle.ts';
 import { waitingRows } from '../lib/waiting.ts';
 import type { Task } from '../../shared/tasks.ts';
 import { TaskRow } from './Tasks.tsx';
-
-interface OverviewData {
-  members: { active: number; future: number; applicants: number; resigned: number; joinedThisYear: number; leftThisYear: number } | null;
-  groups: number | null;
-  onlineApplications: number | null;
-  setup: { clubDetails: boolean; users: number };
-}
 
 function greeting() {
   const h = new Date().getHours();
@@ -26,11 +17,8 @@ function greeting() {
 
 export function Overview({ me }: { me: Me }) {
   useTitle('Übersicht');
-  const { data } = useQuery({ queryKey: ['overview'], queryFn: () => api<OverviewData>('/overview') });
   const { data: counts } = useQuery({ queryKey: ['overview-counts'], queryFn: () => api<OverviewCounts>('/overview/counts') });
   const rows = waitingRows(counts);
-  const m = data?.members;
-  const year = new Date().getFullYear();
   const [arranging, setArranging] = useState(false);
   const hidden = me.overviewLayout.hidden;
 
@@ -39,7 +27,7 @@ export function Overview({ me }: { me: Me }) {
       <section aria-labelledby="now">
         <div className="section-line"><h2 id="now">Jetzt dran</h2></div>
         {!counts ? null : rows.length === 0 ? (
-          <p className="waiting-empty">Gerade wartet nichts. Neue Anträge, überfällige Rechnungen und offene Bankumsätze erscheinen hier, sobald sie anfallen.</p>
+          <p className="waiting-empty">Gerade wartet nichts. Aufgaben für Dich und offene Einrichtungsschritte erscheinen hier, sobald sie anfallen.</p>
         ) : (
           <ol className="waiting" aria-labelledby="now">
             {rows.map((r) => (
@@ -53,16 +41,12 @@ export function Overview({ me }: { me: Me }) {
         )}
       </section>
     ),
-    changes: me.permissions.members !== 'none' && <ChangeInbox canWrite={me.permissions.members === 'write'} />,
     tasks: <MyTasks meId={me.id} />,
   };
   const order = arrange(me.overviewLayout).filter((k): k is Exclude<OverviewSection, 'figures'> => k !== 'figures' && !hidden.includes(k));
   const ledger = [
-    ...(m ? [
-      { label: 'Aktive Mitglieder', value: String(m.active), sub: `${m.joinedThisYear} Eintritte, ${m.leftThisYear} Austritte in ${year}`, to: '/mitglieder?ansicht=active' },
-      { label: 'Gekündigt, noch Mitglied', value: String(m.resigned), to: '/mitglieder?ansicht=resigned' },
-    ] : []),
-    ...(counts?.invoicesOverdue ? [{ label: 'Überfällig', value: euro(counts.invoicesOverdue.openCents), sub: counts.invoicesOverdue.count === 1 ? '1 Rechnung' : `${counts.invoicesOverdue.count} Rechnungen`, to: '/rechnungen?ansicht=overdue' }] : []),
+    ...(counts?.persons !== null && counts?.persons !== undefined ? [{ label: 'Aktive Personen', value: String(counts.persons), sub: undefined as string | undefined, to: '/personen' }] : []),
+    ...(counts ? [{ label: 'Offene Aufgaben', value: String(counts.openTasks), sub: undefined as string | undefined, to: '/aufgaben' }] : []),
   ];
   const intro = `${new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}. ${!counts ? '' : rows.length === 0 ? 'Gerade wartet nichts auf Dich.' : rows.length === 1 ? 'Eine Sache wartet auf Dich.' : `${rows.length} Dinge warten auf Dich.`}`;
 

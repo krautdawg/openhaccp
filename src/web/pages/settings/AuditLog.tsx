@@ -8,8 +8,7 @@ interface Ev { id: number; at: string; actor: string; action: string; entityType
 
 const FILTERS = [
   { value: '', label: 'Alles' },
-  { value: 'member', label: 'Mitglieder' },
-  { value: 'group', label: 'Gruppen' },
+  { value: 'person', label: 'Personen' },
   { value: 'auth', label: 'Anmeldungen' },
   { value: 'user', label: 'Zugänge' },
   { value: 'role', label: 'Rollen' },

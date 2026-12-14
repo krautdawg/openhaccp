@@ -53,13 +53,13 @@ export async function dropFile(tx: Db, fileId: string) {
  */
 export async function sweepFiles(db: Db) {
   return db.connection().execute(async (conn) => {
-    const lock = await sql<{ ok: boolean }>`select pg_try_advisory_lock(hashtext('openverein:file-sweep')) as ok`.execute(conn);
+    const lock = await sql<{ ok: boolean }>`select pg_try_advisory_lock(hashtext('openapp:file-sweep')) as ok`.execute(conn);
     if (!lock.rows[0]?.ok) return 0;
     try {
       await expireTemporary(conn);
       return await removeOrphans(conn);
     } finally {
-      await sql`select pg_advisory_unlock(hashtext('openverein:file-sweep'))`.execute(conn);
+      await sql`select pg_advisory_unlock(hashtext('openapp:file-sweep'))`.execute(conn);
     }
   });
 }

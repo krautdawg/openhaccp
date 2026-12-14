@@ -53,7 +53,7 @@ export const PERSON_EXPORT: Record<string, string> = {
   note: 'Notiz', status: 'Status', created_at: 'Erfasst am', legal_hold_reason: 'Löschsperre',
 };
 /** Technical columns; `custom` goes out as its own section (Weitere Angaben). */
-/** Tables that link to a person or member: each is in the Art. 15 export, or listed here with the reason (a test checks it). */
+/** Tables that link to a person: each is in the Art. 15 export, or listed here with the reason (a test checks it). */
 /** A product that adds a table pointing at person adds it to the export below and here. */
 export const ART15_TABLES = ['person', 'consent', 'delivery', 'file', 'task'];
 export const ART15_NOT_EXPORTED: Record<string, string> = { erasure_log: 'records only that an erasure happened (ids), kept to repeat it after a restore' };
@@ -90,7 +90,7 @@ export const privacyRoutes: FastifyPluginAsyncZod = async (app) => {
     const c = await db.transaction().execute(async (tx) => {
       const c = await tx.insertInto('consent').values({ organization_id: actor.organizationId, person_id: p.id, purpose: b.purpose, label: b.purpose === 'other' ? b.label! : null, source: b.source, text_version: b.textVersion ?? null, created_by: actor.userId }).returningAll().executeTakeFirstOrThrow();
       // A fresh newsletter consent ends an earlier unsubscribe (bounces and manual blocks stay), unless the address is
-      // shared with someone else in the club, whose unsubscribe it may be.
+      // shared with someone else in the organisation, whose unsubscribe it may be.
       const shared = p.email ? await tx.selectFrom('person').select('id').where('organization_id', '=', actor.organizationId).where('id', '<>', p.id).where(sql<boolean>`lower(email) = lower(${p.email})`).executeTakeFirst() : undefined;
       if (b.purpose === 'newsletter' && p.email && !shared) await tx.deleteFrom('suppression').where('organization_id', '=', actor.organizationId).where('email_hash', '=', emailHash(p.email)).where('reason', '=', 'unsubscribe').execute();
       await audit(tx, actor.organizationId, actor, { action: 'consent.granted', entityType: 'person', entityId: p.id, diff: { purpose: [null, b.purpose], source: [null, b.source] } });

@@ -6,33 +6,33 @@ import type { Db } from './db.ts';
 import { CHILDREN } from './exports/full.ts';
 import { notFound, Problem } from './http/problem.ts';
 
-/** Keyed by user, not by club; everything else carries organization_id or is a child in CHILDREN. */
+/** Keyed by user, not by organisation; everything else carries organization_id or is a child in CHILDREN. */
 const USER_CHILDREN = ['session', 'totp_recovery_code', 'webauthn_credential', 'webauthn_challenge'];
-/** Global records about the club that must outlive it. */
+/** Global records about the organisation that must outlive it. */
 const KEEP = new Set(['operator_event']);
 
-/** Two purges of one club never run at the same time (an export checks its snapshot instead). */
-export const lockClub = (tx: Db, organizationId: string) => sql`select pg_advisory_xact_lock(hashtext(${`openverein:club:${organizationId}`}))`.execute(tx);
+/** Two purges of one organisation never run at the same time (an export checks its snapshot instead). */
+export const lockOrganization = (tx: Db, organizationId: string) => sql`select pg_advisory_xact_lock(hashtext(${`openapp:organisation:${organizationId}`}))`.execute(tx);
 
 /**
- * Deletes a club with everything it owns when it leaves a managed installation (AVV section 6). Issued invoices,
+ * Deletes an organisation with everything it owns when it leaves a managed installation (AVV section 6). Issued invoices,
  * journal and receipts are immutable by trigger, so this runs with triggers off (session_replication_role = replica,
  * which needs a database superuser). With foreign keys unchecked, a final scan of every foreign key in every schema
- * proves that no row anywhere still points into the deleted club; otherwise the whole deletion rolls back.
+ * proves that no row anywhere still points into the deleted organisation; otherwise the whole deletion rolls back.
  * The deletion is written to the erasure log file (and synced) before anything is deleted, then to operator_event,
- * so restoring an older backup deletes the club again at start-up (replayErasures); a deletion that fails after the
+ * so restoring an older backup deletes the organisation again at start-up (replayErasures); a deletion that fails after the
  * intent is written stays pending and is repeated at the next start. Files go with the next sweep (sweepFiles removes unreferenced blobs).
- * With `confirmHostname`, the club's host name is checked inside the transaction, on the locked row.
+ * With `confirmHostname`, the organisation's host name is checked inside the transaction, on the locked row.
  */
 export async function purgeTenant(db: Db, organizationId: string, confirmHostname?: string) {
   let intent = false;
   const counts = await db.transaction().execute(async (tx) => {
     const su = await sql<{ ok: boolean }>`select rolsuper as ok from pg_roles where rolname = current_user`.execute(tx);
-    if (!su.rows[0]?.ok) throw new Problem(409, 'purge-needs-superuser', 'Zum Löschen eines Vereins braucht die Datenbankverbindung Superuser-Rechte (wie in der mitgelieferten Docker-Installation).');
-    await lockClub(tx, organizationId);
+    if (!su.rows[0]?.ok) throw new Problem(409, 'purge-needs-superuser', 'Zum Löschen einer Organisation braucht die Datenbankverbindung Superuser-Rechte (wie in der mitgelieferten Docker-Installation).');
+    await lockOrganization(tx, organizationId);
     const o = await tx.selectFrom('organization').select(['id', 'hostname']).where('id', '=', organizationId).forUpdate().executeTakeFirst();
-    if (!o) throw notFound('Verein');
-    if (confirmHostname !== undefined && (!o.hostname || confirmHostname !== o.hostname)) throw new Problem(400, 'validation', 'Zur Bestätigung den Hostnamen des Vereins angeben.', undefined, { errors: [{ field: 'confirmHostname', message: 'Stimmt nicht mit dem Hostnamen überein.' }] });
+    if (!o) throw notFound('Organisation');
+    if (confirmHostname !== undefined && (!o.hostname || confirmHostname !== o.hostname)) throw new Problem(400, 'validation', 'Zur Bestätigung den Hostnamen der Organisation angeben.', undefined, { errors: [{ field: 'confirmHostname', message: 'Stimmt nicht mit dem Hostnamen überein.' }] });
     // The intent first: a crash or a full disk after the commit must not leave a deletion that a restore undoes.
     await recordPurgeFile(organizationId);
     intent = true;
@@ -54,7 +54,7 @@ export async function purgeTenant(db: Db, organizationId: string, confirmHostnam
     await tx.insertInto('operator_event').values({ action: 'tenant.purged', organization_id: organizationId, hostname: o.hostname, detail: JSON.stringify({ deleted: counts }) }).execute();
     return counts;
   }).catch(async (err: unknown) => {
-    // Rolled back (the club is still there): the intent is withdrawn, so a restart does not try again.
+    // Rolled back (the organisation is still there): the intent is withdrawn, so a restart does not try again.
     if (intent && (await db.selectFrom('organization').select('id').where('id', '=', organizationId).executeTakeFirst())) await recordPurgeFile(organizationId, false);
     throw err;
   });

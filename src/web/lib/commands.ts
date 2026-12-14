@@ -9,7 +9,7 @@ export interface Command {
   run: () => void;
 }
 
-/** Async sources for the command palette (members, invoices …). Modules push their provider here. */
+/** Async sources for the command palette (persons, files …). Modules push their provider here. */
 export type SearchProvider = (query: string, go: (path: string) => void) => Promise<Command[]>;
 export const searchProviders: SearchProvider[] = [];
 

@@ -1,12 +1,15 @@
-/* OpenVerein design tokens. Everything else references these.
-   World: the club's sports hall floor. Pale ground, a deep hall-blue rail,
-   group colours as court lines, one action colour from the handball line. */
+/* Brand tokens: colours and fonts. Everything else references these.
+   To rebrand a product, change this file and src/shared/brand.ts (name, logo, theme colour), nothing else.
+   Default look: pale ground, a deep blue rail, coloured lines, one action colour. */
+@import '@fontsource-variable/source-sans-3';
+@import '@fontsource/barlow-semi-condensed/600.css';
+
 :root {
   /* Surfaces */
-  --ground: #f1f3f4;          /* cool off-white hall floor */
+  --ground: #f1f3f4;          /* cool off-white */
   --surface: #ffffff;         /* tables, sheets, inputs */
   --surface-sunk: #e8ebed;    /* hover rows, inline wells */
-  --rail: #12355b;            /* Hallenblau */
+  --rail: #12355b;            /* keep in step with BRAND.themeColor */
   --rail-raised: #1b4471;
   --rail-ink: #e9eff6;
   --rail-ink-muted: #a9bdd2;
@@ -32,9 +35,9 @@
   --warn-soft: #fbf0d9;
   --danger: #b42318;
   --danger-soft: #fbe7e5;
-  --demo: #f2c230;            /* the hall's yellow line, demo banner only */
+  --demo: #f2c230;            /* demo banner only */
 
-  /* Court lines: group colours */
+  /* Line colours (status and accents) */
   --court-blau: #1f5fa8;
   --court-gruen: #2b7a4b;
   --court-rot: #c43b3b;

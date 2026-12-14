@@ -46,7 +46,7 @@ export function CustomFieldSettings({ me }: { me: Me }) {
   return (
     <section aria-labelledby="cf-title">
       <h2 id="cf-title" style={{ marginBottom: 'var(--s-2)' }}>Eigene Felder</h2>
-      <p className="muted" style={{ maxWidth: '72ch', marginBottom: 'var(--s-4)' }}>Angaben, die Dein Verein zusätzlich braucht, etwa Trikotgröße oder Lizenznummer. Sie erscheinen im Mitgliedsprofil, im CSV-Export, als Filter in der API und in E-Mails als <code>{'{{custom.schluessel}}'}</code>. Sensible Felder sehen nur Zugänge für den ganzen Verein; sie stehen nicht in E-Mails.</p>
+      <p className="muted" style={{ maxWidth: '72ch', marginBottom: 'var(--s-4)' }}>Angaben, die Deine Organisation zusätzlich braucht, etwa eine Kategorie oder Kundennummer. Sie erscheinen bei der Person, im CSV-Export, als Filter in der API und in E-Mails als <code>{'{{custom.schluessel}}'}</code>. Sensible Felder sehen nur Zugänge mit Schreibrechten bei Personen; sie stehen nicht in E-Mails.</p>
       {error && <div className="alert alert-error" role="alert" style={{ marginBottom: 'var(--s-4)' }}>{error}</div>}
       <div className="table-wrap">
         {fields?.length === 0 ? (
@@ -89,8 +89,8 @@ export function CustomFieldSettings({ me }: { me: Me }) {
             <div className="field"><label htmlFor="cf-type">Typ</label><select id="cf-type" className="select" style={{ width: '100%' }} value={type} onChange={(e) => setType(e.target.value as CustomFieldType)}>{CUSTOM_FIELD_TYPES.map((t) => <option key={t} value={t}>{CUSTOM_FIELD_TYPE_LABEL[t]}</option>)}</select></div>
           </div>
           {(type === 'select' || type === 'multiselect') && <div className="field"><label htmlFor="cf-options">Auswahlmöglichkeiten (eine pro Zeile)</label><textarea id="cf-options" name="options" className="textarea" /></div>}
-          <label className="check"><input type="checkbox" name="required" /> Pflichtfeld bei neuen Mitgliedern</label>
-          <label className="check"><input type="checkbox" name="sensitive" /> Sensibel (z. B. Gesundheit): nur für Zugänge für den ganzen Verein</label>
+          <label className="check"><input type="checkbox" name="required" /> Pflichtfeld bei neuen Personen</label>
+          <label className="check"><input type="checkbox" name="sensitive" /> Sensibel (z. B. Gesundheit): nur für Zugänge mit Schreibrechten bei Personen</label>
           <div className="actions-row" style={{ marginTop: 0 }}><button className="btn btn-primary">Feld anlegen</button><button type="button" className="btn btn-ghost" onClick={() => setAdding(false)}>Abbrechen</button></div>
         </form>
       ) : (

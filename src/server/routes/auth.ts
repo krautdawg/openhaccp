@@ -1,3 +1,4 @@
+import { BRAND } from '../../shared/brand.ts';
 import { randomBytes } from 'node:crypto';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { sql } from 'kysely';
@@ -25,7 +26,7 @@ const webauthnOptions = z.looseObject({ challenge: z.string() });
 const MAX_FAILS = 5;
 const RESET_MINUTES = 60;
 // A real hash so unknown e-mails, locked accounts and wrong passwords all cost one Argon2 verification.
-const dummyHash = await hashPassword('openverein-timing-equaliser');
+const dummyHash = await hashPassword('openapp-timing-equaliser');
 const invalidCredentials = () => new Problem(401, 'invalid-credentials', 'E-Mail oder Passwort stimmen nicht.');
 const publicRoute = { security: [] };
 
@@ -100,7 +101,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.post(
     '/setup',
-    { ...limited, schema: { ...publicRoute, tags: ['auth'], summary: 'Verein und erstes Admin-Konto anlegen (nur einmal möglich)', body: setupBody, response: { 201: me } } },
+    { ...limited, schema: { ...publicRoute, tags: ['auth'], summary: 'Organisation und erstes Admin-Konto anlegen (nur einmal möglich)', body: setupBody, response: { 201: me } } },
     async (req, reply) => {
       const alreadySetUp = () => new Problem(409, 'already-set-up', 'Die Organisation ist bereits eingerichtet.');
       // On a public demo, a visitor must never get to create the organisation between a reset and the reseed.
@@ -139,7 +140,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
           .where((eb) => eb(eb.fn('lower', ['email']), '=', req.body.email))
           .forUpdate()
           .executeTakeFirst();
-        // Under managed hosting an access signs in only on its own club's host name (no club data under another club's address).
+        // Under managed hosting an access signs in only on its own organisation's host name (no organisation data under another organisation's address).
         const ownHost = !config.multiTenant || (!!user && (await tx.selectFrom('organization').select('hostname').where('id', '=', user.organization_id).executeTakeFirst())?.hostname === req.hostname.toLowerCase().replace(/:\d+$/, ''));
         const usable = user && user.status === 'active' && user.password_hash && ownHost;
         const ok = await verifyPassword(usable ? user.password_hash : dummyHash, req.body.password);
@@ -215,7 +216,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     const secret = newSecret();
     // Stored as pending: the active secret keeps working until /auth/totp/enable confirms a code for the new one.
     await db.updateTable('app_user').set({ totp_pending_secret_encrypted: encrypt(secret) }).where('id', '=', actor.id).execute();
-    return { secret, uri: otpauthUri(secret, user.email, `OpenVerein ${user.org}`) };
+    return { secret, uri: otpauthUri(secret, user.email, `${BRAND.name} ${user.org}`) };
   });
 
   app.post('/auth/totp/enable', { schema: { tags: ['auth'], summary: 'Zweiten Faktor mit einem Code bestätigen; gibt zehn Wiederherstellungscodes einmalig aus', body: z.object({ code: z.string().trim().regex(/^\d{6}$/, 'Sechs Ziffern aus der App.') }), response: { 200: z.object({ recoveryCodes: z.array(z.string()) }) } } }, async (req) => {
@@ -362,7 +363,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       if (req.body.ticket && ticketStale(user, req.body.ticket)) throw new Problem(401, 'ticket-expired', 'Die Anmeldung ist abgelaufen. Bitte gib Dein Passwort noch einmal ein.');
       // Under the user lock (which an admin reset also takes): the passkey must still exist.
       if (!(await tx.selectFrom('webauthn_credential').select('id').where('id', '=', verified.credentialId).executeTakeFirst())) return null;
-      // As with the password: an access signs in only on its own club's address.
+      // As with the password: an access signs in only on its own organisation's address.
       if (config.multiTenant && (await tx.selectFrom('organization').select('hostname').where('id', '=', user.organization_id).executeTakeFirst())?.hostname !== req.hostname.toLowerCase().replace(/:\d+$/, '')) return null;
       if (user.locked_until && user.locked_until > new Date()) throw new Problem(401, 'locked', 'Dieses Konto ist vorübergehend gesperrt. Bitte versuch es später erneut.');
       await tx.updateTable('app_user').set({ failed_logins: 0, locked_until: null, last_login_at: new Date() }).where('id', '=', user.id).execute();
@@ -454,7 +455,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       .where('app_user.status', '=', 'active')
       .where('app_user.password_hash', 'is not', null)
       .executeTakeFirst();
-    // Under managed hosting only on the club's own host name, as for the sign-in.
+    // Under managed hosting only on the organisation's own host name, as for the sign-in.
     if (!user || (config.multiTenant && user.hostname !== hostname.toLowerCase().replace(/:\d+$/, ''))) return;
     const token = randomBytes(32).toString('base64url');
     const issued = await db.transaction().execute(async (tx) => {

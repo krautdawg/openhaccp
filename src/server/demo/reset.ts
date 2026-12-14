@@ -12,7 +12,7 @@ let seen = { at: 0, held: false };
 export async function demoResetting(db: Db) {
   if (resetting) return true;
   if (Date.now() - seen.at > 1000) {
-    const r = await sql<{ held: boolean }>`select exists (select 1 from pg_locks where locktype = 'advisory' and granted and objid = hashtext('openverein:demo-reset')::oid) as held`.execute(db);
+    const r = await sql<{ held: boolean }>`select exists (select 1 from pg_locks where locktype = 'advisory' and granted and objid = hashtext('openapp:demo-reset')::oid) as held`.execute(db);
     seen = { at: Date.now(), held: !!r.rows[0]?.held };
   }
   return seen.held;
@@ -27,12 +27,12 @@ export async function resetDemoIfDue(db: Db, hours: number) {
   const last = await db.selectFrom('instance_setting').select('value').where('key', '=', 'demo_last_reset').executeTakeFirst();
   if (last && Date.now() - Date.parse(last.value) < hours * 3_600_000) return false;
   return db.connection().execute(async (conn) => {
-    const got = await sql<{ ok: boolean }>`select pg_try_advisory_lock(hashtext('openverein:demo-reset')) as ok`.execute(conn);
+    const got = await sql<{ ok: boolean }>`select pg_try_advisory_lock(hashtext('openapp:demo-reset')) as ok`.execute(conn);
     if (!got.rows[0]?.ok) return false;
     // Read again under the lock: another instance may have just reset, between our first read and the lock.
     const again = await db.selectFrom('instance_setting').select('value').where('key', '=', 'demo_last_reset').executeTakeFirst();
     if (again && Date.now() - Date.parse(again.value) < hours * 3_600_000) {
-      await sql`select pg_advisory_unlock(hashtext('openverein:demo-reset'))`.execute(conn);
+      await sql`select pg_advisory_unlock(hashtext('openapp:demo-reset'))`.execute(conn);
       return false;
     }
     resetting = true;
@@ -42,7 +42,7 @@ export async function resetDemoIfDue(db: Db, hours: number) {
       return true;
     } finally {
       resetting = false;
-      await sql`select pg_advisory_unlock(hashtext('openverein:demo-reset'))`.execute(conn);
+      await sql`select pg_advisory_unlock(hashtext('openapp:demo-reset'))`.execute(conn);
     }
   });
 }

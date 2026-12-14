@@ -13,7 +13,7 @@ export function Login() {
   const setMe = useSetMe();
   const { data: cfg } = useInstanceConfig();
   const [busy, setBusy] = useState(false);
-  // Back from the club's identity provider: a ticket for the code step, or the reason it failed (in the fragment, not the URL).
+  // Back from the organisation's identity provider: a ticket for the code step, or the reason it failed (in the fragment, not the URL).
   const hash = new URLSearchParams(window.location.hash.slice(1));
   const [ticket, setTicket] = useState<string | undefined>(hash.get('ticket') ?? undefined);
   const [error, setError] = useState<string | undefined>(OIDC_ERRORS[hash.get('fehler') ?? '']);
@@ -146,7 +146,7 @@ export function Login() {
 
 const OIDC_ERRORS: Record<string, string> = {
   abgelaufen: 'Die Anmeldung hat zu lange gedauert. Bitte versuch es noch einmal.',
-  'nicht-eingerichtet': 'Die Anmeldung über das Vereins-Konto ist nicht mehr eingerichtet.',
+  'nicht-eingerichtet': 'Die Anmeldung über das Organisations-Konto ist nicht mehr eingerichtet.',
   anbieter: 'Der Anbieter hat die Anmeldung nicht bestätigt.',
-  unbekannt: 'Zu diesem Konto gibt es hier keinen Zugang (oder die E-Mail-Adresse ist beim Anbieter nicht bestätigt). Bitte den Verein um eine Einladung.',
+  unbekannt: 'Zu diesem Konto gibt es hier keinen Zugang (oder die E-Mail-Adresse ist beim Anbieter nicht bestätigt). Bitte die Organisation um eine Einladung.',
 };

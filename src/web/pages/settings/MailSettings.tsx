@@ -1,3 +1,4 @@
+import { BRAND } from '../../../shared/brand.ts';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Me } from '../../../shared/auth.ts';
@@ -44,7 +45,7 @@ export function MailSettings({ me }: { me: Me }) {
     <>
       <section aria-labelledby="sender">
         <h2 id="sender" style={{ marginBottom: 'var(--s-2)' }}>Absender</h2>
-        <p className="muted" style={{ marginBottom: 'var(--s-4)', maxWidth: '70ch' }}>OpenVerein verschickt über den Mailserver, der beim Betrieb eingetragen ist (SMTP_URL). Die Absenderadresse muss dieser Mailserver senden dürfen.</p>
+        <p className="muted" style={{ marginBottom: 'var(--s-4)', maxWidth: '70ch' }}>{BRAND.name} verschickt über den Mailserver, der beim Betrieb eingetragen ist (SMTP_URL). Die Absenderadresse muss dieser Mailserver senden dürfen.</p>
         <dl className="facts">
           <dt>Name</dt><dd>{edit('Absendername', 'mailFromName', org.name)}</dd>
           <dt>Adresse</dt><dd>{edit('Absenderadresse', 'mailFromAddress', 'Standard des Servers')}</dd>
@@ -72,7 +73,7 @@ export function MailSettings({ me }: { me: Me }) {
 
       <section className="section" aria-labelledby="texts">
         <h2 id="texts">Texte</h2>
-        <p className="muted" style={{ marginBottom: 'var(--s-4)', maxWidth: '70ch' }}>Diese Texte nutzt OpenVerein beim Rechnungs- und Mahnversand, für SEPA-Mandate, Einladungen und Glückwünsche. Eigene Vorlagen legst Du beim Schreiben einer E-Mail an.</p>
+        <p className="muted" style={{ marginBottom: 'var(--s-4)', maxWidth: '70ch' }}>Diese Texte nutzt {BRAND.name} für Einladungen und das Zurücksetzen von Passwörtern. Eigene Vorlagen legst Du beim Schreiben einer E-Mail an.</p>
         <ul className="timeline">
           {templates.data?.map((t) => (
             <li key={t.id} style={{ gridTemplateColumns: '1fr auto' }}>
@@ -86,7 +87,7 @@ export function MailSettings({ me }: { me: Me }) {
       {canSend && (
         <section className="section" aria-labelledby="blocked">
           <h2 id="blocked">Gesperrte Adressen</h2>
-          <p className="muted" style={{ marginBottom: 'var(--s-4)', maxWidth: '70ch' }}>Unzustellbare Adressen bekommen keine E-Mails mehr. Wenn ein Mitglied sein Postfach repariert hat, gib die Adresse hier wieder frei. Abmeldungen vom Rundschreiben bleiben bestehen.</p>
+          <p className="muted" style={{ marginBottom: 'var(--s-4)', maxWidth: '70ch' }}>Unzustellbare Adressen bekommen keine E-Mails mehr. Wenn jemand sein Postfach repariert hat, gib die Adresse hier wieder frei. Abmeldungen vom Rundschreiben bleiben bestehen.</p>
           <form className="inline-form narrow" noValidate onSubmit={(e) => {
             e.preventDefault();
             const email = String(new FormData(e.currentTarget).get('email') ?? '');

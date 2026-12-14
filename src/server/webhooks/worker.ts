@@ -92,7 +92,7 @@ export async function processWebhooks(db: Db) {
       try {
         assertWebhookTarget(hook.url);
         const ts = Math.floor(Date.now() / 1000);
-        status = await post(hook.url, { 'content-type': 'application/json', 'user-agent': 'OpenVerein-Webhook/1', 'x-openverein-event': d.event, 'x-openverein-delivery': d.id, 'x-openverein-timestamp': String(ts), 'x-openverein-signature': signature(decrypt(hook.secret_encrypted), ts, body) }, body);
+        status = await post(hook.url, { 'content-type': 'application/json', 'user-agent': 'OpenApp-Webhook/1', 'x-openapp-event': d.event, 'x-openapp-delivery': d.id, 'x-openapp-timestamp': String(ts), 'x-openapp-signature': signature(decrypt(hook.secret_encrypted), ts, body) }, body);
         if (status < 200 || status >= 300) error = `Antwort ${status}`;
       } catch (err) {
         error = (err as Error).message.slice(0, 300);

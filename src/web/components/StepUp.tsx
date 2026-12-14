@@ -5,7 +5,7 @@ import { useMe } from '../lib/session.tsx';
 
 /**
  * Asks for a fresh TOTP code when the server wants a step-up, then lets the original request go through. A session
- * whose second factor came from the club's identity provider (#140) confirms there instead: a fresh sign-in, then
+ * whose second factor came from the organisation's identity provider (#140) confirms there instead: a fresh sign-in, then
  * back here to repeat the action.
  */
 export function StepUpPrompt() {
@@ -25,7 +25,7 @@ export function StepUpPrompt() {
     // Back from a failed confirmation at the identity provider.
     if (location.hash.startsWith('#bestaetigung=')) {
       history.replaceState(null, '', location.pathname + location.search);
-      setError('Die Bestätigung beim Vereins-Konto hat nicht geklappt. Versuch es noch einmal.');
+      setError('Die Bestätigung beim Organisations-Konto hat nicht geklappt. Versuch es noch einmal.');
       setViaOidc(true);
       setPending(() => () => {});
     }
@@ -69,10 +69,10 @@ export function StepUpPrompt() {
         <h2 id="stepup-title">Kurz bestätigen</h2>
         {viaOidc && (
           <>
-            <p className="muted">Diese Aktion braucht eine frische Anmeldung beim Vereins-Konto. Danach kommst Du hierher zurück und führst die Aktion noch einmal aus.</p>
+            <p className="muted">Diese Aktion braucht eine frische Anmeldung beim Organisations-Konto. Danach kommst Du hierher zurück und führst die Aktion noch einmal aus.</p>
             {!hasOwnFactor && error && <p className="error" role="alert">{error}</p>}
             <div className="actions-row" style={{ marginTop: 0 }}>
-              <a className="btn btn-primary" href={`/api/v1/auth/oidc/start?stepup=1&zurueck=${encodeURIComponent(location.pathname + location.search)}`}>Beim Vereins-Konto anmelden</a>
+              <a className="btn btn-primary" href={`/api/v1/auth/oidc/start?stepup=1&zurueck=${encodeURIComponent(location.pathname + location.search)}`}>Beim Organisations-Konto anmelden</a>
               {!hasOwnFactor && <button type="button" className="btn btn-ghost" onClick={() => finish(false)}>Abbrechen</button>}
             </div>
           </>

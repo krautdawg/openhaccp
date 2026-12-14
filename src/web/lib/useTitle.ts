@@ -1,9 +1,8 @@
 import { useEffect } from 'react';
-import { useBranding } from './branding.ts';
+import { BRAND } from '../../shared/brand.ts';
 
 export function useTitle(title: string) {
-  const name = useBranding()?.portalName ?? 'OpenVerein';
   useEffect(() => {
-    document.title = `${title} · ${name}`;
-  }, [title, name]);
+    document.title = `${title} · ${BRAND.name}`;
+  }, [title]);
 }

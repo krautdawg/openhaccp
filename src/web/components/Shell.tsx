@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { LayoutGrid, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, UserPlus, Users, Wallet } from 'lucide-react';
+import { LayoutGrid, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, UserPlus, Users } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api.ts';
-import { useBrandColors } from '../lib/branding.ts';
 import { useMenuFlip } from '../lib/hooks.ts';
 import { nav, NAV_GROUPS, navCount, type NavItem } from '../lib/nav.ts';
 import { waitingRows } from '../lib/waiting.ts';
@@ -11,7 +10,6 @@ import type { Command } from '../lib/commands.ts';
 import type { Me, OverviewCounts } from '../../shared/auth.ts';
 import { CommandPalette } from './CommandPalette.tsx';
 import { JobTray } from './JobTray.tsx';
-import { claimLegacyMarks, discardLegacyMarks, useAttendanceSync, useLegacyMarks } from '../lib/offlineAttendance.ts';
 import { StepUpPrompt } from './StepUp.tsx';
 import { Sheet } from './Sheet.tsx';
 
@@ -39,19 +37,16 @@ export function Shell({ me, demo }: { me: Me; demo: boolean }) {
     storeRail(!collapsed);
     setCollapsed(!collapsed);
   };
-  // Phone tab bar: which sheet (Finanzen or Mehr) is open.
-  const [tabSheet, setTabSheet] = useState<'finanzen' | 'mehr' | null>(null);
+  // Phone tab bar: whether the Mehr sheet is open.
+  const [tabSheet, setTabSheet] = useState<'mehr' | null>(null);
   const { data: counts } = useQuery({ queryKey: ['overview-counts'], queryFn: () => api<OverviewCounts>('/overview/counts') });
 
   useEffect(() => {
     setTabSheet(null);
-    // Counts follow the work: each page change asks again, so a matched bank movement drops off the rail.
+    // Counts follow the work: each page change asks again, so a finished task drops off the rail.
     void qc.invalidateQueries({ queryKey: ['overview-counts'] });
   }, [location.pathname, qc]);
-  useAttendanceSync(me.id);
   useMenuFlip();
-  useBrandColors(me.organization.brandPrimary, me.organization.brandSecondary);
-  const legacyMarks = useLegacyMarks();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -73,18 +68,17 @@ export function Shell({ me, demo }: { me: Me; demo: boolean }) {
   const items = useMemo(() => nav.filter((n) => !n.module || me.permissions[n.module] !== 'none'), [me.permissions]);
   const count = (n: NavItem) => (n.path === '/' ? waitingRows(counts).length : navCount(n.path, counts));
   const inGroup = (g: NavItem['group']) => items.filter((n) => n.group === g);
-  const finance = inGroup('finanzen');
-  // "Mehr" holds everything the four tabs do not: Aufgaben, the rest of Verein, Einstellungen.
-  const more = items.filter((n) => n.group !== 'finanzen' && n.path !== '/' && n.path !== '/mitglieder');
+  // "Mehr" holds everything the tabs do not: Aufgaben, the other modules, Einstellungen.
+  const more = items.filter((n) => n.path !== '/' && n.path !== '/personen');
   const under = (n: NavItem) => n.path !== '/' && (location.pathname === n.path || location.pathname.startsWith(`${n.path}/`));
-  const tabCurrent = location.pathname === '/' ? 'start' : location.pathname.startsWith('/mitglieder') ? 'mitglieder' : finance.some(under) ? 'finanzen' : 'mehr';
+  const tabCurrent = location.pathname === '/' ? 'start' : location.pathname.startsWith('/personen') ? 'personen' : 'mehr';
   const commands = useMemo<Command[]>(
     () => [
       ...items.map((n) => ({ id: `nav-${n.path}`, label: n.label, hint: 'Gehe zu', icon: n.icon, keywords: n.keywords, run: () => navigate(n.path) })),
-      ...(me.permissions.members === 'write' ? [{ id: 'new-member', label: 'Mitglied anlegen', icon: UserPlus, keywords: 'neu hinzufügen', run: () => navigate('/mitglieder?neu=1') }] : []),
+      ...(me.permissions.persons === 'write' ? [{ id: 'new-person', label: 'Person anlegen', icon: UserPlus, keywords: 'neu hinzufügen', run: () => navigate('/personen?neu=1') }] : []),
       { id: 'logout', label: 'Abmelden', icon: LogOut, keywords: 'logout ausloggen', run: () => void logout() },
     ],
-    [items, navigate, logout, me.permissions.members],
+    [items, navigate, logout, me.permissions.persons],
   );
 
   return (
@@ -92,7 +86,7 @@ export function Shell({ me, demo }: { me: Me; demo: boolean }) {
       <a href="#main" className="sr-only skip-link">Zum Inhalt springen</a>
       <aside className="rail">
         <div className="rail-top">
-          <div className="rail-club">
+          <div className="rail-org">
             {me.organization.name}
             <small>{me.name}</small>
           </div>
@@ -107,7 +101,7 @@ export function Shell({ me, demo }: { me: Me; demo: boolean }) {
         </button>
         <nav id="rail-nav" aria-label="Hauptnavigation">
           {inGroup('top').map((n) => <RailLink key={n.path} n={n} count={count(n)} collapsed={collapsed} />)}
-          {(['verein', 'finanzen'] as const).map((g) => inGroup(g).length > 0 && (
+          {(['main'] as const).map((g) => inGroup(g).length > 0 && (
             <div key={g} role="group" aria-labelledby={`rail-${g}`}>
               <div className="rail-group" id={`rail-${g}`}><span className="rail-label">{NAV_GROUPS[g]}</span></div>
               {inGroup(g).map((n) => <RailLink key={n.path} n={n} count={count(n)} collapsed={collapsed} />)}
@@ -126,7 +120,7 @@ export function Shell({ me, demo }: { me: Me; demo: boolean }) {
         </header>
         {me.mfa.required && !me.mfa.enrolled && (
           <div className="mfa-banner" role="note">
-            <span>Für Finanzdaten, neue Zugänge und andere kritische Aktionen brauchst Du die Anmeldung mit zweitem Faktor.</span>
+            <span>Für neue Zugänge und andere kritische Aktionen brauchst Du die Anmeldung mit zweitem Faktor.</span>
             <NavLink to="/einstellungen/sicherheit">Jetzt einrichten</NavLink>
           </div>
         )}
@@ -135,28 +129,18 @@ export function Shell({ me, demo }: { me: Me; demo: boolean }) {
             <strong>Demo</strong> Alle Personen und Zahlen hier sind erfunden. Die Daten werden regelmäßig zurückgesetzt.
           </div>
         )}
-        {legacyMarks.length > 0 && (
-          <div className="mfa-banner" role="note">
-            <span>Auf diesem Gerät warten {legacyMarks.length === 1 ? '1 Anwesenheit' : `${legacyMarks.length} Anwesenheiten`} von früher, ohne Zuordnung zu einer Person ({legacyMarks.map((m) => m.name).slice(0, 3).join(', ')}{legacyMarks.length > 3 ? ' …' : ''}). Hast Du sie eingetragen?</span>
-            <span>
-              <button className="btn btn-ghost" onClick={claimLegacyMarks}>Ja, übernehmen</button>{' '}
-              <button className="btn btn-ghost" onClick={discardLegacyMarks}>Verwerfen</button>
-            </span>
-          </div>
-        )}
         <main id="main" tabIndex={-1}>
           <Outlet />
         </main>
       </div>
       <nav className="tabbar" aria-label="Hauptbereiche">
         <Link to="/" aria-current={tabCurrent === 'start' ? 'page' : undefined}><LayoutGrid size={20} aria-hidden />Übersicht</Link>
-        {items.some((n) => n.path === '/mitglieder') && <Link to="/mitglieder" aria-current={tabCurrent === 'mitglieder' ? 'page' : undefined}><Users size={20} aria-hidden />Mitglieder</Link>}
-        {finance.length > 0 && <button aria-haspopup="dialog" aria-expanded={tabSheet === 'finanzen'} aria-current={tabCurrent === 'finanzen' ? 'page' : undefined} onClick={() => setTabSheet('finanzen')}><Wallet size={20} aria-hidden />Finanzen</button>}
+        {items.some((n) => n.path === '/personen') && <Link to="/personen" aria-current={tabCurrent === 'personen' ? 'page' : undefined}><Users size={20} aria-hidden />Personen</Link>}
         <button aria-haspopup="dialog" aria-expanded={tabSheet === 'mehr'} aria-current={tabCurrent === 'mehr' ? 'page' : undefined} onClick={() => setTabSheet('mehr')}><Menu size={20} aria-hidden />Mehr</button>
       </nav>
-      <Sheet title={tabSheet === 'finanzen' ? 'Finanzen' : 'Mehr'} open={tabSheet !== null} onClose={() => setTabSheet(null)}>
+      <Sheet title="Mehr" open={tabSheet !== null} onClose={() => setTabSheet(null)}>
         <ul className="tab-sheet-list">
-          {(tabSheet === 'finanzen' ? finance : more).map((n) => (
+          {more.map((n) => (
             <li key={n.path}>
               <Link to={n.path} aria-current={under(n) ? 'page' : undefined}>
                 <n.icon size={18} aria-hidden />{n.label}
@@ -164,7 +148,7 @@ export function Shell({ me, demo }: { me: Me; demo: boolean }) {
               </Link>
             </li>
           ))}
-          {tabSheet === 'mehr' && <li><button onClick={() => void logout()}><LogOut size={18} aria-hidden />Abmelden</button></li>}
+          <li><button onClick={() => void logout()}><LogOut size={18} aria-hidden />Abmelden</button></li>
         </ul>
       </Sheet>
       <JobTray />

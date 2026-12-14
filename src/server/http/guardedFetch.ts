@@ -5,7 +5,7 @@ import type { LookupFunction } from 'node:net';
 import { isPrivateAddress } from '../webhooks/worker.ts';
 
 /**
- * fetch for requests to addresses a club admin chose (OIDC issuer and everything its metadata names: token, keys,
+ * fetch for requests to addresses an organisation admin chose (OIDC issuer and everything its metadata names: token, keys,
  * user info). The private-network check happens in the connection's own DNS lookup, so the checked address is the
  * one connected to (no DNS rebinding); redirects are not followed. `allowPrivate` is for local development only.
  */

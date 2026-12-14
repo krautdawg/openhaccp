@@ -1,3 +1,4 @@
+import { BRAND } from '../../../shared/brand.ts';
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { generate } from 'lean-qr';
@@ -87,7 +88,7 @@ export function SecuritySettings({ me }: { me: Me }) {
       <section aria-labelledby="mfa">
         <h2 id="mfa" style={{ marginBottom: 'var(--s-2)' }}>Anmeldung mit zweitem Faktor</h2>
         <p className="muted" style={{ marginBottom: 'var(--s-4)', maxWidth: '70ch' }}>
-          Nach dem Passwort fragt OpenVerein nach einem Code aus einer Authenticator-App (zum Beispiel Aegis, Google Authenticator oder 1Password). {me.mfa.required ? 'Für Deine Rollen ist das Pflicht, weil sie an Finanzdaten kommen.' : 'Für Zugänge mit Finanzrechten ist das Pflicht.'}
+          Nach dem Passwort fragt {BRAND.name} nach einem Code aus einer Authenticator-App (zum Beispiel Aegis, Google Authenticator oder 1Password). {me.mfa.required ? 'Für Deine Rollen ist das Pflicht, weil sie an Finanzdaten kommen.' : 'Für Zugänge mit Finanzrechten ist das Pflicht.'}
         </p>
         {error && <div className="alert alert-error" role="alert">{error.problem.errors?.[0]?.message ?? [error.problem.title, error.problem.detail].filter(Boolean).join(' ')}</div>}
         {codes && (
@@ -215,7 +216,7 @@ function browserName(ua: string | null) {
 
 interface OidcState { enabled: boolean; issuer: string | null; clientId: string | null; label: string | null; hasSecret: boolean; redirectUri: string }
 
-/** Sign-in through the club's identity provider (Google Workspace, Microsoft, Nextcloud …): admins only. */
+/** Sign-in through the organisation's identity provider (Google Workspace, Microsoft, Nextcloud …): admins only. */
 function OidcSettings() {
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ['oidc-settings'], queryFn: () => api<OidcState>('/settings/oidc') });
@@ -236,15 +237,15 @@ function OidcSettings() {
   }
   return (
     <section className="section" aria-labelledby="oidc">
-      <h2 id="oidc">Anmeldung über das Vereins-Konto</h2>
-      <p className="muted" style={{ maxWidth: '70ch', marginBottom: 'var(--s-4)' }}>Wenn Euer Verein Konten bei Google Workspace, Microsoft oder Nextcloud hat, melden sich Zugänge auch damit an. Es zählt die bestätigte E-Mail-Adresse; neue Zugänge entstehen so nicht, nur eingeladene melden sich an. Wer einen zweiten Faktor hat, gibt danach weiter den Code ein.</p>
-      <form className="inline-form" noValidate onSubmit={save} aria-label="Anmeldung über das Vereins-Konto" style={{ maxWidth: 720 }}>
+      <h2 id="oidc">Anmeldung über das Organisations-Konto</h2>
+      <p className="muted" style={{ maxWidth: '70ch', marginBottom: 'var(--s-4)' }}>Wenn Eure Organisation Konten bei Google Workspace, Microsoft oder Nextcloud hat, melden sich Zugänge auch damit an. Es zählt die bestätigte E-Mail-Adresse; neue Zugänge entstehen so nicht, nur eingeladene melden sich an. Wer einen zweiten Faktor hat, gibt danach weiter den Code ein.</p>
+      <form className="inline-form" noValidate onSubmit={save} aria-label="Anmeldung über das Organisations-Konto" style={{ maxWidth: 720 }}>
         {error && <div className="alert alert-error" role="alert">{error.problem.errors?.map((x) => x.message).join(' ') ?? error.problem.title}</div>}
         {saved && <div className="alert alert-ok" role="status">Gespeichert.</div>}
         <label className="check"><input type="checkbox" name="enabled" defaultChecked={data.enabled} /> Eingeschaltet</label>
         <div className="form-row">
           <Field label="Issuer" name="issuer" defaultValue={data.issuer ?? ''} placeholder="https://accounts.google.com" error={error?.fieldError('issuer')} />
-          <Field label="Bezeichnung auf der Anmeldeseite" name="label" defaultValue={data.label ?? ''} placeholder="Vereins-Google" />
+          <Field label="Bezeichnung auf der Anmeldeseite" name="label" defaultValue={data.label ?? ''} placeholder="Google Workspace" />
         </div>
         <div className="form-row">
           <Field label="Client-ID" name="clientId" defaultValue={data.clientId ?? ''} autoComplete="off" />

@@ -2,22 +2,22 @@ import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes } f
 import { config } from './config.ts';
 
 /**
- * Field encryption for bank data (IBANs, stored SEPA files). AES-256-GCM with a key derived from
- * DATA_KEY; a separate derived key makes the HMAC used to find a person by IBAN without decrypting.
+ * Field encryption for secrets and sensitive values (TOTP secrets, webhook and OIDC secrets). AES-256-GCM with a key
+ * derived from DATA_KEY; a separate derived key makes the HMAC for blind indexes (e-mail hashes) without decrypting.
  * Losing DATA_KEY makes the encrypted fields unreadable: keep it with the backup password.
  */
 function keys() {
   const master = Buffer.from(config.dataKey, 'base64');
   if (master.length < 32) throw new Error('DATA_KEY must be at least 32 bytes, base64 encoded (openssl rand -base64 32)');
   return {
-    enc: Buffer.from(hkdfSync('sha256', master, Buffer.alloc(0), 'openverein:enc:v1', 32)),
-    mac: Buffer.from(hkdfSync('sha256', master, Buffer.alloc(0), 'openverein:mac:v1', 32)),
+    enc: Buffer.from(hkdfSync('sha256', master, Buffer.alloc(0), 'openapp:enc:v1', 32)),
+    mac: Buffer.from(hkdfSync('sha256', master, Buffer.alloc(0), 'openapp:mac:v1', 32)),
   };
 }
 let cached: ReturnType<typeof keys> | null = null;
 
 /** Keyed fingerprint of DATA_KEY (not the key): equal only for the same key. */
-export const dataKeyCheck = () => createHmac('sha256', k().mac).update('openverein:data-key-check:v1').digest('hex');
+export const dataKeyCheck = () => createHmac('sha256', k().mac).update('openapp:data-key-check:v1').digest('hex');
 
 /** Called at startup, so a missing or short DATA_KEY stops the server instead of failing on first use. */
 export const assertDataKey = () => void k();

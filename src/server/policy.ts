@@ -31,7 +31,7 @@ export interface Actor {
 
 /**
  * Modules whose data needs the second factor, and built-in roles that always need it. Empty in the chassis; a product
- * with sensitive data lists its modules here (OpenVerein listed its finance modules).
+ * with sensitive data (finance, health) lists its modules here.
  */
 export const MFA_MODULES: Module[] = [];
 const MFA_ROLES: string[] = [];
@@ -48,7 +48,7 @@ export function requireStepUp(actor: Actor) {
   if (!actor.mfa) return;
   if (!actor.mfa.enrolled) throw new Problem(403, 'totp-required', 'Dafür brauchst Du die Anmeldung mit zweitem Faktor.', 'Richte sie unter Einstellungen → Sicherheit ein.');
   if (!actor.mfa.at || Date.now() - actor.mfa.at.getTime() > STEP_UP_MS) {
-    throw new Problem(403, 'step-up-required', actor.mfa.oidc ? 'Bitte melde Dich kurz neu beim Vereins-Konto an.' : 'Bitte bestätige mit Deinem Code aus der Authenticator-App.', 'Für diese Aktion muss die letzte Bestätigung jünger als zehn Minuten sein.', actor.mfa.oidc ? { via: 'oidc' } : undefined);
+    throw new Problem(403, 'step-up-required', actor.mfa.oidc ? 'Bitte melde Dich kurz neu beim Organisations-Konto an.' : 'Bitte bestätige mit Deinem Code aus der Authenticator-App.', 'Für diese Aktion muss die letzte Bestätigung jünger als zehn Minuten sein.', actor.mfa.oidc ? { via: 'oidc' } : undefined);
   }
 }
 

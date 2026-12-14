@@ -86,7 +86,7 @@ export function TaskRow({ t, meId, onChange }: { t: Task; meId: string; onChange
         <p className="meta" style={{ margin: 0 }}>
           {[t.assignee ? (t.assignee.id === meId ? 'Du' : t.assignee.name) : 'niemand zuständig', t.dueOn && (t.overdue ? null : `bis ${formatDate(t.dueOn)}`)].filter(Boolean).join(' · ')}
           {t.overdue && t.dueOn && <span className="overdue"> · seit {formatDate(t.dueOn)} fällig</span>}
-          {t.member && <> · <Link to={`/mitglieder/${t.member.id}`}>{t.member.name}</Link></>}
+          {t.person && <> · <Link to={`/personen/${t.person.id}`}>{t.person.name}</Link></>}
         </p>
       </div>
       {t.canDelete && <button className="linklike" onClick={async () => { await api(`/tasks/${t.id}`, { method: 'DELETE' }); await onChange(); }}>löschen</button>}

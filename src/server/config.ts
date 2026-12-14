@@ -22,12 +22,12 @@ export const config = {
   filesDir: env.FILES_DIR ?? 'data/files',
   smtpUrl: env.SMTP_URL ?? 'smtp://localhost:11125',
   mailFrom: env.MAIL_FROM ?? BRAND.mailFrom,
-  // shortcut: a fixed development key when DATA_KEY is unset outside production; set a real one for any club data.
+  // shortcut: a fixed development key when DATA_KEY is unset outside production; set a real one for any organisation data.
   dataKey: env.DATA_KEY || (env.NODE_ENV === 'production' ? '' : 'b3BlbnZlcmVpbi1kZXZlbG9wbWVudC1rZXktbm90LXNlY3JldA=='),
   // Webhooks to private addresses or plain http: only for development and tests (SSRF guard).
   webhooksAllowPrivate: env.WEBHOOKS_ALLOW_PRIVATE === 'true',
   webDist: env.WEB_DIST ?? fileURLToPath(new URL('../../dist/web', import.meta.url)),
-  /** Managed hosting: several clubs, each under its own host name; clubs are created through the operator API. */
+  /** Managed hosting: several organisations, each under its own host name; organisations are created through the operator API. */
   multiTenant: env.MULTI_TENANT === 'true',
   /** Secret for the operator API (header X-Operator-Token), at least 32 characters; only used with MULTI_TENANT. */
   operatorToken: env.OPERATOR_TOKEN ?? '',
@@ -38,16 +38,16 @@ export const config = {
   /**
    * Count an OIDC sign-in as the second factor when the ID token proves MFA (#140): `amr` holds a value from oidcMfaAmr
    * (default `mfa`; never a combination of methods, RFC 8176) or `acr` is one of oidcMfaAcr.
-   * Off by default; only for one provider the operator controls (refused with MULTI_TENANT, where clubs set their own).
+   * Off by default; only for one provider the operator controls (refused with MULTI_TENANT, where organisations set their own).
    */
   oidcTrustMfa: env.OIDC_TRUST_MFA === 'true',
   oidcMfaAmr: (env.OIDC_MFA_AMR || 'mfa').split(',').map((s) => s.trim()).filter(Boolean),
   oidcMfaAcr: (env.OIDC_MFA_ACR ?? '').split(',').map((s) => s.trim()).filter(Boolean),
-  /** Managed hosting: the most mails per minute any one club may send through the shared server. */
+  /** Managed hosting: the most mails per minute any one organisation may send through the shared server. */
   mailPerMinuteMax: Number(env.MAIL_PER_MINUTE_MAX ?? 60),
 };
 if (config.multiTenant && config.operatorToken.length < 32) throw new Error('MULTI_TENANT=true braucht OPERATOR_TOKEN mit mindestens 32 Zeichen.');
-if (config.multiTenant && config.oidcTrustMfa) throw new Error('OIDC_TRUST_MFA gilt nur für einen Verein: Mit MULTI_TENANT richtet jeder Verein seinen eigenen Anbieter ein.');
+if (config.multiTenant && config.oidcTrustMfa) throw new Error('OIDC_TRUST_MFA gilt nur für eine Organisation: Mit MULTI_TENANT richtet jede Organisation ihren eigenen Anbieter ein.');
 if (config.multiTenant && config.demoMode) throw new Error('DEMO_MODE und MULTI_TENANT schließen sich aus.');
 
 /** Whole hours between demo resets, 0 to switch them off; anything else stops the start (a typo must not mean "never"). */

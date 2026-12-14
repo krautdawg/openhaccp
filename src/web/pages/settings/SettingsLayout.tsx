@@ -4,15 +4,11 @@ import { PageHead } from '../../components/PageHead.tsx';
 
 export function SettingsLayout({ me }: { me: Me }) {
   const tabs = [
-    { to: '/einstellungen', label: 'Verein', show: true },
+    { to: '/einstellungen', label: 'Organisation', show: true },
     { to: '/einstellungen/sicherheit', label: 'Sicherheit', show: true },
-    { to: '/einstellungen/agenten', label: 'Agenten', show: true },
     { to: '/einstellungen/email', label: 'E-Mail', show: me.permissions.communication !== 'none' },
-    { to: '/einstellungen/aufnahme', label: 'Aufnahme', show: me.permissions.members !== 'none' },
     { to: '/einstellungen/felder', label: 'Felder', show: me.permissions.settings !== 'none' },
-    { to: '/einstellungen/profile', label: 'Profile', show: me.permissions.members !== 'none' },
-    { to: '/einstellungen/datenschutz', label: 'Datenschutz', show: me.permissions.members !== 'none' },
-    { to: '/einstellungen/import', label: 'Import', show: me.permissions.imports !== 'none' && me.permissions.imports !== undefined },
+    { to: '/einstellungen/datenschutz', label: 'Datenschutz', show: me.permissions.persons !== 'none' },
     { to: '/einstellungen/zugaenge', label: 'Zugänge', show: me.permissions.settings !== 'none' },
     { to: '/einstellungen/rollen', label: 'Rollen', show: me.permissions.settings !== 'none' },
     { to: '/einstellungen/api', label: 'API-Schlüssel', show: me.permissions.api !== 'none' },

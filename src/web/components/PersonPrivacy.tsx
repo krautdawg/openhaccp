@@ -6,8 +6,8 @@ import { api, ApiError } from '../lib/api.ts';
 
 const problemText = (e: ApiError) => e.problem.errors?.map((x) => x.message).join(' ') ?? [e.problem.title, e.problem.detail].filter(Boolean).join(' ');
 
-/** Consents, legal hold, access export and anonymisation for one person. Needs a club-wide members grant. */
-export function MemberPrivacy({ personId, canWrite, onAnonymised }: { personId: string; canWrite: boolean; onAnonymised: () => void }) {
+/** Consents, legal hold, access export and anonymisation for one person. */
+export function PersonPrivacy({ personId, canWrite, onAnonymised }: { personId: string; canWrite: boolean; onAnonymised: () => void }) {
   const qc = useQueryClient();
   const isAdmin = !!useMe().data?.roles.includes('Admin');
   const key = ['privacy', personId];
@@ -23,12 +23,12 @@ export function MemberPrivacy({ personId, canWrite, onAnonymised }: { personId: 
       setForm(null);
       await qc.invalidateQueries({ queryKey: key });
       // A legal hold or anonymisation changes the person record: the sheet reloads its version.
-      await qc.invalidateQueries({ queryKey: ['member'] });
+      await qc.invalidateQueries({ queryKey: ['person'] });
     } catch (err) {
       setError(err instanceof ApiError ? problemText(err) : 'Das hat nicht geklappt. Bitte versuch es noch einmal.');
     }
   }
-  // Scoped users have no club-wide grant (403): the section stays out of their way. Other errors are shown.
+  // Without the right (403) the section stays out of the way. Other errors are shown.
   if (loadError instanceof ApiError && loadError.problem.status === 403) return null;
   if (loadError) return <section className="sheet-section"><h3>Datenschutz</h3><div className="alert alert-error" role="alert">{loadError instanceof ApiError ? problemText(loadError) : 'Konnte nicht geladen werden.'}</div></section>;
   if (!data) return null;
@@ -45,7 +45,7 @@ export function MemberPrivacy({ personId, canWrite, onAnonymised }: { personId: 
       {!data.anonymisedAt && <p className="muted" style={{ marginTop: 0 }}>Einwilligungen werden hier dokumentiert. Ein Widerruf der Newsletter-Einwilligung meldet die E-Mail-Adresse vom Newsletter ab.</p>}
       {error && <div className="alert alert-error" role="alert">{error}</div>}
       {data.anonymisedAt ? (
-        <p className="muted">Anonymisiert am {new Date(data.anonymisedAt).toLocaleDateString('de-DE')}. Rechnungen und Buchungen behalten ihre Angaben bis zum Ende ihrer Aufbewahrung.</p>
+        <p className="muted">Anonymisiert am {new Date(data.anonymisedAt).toLocaleDateString('de-DE')}. Belege in Aufbewahrung behalten ihre Angaben bis zum Ende der Frist.</p>
       ) : (
         <>
           <ul className="timeline" aria-label="Einwilligungen">
@@ -91,7 +91,7 @@ export function MemberPrivacy({ personId, canWrite, onAnonymised }: { personId: 
                 </>
               ) : (
                 <>
-                  <p role="alert">Name, Anschrift, Kontaktdaten, Notizen, Einwilligungen und löschbare Dateien werden endgültig entfernt. Rechnungen, Bestätigungen und Buchungen behalten ihre Angaben bis zum Ende der Aufbewahrungsfrist. Das lässt sich nicht rückgängig machen.</p>
+                  <p role="alert">Name, Anschrift, Kontaktdaten, Notizen, Einwilligungen, Aufgaben und löschbare Dateien werden endgültig entfernt. Belege in Aufbewahrung bleiben bis zum Ende der Frist. Das lässt sich nicht rückgängig machen.</p>
                   <div className="actions-row" style={{ marginTop: 0 }}>
                     <button type="button" className="btn btn-danger" onClick={() => void run(async () => { await api(`/persons/${personId}/anonymise`, { method: 'POST' }); onAnonymised(); })}>Endgültig anonymisieren</button>
                     <button type="button" className="btn btn-ghost" onClick={() => setForm(null)}>Abbrechen</button>

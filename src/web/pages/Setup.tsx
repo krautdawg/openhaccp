@@ -8,7 +8,7 @@ import { api, ApiError } from '../lib/api.ts';
 import { useTitle } from '../lib/useTitle.ts';
 
 export function Setup() {
-  useTitle('Verein einrichten');
+  useTitle('Organisation einrichten');
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [error, setError] = useState<ApiError>();
@@ -23,7 +23,6 @@ export function Setup() {
       const me = await api<Me>('/setup', { method: 'POST', body: Object.fromEntries(f) });
       qc.setQueryData(['me'], me);
       qc.setQueryData(['setup'], { needsSetup: false });
-      // The sign-in pages showed OpenVerein's own look until now.
       await qc.invalidateQueries({ queryKey: ['branding'] });
       navigate('/');
     } catch (err) {
@@ -41,15 +40,15 @@ export function Setup() {
 
   return (
     <AuthLayout>
-      <h1>Verein einrichten</h1>
-      <p>Lege Deinen Verein und Dein Admin-Konto an. Alles Weitere kannst Du danach in Ruhe einstellen.</p>
+      <h1>Organisation einrichten</h1>
+      <p>Lege Deine Organisation und Dein Admin-Konto an. Alles Weitere kannst Du danach in Ruhe einstellen.</p>
       <form className="form" onSubmit={submit} noValidate>
         {error && !error.problem.errors && <div className="alert alert-error" role="alert">{error.problem.title}</div>}
-        <Field label="Name des Vereins" name="clubName" placeholder="z. B. TSV Musterstadt 1890 e.V." required error={error?.fieldError('clubName')} />
+        <Field label="Name der Organisation" name="organizationName" placeholder="z. B. Musterorganisation Lindenhof" required error={error?.fieldError('organizationName')} />
         <Field label="Dein Name" name="name" autoComplete="name" required error={error?.fieldError('name')} />
         <Field label="E-Mail" name="email" type="email" autoComplete="username" required error={error?.fieldError('email')} />
         <Field label="Passwort" name="password" type="password" autoComplete="new-password" hint="Mindestens 12 Zeichen. Ein Satz aus mehreren Wörtern ist ideal." required error={error?.fieldError('password')} />
-        <button className="btn btn-primary btn-block" aria-busy={busy} disabled={busy}>Verein anlegen</button>
+        <button className="btn btn-primary btn-block" aria-busy={busy} disabled={busy}>Organisation anlegen</button>
       </form>
     </AuthLayout>
   );

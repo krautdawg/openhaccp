@@ -1,7 +1,7 @@
 import { Fragment, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { customText, type CustomField } from '../../shared/customFields.ts';
-import type { MemberDetail } from '../../shared/members.ts';
+import type { Person } from '../../shared/persons.ts';
 import { api, ApiError } from '../lib/api.ts';
 
 export const useCustomFields = () => useQuery({ queryKey: ['custom-fields'], queryFn: () => api<CustomField[]>('/custom-fields') });
@@ -58,8 +58,8 @@ export function CustomInputs({ fields, values = {}, error, only }: { fields: Cus
   );
 }
 
-/** "Weitere Angaben" in the member sheet: values at a glance, a form to change them. */
-export function MemberCustom({ m, canWrite, onChanged, ifMatch }: { m: MemberDetail; canWrite: boolean; onChanged: (m: MemberDetail) => void; ifMatch?: () => string | undefined }) {
+/** "Weitere Angaben" in the person sheet: values at a glance, a form to change them. */
+export function PersonCustom({ m, canWrite, onChanged, ifMatch }: { m: Person; canWrite: boolean; onChanged: (m: Person) => void; ifMatch?: () => string | undefined }) {
   const { data: fields } = useCustomFields();
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<ApiError>();
@@ -70,7 +70,7 @@ export function MemberCustom({ m, canWrite, onChanged, ifMatch }: { m: MemberDet
     e.preventDefault();
     setError(undefined);
     try {
-      onChanged(await api<MemberDetail>(`/members/${m.id}`, { method: 'PATCH', body: { custom: readCustom(new FormData(e.currentTarget), active) }, ifMatch: ifMatch?.() ?? m.version }));
+      onChanged(await api<Person>(`/persons/${m.id}`, { method: 'PATCH', body: { custom: readCustom(new FormData(e.currentTarget), active) }, ifMatch: ifMatch?.() ?? m.version }));
       setEditing(false);
     } catch (err) {
       setError(err instanceof ApiError ? err : undefined);

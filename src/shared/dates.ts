@@ -2,7 +2,7 @@
 
 export const isoDate = (d: Date) => d.toISOString().slice(0, 10);
 
-/** Today's date in the club's business time zone (not the server's). */
+/** Today's date in the organisation's business time zone (not the server's). */
 export function todayIn(timeZone: string, now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }

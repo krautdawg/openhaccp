@@ -54,7 +54,7 @@ function clean(table: string, row: Record<string, unknown>, failed: Record<strin
 }
 
 /**
- * Everything of one club as a ZIP: per table `data/<table>.jsonl` and `data/<table>.csv`, the stored files under
+ * Everything of one organisation as a ZIP: per table `data/<table>.jsonl` and `data/<table>.csv`, the stored files under
  * `files/<sha256>`, and `manifest.json` with schema version, counts and the SHA-256 of every other file.
  */
 /** onProgress gets the share done (0–1); it runs outside the snapshot transaction. */
@@ -103,7 +103,7 @@ async function build(db: Db, organizationId: string, onProgress?: (share: number
       (err instanceof Problem && err.type === 'integrity' ? corrupt : missing).push(sha256);
     }
   }
-  // shortcut: built in memory without ZIP64 (65,535 entries, 4 GB); stream with ZIP64 once a club's file store gets that big.
+  // shortcut: built in memory without ZIP64 (65,535 entries, 4 GB); stream with ZIP64 once a organisation's file store gets that big.
   if (entries.length + 1 > 65_535) throw new Problem(413, 'too-large', 'Der Export ist für diese Version zu groß (über 65.535 Dateien).');
   const last = (await sql<{ name: string }>`select name from ${sql.table(MIGRATIONS_TABLE)} order by name desc limit 1`.execute(db)).rows[0]?.name ?? null;
   const manifest = {

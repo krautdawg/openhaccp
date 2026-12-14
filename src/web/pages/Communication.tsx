@@ -5,16 +5,14 @@ import type { Me } from '../../shared/auth.ts';
 import { PLACEHOLDERS } from '../../shared/mail.ts';
 import { useCustomFields } from '../components/CustomFields.tsx';
 import { PageHead } from '../components/PageHead.tsx';
-import { CommunicationNav } from './Polls.tsx';
 import { Sheet } from '../components/Sheet.tsx';
 import { api, ApiError } from '../lib/api.ts';
-import { useGroups } from '../lib/hooks.ts';
 import { useTitle } from '../lib/useTitle.ts';
 import type { MailTemplate } from './settings/MailSettings.tsx';
 
-interface Recipients { recipients: { memberId: string; name: string; email: string }[]; excluded: { memberId: string; name: string; reason: string }[] }
-interface Message { id: string; kind: 'free' | 'invoices' | 'donation_receipts' | 'mandate_forms' | 'mandate_notices' | 'prenotifications'; category: 'notice' | 'newsletter'; subject: string; body: string; status: 'sending' | 'sent'; createdBy: string; createdAt: string; counts: { total: number; sent: number; queued: number; failed: number } }
-interface Delivery { id: string; memberId: string | null; name: string; email: string; status: string; error: string | null; sentAt: string | null; invoiceNumber: string | null }
+interface Recipients { recipients: { personId: string; name: string; email: string }[]; excluded: { personId: string; name: string; reason: string }[] }
+interface Message { id: string; kind: 'free'; category: 'notice' | 'newsletter'; subject: string; body: string; status: 'sending' | 'sent'; createdBy: string; createdAt: string; counts: { total: number; sent: number; queued: number; failed: number } }
+interface Delivery { id: string; personId: string; name: string; email: string; status: string; error: string | null; sentAt: string | null }
 
 const DELIVERY_LABEL: Record<string, string> = { queued: 'Wartet', sending: 'Wird gesendet', sent: 'Zugestellt an den Mailserver', failed: 'Fehlgeschlagen', bounced: 'Unzustellbar', skipped: 'Ausgelassen' };
 
@@ -24,24 +22,21 @@ export function Communication({ me }: { me: Me }) {
   const navigate = useNavigate();
   const { id } = useParams();
   const location = useLocation();
-  const state = location.state as { memberIds?: string[]; groupId?: string } | null;
-  const picked = state?.memberIds ?? null;
+  const state = location.state as { personIds?: string[] } | null;
+  const picked = state?.personIds ?? null;
   const canWrite = me.permissions.communication === 'write';
-  const { data: groups } = useGroups();
-  const [mode, setMode] = useState<'all' | 'group' | 'members'>(picked ? 'members' : state?.groupId ? 'group' : 'all');
-  const [groupId, setGroupId] = useState(state?.groupId ?? '');
+  const [mode, setMode] = useState<'all' | 'persons'>(picked ? 'persons' : 'all');
   const [category, setCategory] = useState<'notice' | 'newsletter'>('notice');
   const [subject, setSubject] = useState('');
-  const [body, setBody] = useState('Hallo {{vorname}},\n\n\n\nViele Grüße\n{{verein}}');
+  const [body, setBody] = useState('Hallo {{vorname}},\n\n\n\nViele Grüße\n{{organisation}}');
   const [confirming, setConfirming] = useState(false);
   const [showExcluded, setShowExcluded] = useState(false);
   const [error, setError] = useState<ApiError>();
   const [done, setDone] = useState<string>();
   const textRef = useRef<HTMLTextAreaElement>(null);
-  const filter = { mode, groupId: mode === 'group' ? groupId || undefined : undefined, memberIds: mode === 'members' ? (picked ?? []) : undefined };
-  const ready = mode !== 'group' || !!groupId;
+  const filter = { mode, personIds: mode === 'persons' ? (picked ?? []) : undefined };
 
-  const recipients = useQuery({ queryKey: ['recipients', mode, groupId, category, picked], queryFn: () => api<Recipients>('/messages/recipients', { method: 'POST', body: { filter, category } }), enabled: canWrite && ready });
+  const recipients = useQuery({ queryKey: ['recipients', mode, category, picked], queryFn: () => api<Recipients>('/messages/recipients', { method: 'POST', body: { filter, category } }), enabled: canWrite });
   const first = recipients.data?.recipients[0];
   const [preview, setPreview] = useState<{ subject: string; body: string }>();
   const previewSeq = useRef(0);
@@ -49,7 +44,7 @@ export function Communication({ me }: { me: Me }) {
     if (!first) return setPreview(undefined);
     // Only the newest request may update the preview; slower older answers are dropped.
     const seq = ++previewSeq.current;
-    const t = setTimeout(() => void api<{ subject: string; body: string }>('/messages/preview', { method: 'POST', body: { subject, body, memberId: first.memberId } }).then((p) => seq === previewSeq.current && setPreview(p), () => undefined), 300);
+    const t = setTimeout(() => void api<{ subject: string; body: string }>('/messages/preview', { method: 'POST', body: { subject, body, personId: first.personId } }).then((p) => seq === previewSeq.current && setPreview(p), () => undefined), 300);
     return () => clearTimeout(t);
   }, [subject, body, first]);
   const [sending, setSending] = useState(false);
@@ -97,8 +92,7 @@ export function Communication({ me }: { me: Me }) {
   const count = recipients.data?.recipients.length ?? 0;
   return (
     <div className="page">
-      <PageHead title="Kommunikation" intro="E-Mails an Mitglieder, über den Mailserver des Vereins. Wer keine Adresse hat oder nicht mehr Mitglied ist, wird angezeigt und ausgelassen." />
-      <CommunicationNav />
+      <PageHead title="Kommunikation" intro="E-Mails an Personen, über den Mailserver Deiner Organisation. Wer keine Adresse hat oder archiviert ist, wird angezeigt und ausgelassen." />
       {org.data?.mailPausedReason && (
         <div className="alert alert-error" role="alert" style={{ marginBottom: 'var(--s-5)', maxWidth: '80ch' }}>
           Der Versand ist angehalten, weil der Mailserver die Anmeldung oder den Absender abgelehnt hat: {org.data.mailPausedReason}. Neue E-Mails warten, bis jemand mit Einstellungsrechten den Versand unter <Link to="/einstellungen/email">Einstellungen → E-Mail</Link> fortsetzt.
@@ -113,23 +107,16 @@ export function Communication({ me }: { me: Me }) {
               <span className="label">An</span>
               <div className="toolbar" style={{ marginBottom: 0 }}>
                 <div className="segmented" role="group" aria-label="Empfänger">
-                  <button aria-pressed={mode === 'all'} onClick={() => setMode('all')}>Alle aktuellen Mitglieder</button>
-                  <button aria-pressed={mode === 'group'} onClick={() => setMode('group')}>Eine Gruppe</button>
-                  {picked && <button aria-pressed={mode === 'members'} onClick={() => setMode('members')}>Auswahl ({picked.length})</button>}
+                  <button aria-pressed={mode === 'all'} onClick={() => setMode('all')}>Alle aktiven Personen</button>
+                  {picked && <button aria-pressed={mode === 'persons'} onClick={() => setMode('persons')}>Auswahl ({picked.length})</button>}
                 </div>
-                {mode === 'group' && (
-                  <select className="select" aria-label="Gruppe" value={groupId} onChange={(e) => setGroupId(e.target.value)}>
-                    <option value="">Gruppe wählen</option>
-                    {groups?.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-                  </select>
-                )}
               </div>
               {recipients.data && (
                 <p className="meta">
                   {count} Empfänger:innen{recipients.data.excluded.length > 0 && <>, {recipients.data.excluded.length} ausgelassen <button className="linklike" onClick={() => setShowExcluded((s) => !s)}>{showExcluded ? 'ausblenden' : 'anzeigen'}</button></>}
                 </p>
               )}
-              {showExcluded && <ul className="timeline">{recipients.data?.excluded.map((x) => <li key={x.memberId} style={{ gridTemplateColumns: '1fr auto' }}><span>{x.name}</span><span className="muted">{x.reason}</span></li>)}</ul>}
+              {showExcluded && <ul className="timeline">{recipients.data?.excluded.map((x) => <li key={x.personId} style={{ gridTemplateColumns: '1fr auto' }}><span>{x.name}</span><span className="muted">{x.reason}</span></li>)}</ul>}
             </div>
             {own.length > 0 && (
               <div className="field">
@@ -143,19 +130,19 @@ export function Communication({ me }: { me: Me }) {
             <div className="field">
               <span className="label">Art</span>
               <div className="segmented" role="group" aria-label="Art">
-                <button aria-pressed={category === 'notice'} onClick={() => setCategory('notice')}>Vereinsmitteilung</button>
+                <button aria-pressed={category === 'notice'} onClick={() => setCategory('notice')}>Mitteilung</button>
                 <button aria-pressed={category === 'newsletter'} onClick={() => setCategory('newsletter')}>Rundschreiben (abbestellbar)</button>
               </div>
             </div>
             <div className="field">
               <label htmlFor="subj">Betreff</label>
-              <input id="subj" className="input" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Einladung zur Mitgliederversammlung" />
+              <input id="subj" className="input" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Einladung zum Termin" />
             </div>
             <div className="field">
               <label htmlFor="body">Text</label>
               <textarea id="body" ref={textRef} className="textarea" style={{ minHeight: 260 }} value={body} onChange={(e) => setBody(e.target.value)} />
               <div className="chips" aria-label="Platzhalter einfügen">
-                {(['vorname', 'nachname', 'name', 'mitgliedsnummer', 'verein', 'portal'] as const).map((k) => <button key={k} type="button" className="pill pill-button" title={PLACEHOLDERS[k]} onClick={() => insert(k)}>{`{{${k}}}`}</button>)}
+                {(['vorname', 'nachname', 'name', 'organisation'] as const).map((k) => <button key={k} type="button" className="pill pill-button" title={PLACEHOLDERS[k]} onClick={() => insert(k)}>{`{{${k}}}`}</button>)}
                 {customFields?.filter((f) => !f.archived && !f.sensitive).map((f) => <button key={f.id} type="button" className="pill pill-button" title={f.label} onClick={() => insert(`custom.${f.key}`)}>{`{{custom.${f.key}}}`}</button>)}
               </div>
             </div>
@@ -207,7 +194,7 @@ export function Communication({ me }: { me: Me }) {
               <tbody>
                 {messages.data?.map((m) => (
                   <tr key={m.id} data-href tabIndex={0} onClick={() => navigate(`/kommunikation/${m.id}`)} onKeyDown={(e) => e.key === 'Enter' && navigate(`/kommunikation/${m.id}`)}>
-                    <td><span className="name">{m.subject}</span>{m.kind === 'invoices' && <span className="pill" style={{ marginLeft: 8 }}>Rechnungen</span>}{m.kind === 'donation_receipts' && <span className="pill" style={{ marginLeft: 8 }}>Zuwendungsbestätigungen</span>}{(m.kind === 'mandate_forms' || m.kind === 'mandate_notices') && <span className="pill" style={{ marginLeft: 8 }}>SEPA-Mandat</span>}{m.kind === 'prenotifications' && <span className="pill" style={{ marginLeft: 8 }}>Vorabankündigung</span>}{m.category === 'newsletter' && <span className="pill" style={{ marginLeft: 8 }}>Rundschreiben</span>}</td>
+                    <td><span className="name">{m.subject}</span>{m.category === 'newsletter' && <span className="pill" style={{ marginLeft: 8 }}>Rundschreiben</span>}</td>
                     <td className="hide-sm">{m.createdBy}</td>
                     <td className="num hide-sm">{new Date(m.createdAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}</td>
                     <td className="num">{m.counts.sent} / {m.counts.total}{m.counts.failed > 0 && <span style={{ color: 'var(--danger)' }}> · {m.counts.failed} Fehler</span>}{m.status === 'sending' && <span className="muted"> · läuft</span>}</td>
@@ -238,7 +225,7 @@ function MessageSheet({ id, onClose, canWrite }: { id: string | null; onClose: (
             <ul className="timeline">
               {data.deliveries.map((d) => (
                 <li key={d.id} style={{ gridTemplateColumns: '1fr auto' }}>
-                  <span>{d.name}{d.invoiceNumber && <span className="muted"> · {d.invoiceNumber}</span>}<div className="meta">{d.email}{d.error && ` · ${d.error}`}</div></span>
+                  <span>{d.name}<div className="meta">{d.email}{d.error && ` · ${d.error}`}</div></span>
                   <span>
                     <span className="status" data-s={d.status === 'sent' ? 'active' : d.status === 'queued' || d.status === 'sending' ? 'future' : 'rejected'}>{DELIVERY_LABEL[d.status]}</span>
                     {canWrite && d.status === 'sent' && (

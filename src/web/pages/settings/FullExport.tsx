@@ -46,7 +46,7 @@ export function FullExport({ me }: { me: Me }) {
     <section aria-labelledby="fx-title">
       <h2 id="fx-title" style={{ marginBottom: 'var(--s-2)' }}>Gesamtexport</h2>
       <p className="muted" style={{ maxWidth: '72ch', marginBottom: 'var(--s-4)' }}>
-        Alle Daten Deines Vereins in einer ZIP-Datei: je Tabelle JSON-Lines und CSV, alle gespeicherten Dateien und ein Manifest mit Prüfsummen. Bankverbindungen sind entschlüsselt enthalten, Passwörter und Anmeldegeheimnisse nicht. Der Export bleibt 7 Tage abrufbar; jeder Abruf wird protokolliert. Das Format ist in <code>docs/export-schema.md</code> beschrieben.
+        Alle Daten Deiner Organisation in einer ZIP-Datei: je Tabelle JSON-Lines und CSV, alle gespeicherten Dateien und ein Manifest mit Prüfsummen. Bankverbindungen sind entschlüsselt enthalten, Passwörter und Anmeldegeheimnisse nicht. Der Export bleibt 7 Tage abrufbar; jeder Abruf wird protokolliert. Das Format ist in <code>docs/export-schema.md</code> beschrieben.
       </p>
       <SecondFactorHint me={me} what="Der Gesamtexport" />
       {list.error && <div className="alert alert-error" role="alert">{list.error instanceof ApiError ? list.error.problem.title : 'Nicht verfügbar.'}</div>}

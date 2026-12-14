@@ -58,7 +58,7 @@ export function ApiTokens({ me }: { me: Me }) {
         <form className="inline-form" style={{ marginBottom: 'var(--s-5)', marginTop: 0 }} onSubmit={create} noValidate aria-label="Neuer API-Schlüssel">
           {error && !error.problem.errors && <div className="alert alert-error" role="alert">{error.problem.detail ?? error.problem.title}</div>}
           <div className="form-row">
-            <Field label="Wofür?" name="name" placeholder="Vereinswebsite" required error={error?.fieldError('name')} />
+            <Field label="Wofür?" name="name" placeholder="Website" required error={error?.fieldError('name')} />
             <div className="field">
               <label htmlFor="token-role">Rolle</label>
               <select id="token-role" name="roleId" className="select" style={{ width: '100%' }}>{roles.data.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>

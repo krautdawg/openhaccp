@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { signIn } from './helpers.ts';
 
-test('privacy: consent in the member sheet, withdrawal, access export, retention page', async ({ page }) => {
+test('privacy: consent in the person sheet, withdrawal, access export, retention page', async ({ page }) => {
   await signIn(page);
-  await page.goto('/mitglieder');
-  await expect(page.getByRole('heading', { name: 'Mitglieder', level: 1 })).toBeVisible();
-  await page.keyboard.press('n');
-  const create = page.getByRole('dialog', { name: 'Mitglied anlegen' });
+  await page.goto('/personen');
+  await expect(page.getByRole('heading', { name: 'Personen', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: 'Neue Person' }).click();
+  const create = page.getByRole('dialog', { name: 'Neue Person' });
   await create.getByLabel('Vorname').fill('Dora');
   await create.getByLabel('Nachname').fill('Datenschutz');
   await create.getByRole('button', { name: 'Anlegen' }).click();

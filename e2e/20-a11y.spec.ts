@@ -3,11 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './helpers.ts';
 
 const ROUTES = [
-  '/', '/aufgaben', '/mitglieder', '/mitglieder/haushalte', '/mitglieder/dubletten', '/mitglieder/bestandserhebung', '/mitglieder/ehrungen', '/mitglieder/arbeitsstunden', '/gruppen', '/termine', '/versammlungen',
-  '/beitraege', '/beitraege/laeufe', '/rechnungen', '/rechnungen/mahnwesen', '/rechnungen/artikel', '/rechnungen/angebote', '/bank', '/bank/abgleich', '/bank/lastschriften',
-  '/buchhaltung', '/buchhaltung/euer', '/buchhaltung/haushaltsplan', '/buchhaltung/konten', '/buchhaltung/einstellungen', '/buchhaltung/export', '/buchhaltung/belege', '/buchhaltung/kassenbuch', '/buchhaltung/pauschalen',
-  '/spenden', '/spenden/bestaetigungen', '/spenden/einstellungen', '/antraege', '/kommunikation', '/kommunikation/umfragen', '/dokumente', '/dokumente/inventar',
-  '/einstellungen', '/einstellungen/email', '/einstellungen/aufnahme', '/einstellungen/import', '/einstellungen/datenschutz', '/einstellungen/export',
+  '/', '/aufgaben', '/personen', '/kommunikation', '/dokumente',
+  '/einstellungen', '/einstellungen/email', '/einstellungen/datenschutz', '/einstellungen/export',
   '/einstellungen/felder', '/einstellungen/sicherheit', '/einstellungen/zugaenge', '/einstellungen/rollen', '/einstellungen/api', '/einstellungen/webhooks', '/einstellungen/protokoll',
 ];
 
@@ -30,25 +27,22 @@ test('accessibility: no serious or critical axe findings on any admin route', as
   expect(found).toEqual([]);
 });
 
-test('accessibility: sign-in page, portal sign-in and an open member sheet', async ({ page }) => {
+test('accessibility: sign-in page and an open person sheet', async ({ page }) => {
   // Not signed in yet: the sign-in page first.
   await page.goto('/anmelden');
   await expect(page.getByRole('heading', { name: 'Anmelden' })).toBeVisible();
   const found = await audit(page, '/anmelden');
-  await page.goto('/portal');
-  await expect(page.getByRole('heading').first()).toBeVisible();
-  found.push(...(await audit(page, '/portal')));
   await signIn(page);
-  await page.goto('/mitglieder?neu=1');
+  await page.goto('/personen?neu=1');
   await expect(page.getByRole('dialog')).toBeVisible();
-  found.push(...(await audit(page, 'member sheet')));
+  found.push(...(await audit(page, 'person sheet')));
   expect(found).toEqual([]);
 });
 
 test('keyboard: skip link first, palette opens and closes from the keyboard', async ({ page }) => {
   await signIn(page);
-  await page.goto('/mitglieder');
-  await expect(page.getByRole('heading', { name: 'Mitglieder', level: 1 })).toBeVisible();
+  await page.goto('/personen');
+  await expect(page.getByRole('heading', { name: 'Personen', level: 1 })).toBeVisible();
   // From the top of the document, as after a fresh page load.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press('Tab');
@@ -59,8 +53,8 @@ test('keyboard: skip link first, palette opens and closes from the keyboard', as
   await page.keyboard.press('Control+k');
   const palette = page.getByRole('dialog');
   await expect(palette).toBeVisible();
-  await page.keyboard.type('Gruppen');
+  await page.keyboard.type('Dokumente');
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/gruppen$/);
+  await expect(page).toHaveURL(/\/dokumente$/);
   await expect(palette).toBeHidden();
 });

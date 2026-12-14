@@ -74,12 +74,10 @@ function AdminApp() {
       <Route element={<Shell me={me.data} demo={!!cfg.data?.demo || me.data.organization.isDemo} />}>
         <Route index element={<Overview me={me.data} />} />
         <Route path="/aufgaben" element={<Tasks me={me.data} />} />
-        <Route path="/personen" element={<Persons me={me.data} />} />
-        <Route path="/personen/:id" element={<Persons me={me.data} />} />
-        <Route path="/kommunikation" element={<Communication me={me.data} />} />
-        <Route path="/kommunikation/:id" element={<Communication me={me.data} />} />
-        <Route path="/dokumente" element={<Documents me={me.data} />} />
-        <Route path="/dokumente/:id" element={<Documents me={me.data} />} />
+        {/* One route per list page: opening or closing a sheet must not remount the list (search text, selection). */}
+        <Route path="/personen/:id?" element={<Persons me={me.data} />} />
+        <Route path="/kommunikation/:id?" element={<Communication me={me.data} />} />
+        <Route path="/dokumente/:id?" element={<Documents me={me.data} />} />
         <Route path="/einstellungen" element={<SettingsLayout me={me.data} />}>
           <Route index element={<OrganizationSettings me={me.data} />} />
           <Route path="email" element={<MailSettings me={me.data} />} />

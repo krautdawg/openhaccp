@@ -2,14 +2,14 @@ import { expect, test } from '@playwright/test';
 import { codeAt, currentStep } from '../src/server/auth/totp.ts';
 import { saveAdmin } from './helpers.ts';
 
-test('first run: set up the club, use the command palette, rename the club, log out and back in', async ({ page }) => {
+test('first run: set up the organisation, use the command palette, rename it, log out and back in', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Verein einrichten' })).toBeVisible();
-  await page.getByLabel('Name des Vereins').fill('TSV Musterstadt 1890 e.V.');
+  await expect(page.getByRole('heading', { name: 'Organisation einrichten' })).toBeVisible();
+  await page.getByLabel('Name der Organisation').fill('Musterorganisation Lindenhof');
   await page.getByLabel('Dein Name').fill('Erika Mustermann');
   await page.getByLabel('E-Mail').fill('erika@example.org');
   await page.getByLabel('Passwort').fill('korrekt-pferd-batterie');
-  await page.getByRole('button', { name: 'Verein anlegen' }).click();
+  await page.getByRole('button', { name: 'Organisation anlegen' }).click();
 
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Erika');
 
@@ -18,11 +18,11 @@ test('first run: set up the club, use the command palette, rename the club, log 
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible();
 
-  await page.getByRole('button', { name: /TSV Musterstadt.*bearbeiten/ }).click();
-  await page.getByLabel('Name des Vereins').fill('SV Blau-Weiß 1921 e.V.');
+  await page.getByRole('button', { name: /Musterorganisation Lindenhof.*bearbeiten/ }).click();
+  await page.getByLabel('Name der Organisation').fill('Lindenhof gGmbH');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: /SV Blau-Weiß.*bearbeiten/ })).toBeVisible();
-  await expect(page.locator('.rail-club')).toContainText('SV Blau-Weiß');
+  await expect(page.getByRole('button', { name: /Lindenhof gGmbH.*bearbeiten/ })).toBeVisible();
+  await expect(page.locator('.rail-org')).toContainText('Lindenhof gGmbH');
 
   await page.getByRole('button', { name: 'Abmelden' }).click();
   await expect(page.getByRole('heading', { name: 'Anmelden' })).toBeVisible();
@@ -31,7 +31,7 @@ test('first run: set up the club, use the command palette, rename the club, log 
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Erika');
 
-  // Admins hold finance rights: the banner asks for the second factor until it is set up.
+  // Admins must use a second factor: the banner asks for it until it is set up.
   await expect(page.getByRole('note').filter({ hasText: 'zweitem Faktor' })).toBeVisible();
   await page.getByRole('link', { name: 'Jetzt einrichten' }).click();
   await page.getByRole('button', { name: 'Jetzt einrichten' }).click();

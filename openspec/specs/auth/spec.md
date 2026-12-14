@@ -1,7 +1,7 @@
 # auth Specification
 
 ## Purpose
-Die Capability auth umfasst die Anmeldung für Admins, Finanz-Benutzer:innen und Mitglieder: Passwort-Anmeldung, Sitzungen, TOTP als Pflicht für Finanzrollen, per E-Mail versandte Einmalcodes für Mitglieder sowie Einladungen (B M33, mit den Portal-Anmelderegeln aus M29). Punkte, die B als „sollte“ oder „könnte“ einstuft, sind im Namen der Anforderung entsprechend markiert; alles andere ist MVP-Verhalten.
+Anmeldung der Zugänge einer Organisation: Passwort, Sitzungen, zweiter Faktor (TOTP oder Passkey), erneute Bestätigung für kritische Aktionen, Einladungen, Passwort vergessen und Ersteinrichtung.
 ## Requirements
 ### Requirement: Passwort-Anmeldung
 Das System MUSS (SHALL) Passwörter mit 12 bis 128 Zeichen akzeptieren, sie als Argon2id-Hashes speichern und jedes Passwort ablehnen, das in der mitgelieferten Liste kompromittierter Passwörter steht; eine Online-Prüfung per k-Anonymität MUSS optional und standardmäßig ausgeschaltet sein.
@@ -15,84 +15,58 @@ Das System MUSS (SHALL) Passwörter mit 12 bis 128 Zeichen akzeptieren, sie als 
 - **THEN** lehnt das System es ab und bittet um ein anderes
 
 ### Requirement: Anmeldung ohne Mandantencode
-Das System MUSS (SHALL) Benutzer:innen nur mit E-Mail und Zugangsdaten anmelden und DARF NICHT nach einem Vereinscode fragen.
+Das System MUSS (SHALL) Benutzer:innen nur mit E-Mail und Zugangsdaten anmelden und DARF NICHT nach einem Organisationscode fragen.
 
 #### Scenario: Schlichtes Anmeldeformular
 - **WHEN** eine Benutzer:in die Anmeldeseite öffnet
-- **THEN** fragt das Formular nur nach E-Mail und Passwort (oder einem Einmalcode), nicht nach einem Vereinscode
+- **THEN** fragt das Formular nur nach E-Mail und Passwort (oder einem Einmalcode), nicht nach einem Organisationscode
 
-### Requirement: TOTP als Pflicht für Finanzrollen
-Das System MUSS (SHALL) einen zweiten Faktor (TOTP oder Passkey) für alle Benutzer:innen mit Schreibzugriff auf Beiträge, Rechnungen, SEPA, Bank, Buchhaltung oder Spenden sowie für die Rollen Steuerberater:in und Kassenprüfer:in verlangen; die Pflicht MUSS bei jeder Anmeldung und jeder Anfrage durchgesetzt werden, nicht nur bei der Einrichtung, und die Erst-Einrichtung MUSS zehn gehashte Einmal-Wiederherstellungscodes ausgeben.
+### Requirement: Zweiter Faktor für Admins und geschützte Module
+Das System MUSS (SHALL) Admins und Zugänge mit Schreibrecht auf ein Modul in `MFA_MODULES` zur Einrichtung eines zweiten Faktors (TOTP oder Passkey) auffordern; schreibende Aktionen in einem solchen Modul MÜSSEN ohne eingerichteten Faktor bei jeder Anfrage abgelehnt werden, kritische Aktionen sind ohne Faktor gar nicht möglich, und die Erst-Einrichtung MUSS zehn gehashte Einmal-Wiederherstellungscodes ausgeben. Im Chassis ist `MFA_MODULES` leer; ein Produkt trägt dort seine sensiblen Module ein.
 
-#### Scenario: Finanzrolle ohne TOTP
-- **WHEN** eine Benutzer:in die Rolle Kassenwart:in erhält und TOTP nicht eingerichtet hat
-- **THEN** werden schreibende Finanzaktionen abgelehnt, bis TOTP eingerichtet ist
+#### Scenario: Geschütztes Modul ohne zweiten Faktor
+- **WHEN** ein Produkt ein Modul in `MFA_MODULES` einträgt und eine Benutzer:in mit Schreibrecht darauf keinen zweiten Faktor eingerichtet hat
+- **THEN** werden schreibende Aktionen in diesem Modul mit 403 abgelehnt, bis der Faktor eingerichtet ist
 
 #### Scenario: TOTP bei der Anmeldung geprüft
-- **WHEN** eine Benutzer:in mit Finanzrolle ein korrektes Passwort eingibt
+- **WHEN** eine Benutzer:in mit eingerichtetem TOTP ein korrektes Passwort eingibt
 - **THEN** wird die Sitzung erst nach einem gültigen TOTP-Code oder Wiederherstellungscode angelegt
 
 #### Scenario: Wiederherstellungscode nur einmal nutzbar
 - **WHEN** ein Wiederherstellungscode einmal benutzt wurde
 - **THEN** schlägt eine erneute Nutzung fehl
 
-#### Scenario: Passkey erfüllt die Finanz-Pflicht
-- **WHEN** eine Benutzer:in mit Finanzrolle nur einen Passkey (kein TOTP) eingerichtet hat
-- **THEN** sind schreibende Finanzaktionen erlaubt, als wäre TOTP eingerichtet
+#### Scenario: Passkey erfüllt die Pflicht
+- **WHEN** eine Benutzer:in nur einen Passkey (kein TOTP) eingerichtet hat
+- **THEN** gilt der zweite Faktor als eingerichtet
 
-#### Scenario: Anmeldung über das Vereins-Konto mit Passkey als einzigem Faktor
-- **WHEN** ein Zugang, dessen einziger zweiter Faktor ein Passkey ist, sich über das Vereins-Konto (OIDC) anmeldet
+#### Scenario: Anmeldung über das Organisations-Konto mit Passkey als einzigem Faktor
+- **WHEN** ein Zugang, dessen einziger zweiter Faktor ein Passkey ist, sich über das Organisations-Konto (OIDC) anmeldet
 - **THEN** wird die Sitzung erst nach dem zweiten Faktor angelegt, genauso wie nach einem Passwort
 
 ### Requirement: Erneute TOTP-Bestätigung (Step-up) für kritische Aktionen
-Das System MUSS (SHALL) eine Bestätigung des zweiten Faktors (frischer TOTP-Code oder Passkey) aus den letzten 10 Minuten verlangen, bevor ein Einzugslauf erzeugt, ein heruntergeladener Einzugslauf freigegeben, die Periodensperre verschoben, Spendenbescheinigungen ausgestellt, API-Token angelegt, Rollen geändert oder der vollständige Datenexport ausgeführt wird.
+Das System MUSS (SHALL) eine Bestätigung des zweiten Faktors (frischer TOTP-Code, Passkey oder Wiederherstellungscode) aus den letzten 10 Minuten verlangen, bevor Zugänge angelegt, eingeladen oder geändert, ein zweiter Faktor zurückgesetzt, Rollen angelegt, geändert oder gelöscht, API-Schlüssel angelegt, die Anmeldung über den Identitätsanbieter geändert oder der Gesamtexport ausgeführt wird. Ohne eingerichteten zweiten Faktor sind diese Aktionen nicht möglich.
 
 #### Scenario: Veralteter zweiter Faktor
-- **WHEN** eine Kassenwart:in, deren letzte TOTP-Prüfung 25 Minuten zurückliegt, die Periodensperre zurückverlegt
-- **THEN** fragt das System vor dem Anwenden der Änderung nach einem frischen TOTP-Code
+- **WHEN** ein Admin, dessen letzte TOTP-Prüfung 25 Minuten zurückliegt, eine Rolle ändert
+- **THEN** fragt das System vor dem Anwenden der Änderung nach einem frischen Code
 
 #### Scenario: Step-up per Passkey
 - **WHEN** eine Benutzer:in eine kritische Aktion per Passkey bestätigt
 - **THEN** gilt der zweite Faktor als frisch bestätigt und die Aktion wird ausgeführt
 
-### Requirement: Per E-Mail versandte Einmalcodes für Mitglieder
-Das System MUSS (SHALL) Mitgliedern die Anmeldung mit einem 6-stelligen, per E-Mail versandten Code erlauben, der nach 10 Minuten abläuft und 5 Versuche zulässt; der Link in der E-Mail MUSS den Code nur eintragen und für die Anmeldung einen Klick (POST) verlangen, damit Mail-Scanner, die Links vorab abrufen, ihn nicht verbrauchen. Mitglieder DÜRFEN zusätzlich ein Passwort oder einen Passkey festlegen.
-
-#### Scenario: Code läuft ab
-- **WHEN** ein Mitglied einen korrekten Code 11 Minuten nach dem Versand eingibt
-- **THEN** schlägt die Anmeldung fehl, und ein neuer Code kann angefordert werden
-
-#### Scenario: Scanner-sicherer Link
-- **WHEN** ein Mail-Sicherheitsscanner den Link in der Code-E-Mail abruft
-- **THEN** wird der Code nicht verbraucht, und das Mitglied kann sich weiterhin anmelden
-
-#### Scenario: Versuche begrenzt
-- **WHEN** 5-mal ein falscher Code eingegeben wird
-- **THEN** wird der Code ungültig
-
-### Requirement: Vom Admin ausgestellter Anmeldecode
-Das System MUSS (SHALL) einem Admin erlauben, im Datensatz eines Mitglieds einen Einmalcode auszustellen, damit sich das Mitglied anmelden kann, wenn der E-Mail-Versand des Vereins fehlschlägt, und MUSS jeden ausgestellten Code im Audit-Protokoll erfassen.
-
-#### Scenario: Code ohne E-Mail
-- **WHEN** ein Admin einen Code für ein Mitglied ausstellt, dessen E-Mail unzustellbar war
-- **THEN** sieht der Admin den Code einmal, und das Ereignis wird ins Audit-Protokoll geschrieben
-
 ### Requirement: Ratenbegrenzung und Sperre
-Das System MUSS (SHALL) Authentifizierungs-Endpunkte je Konto und je IP ratenbegrenzen und nach 5 Fehlversuchen eine progressive Sperre anwenden, ohne Captcha von Drittanbietern. Eine ratenbegrenzte Antwort MUSS in Sekunden oder Minuten angeben, wie lange zu warten ist. Das Anfordern eines Anmeldecodes für Mitglieder MUSS je IP innerhalb eines Fensters von einer Minute begrenzt werden; die Grenzen für das Prüfen von Codes MÜSSEN unverändert bleiben.
+Das System MUSS (SHALL) Authentifizierungs-Endpunkte je Konto und je IP ratenbegrenzen und nach 5 Fehlversuchen eine progressive Sperre anwenden, ohne Captcha von Drittanbietern. Eine ratenbegrenzte Antwort MUSS in Sekunden oder Minuten angeben, wie lange zu warten ist.
 
 #### Scenario: Progressive Verzögerung
 - **WHEN** ein Konto 5 fehlgeschlagene Anmeldungen in Folge hat
 - **THEN** werden weitere Versuche mit zunehmenden Wartezeiten verzögert
 
-#### Scenario: Zu viele Code-Anforderungen
-- **WHEN** ein Mitglied von einer IP mehr als 10-mal innerhalb einer Minute Anmeldecodes anfordert
-- **THEN** sagt die Antwort, höchstens eine Minute zu warten, mit der Wartezeit in Sekunden
-
 ### Requirement: Sitzungen
-Das System MUSS (SHALL) Sitzungen in der Datenbank halten, die aktiven Sitzungen einer Benutzer:in mit einer Aktion „Andere Sitzungen abmelden“ auflisten und Sitzungen nach Inaktivität beenden (Admin 8 Stunden, Portal 30 Tage); Sitzungscookies MÜSSEN `HttpOnly`, `Secure` und `SameSite=Lax` sein, mit CSRF-Schutz für zustandsändernde Anfragen.
+Das System MUSS (SHALL) Sitzungen in der Datenbank halten, die aktiven Sitzungen einer Benutzer:in mit einer Aktion „Andere Sitzungen abmelden“ auflisten und Sitzungen nach 8 Stunden Inaktivität beenden; Sitzungscookies MÜSSEN `HttpOnly`, `Secure` und `SameSite=Lax` sein, mit CSRF-Schutz für zustandsändernde Anfragen.
 
-#### Scenario: Leerlauf-Timeout für Admins
-- **WHEN** eine Admin-Sitzung länger als 8 Stunden inaktiv war
+#### Scenario: Leerlauf-Timeout
+- **WHEN** eine Sitzung länger als 8 Stunden inaktiv war
 - **THEN** verlangt die nächste Anfrage eine neue Anmeldung
 
 #### Scenario: Andernorts abmelden
@@ -100,11 +74,11 @@ Das System MUSS (SHALL) Sitzungen in der Datenbank halten, die aktiven Sitzungen
 - **THEN** wird jede andere Sitzung dieser Benutzer:in sofort ungültig
 
 ### Requirement: Einladungen
-Das System MUSS (SHALL) Admins und Mitglieder per E-Mail mit einer Einmal-Einladung einladen, mit der die eingeladene Person ihren Zugang einrichtet; Einladungen MÜSSEN ablaufen und können erneut versendet werden.
+Das System MUSS (SHALL) neue Zugänge per E-Mail mit einer Einmal-Einladung einladen, mit der die eingeladene Person ihr Passwort setzt; Einladungen MÜSSEN ablaufen und können erneut versendet werden.
 
-#### Scenario: Einladung eines Mitglieds
-- **WHEN** ein Admin einem Mitglied eine Portal-Einladung sendet
-- **THEN** erhält das Mitglied eine E-Mail und kann sich daraus mit einem Einmalcode anmelden
+#### Scenario: Einladung eines Zugangs
+- **WHEN** ein Admin einen Zugang anlegt
+- **THEN** erhält die Person eine E-Mail mit einem Link, über den sie ihr Passwort setzt und angemeldet wird
 
 #### Scenario: Benutzte Einladung
 - **WHEN** ein bereits benutzter Einladungslink erneut geöffnet wird
@@ -122,9 +96,9 @@ Das System MUSS (SHALL) Anmeldungen, Abmeldungen, fehlgeschlagene Anmeldungen, S
 - **THEN** erfasst ein Audit-Ereignis das Konto und die Zeit
 
 ### Requirement: Ersteinrichtung
-Das System MUSS (SHALL) der ersten Besucher:in einer leeren Installation erlauben, in einem Schritt den Verein (Name der Organisation) und das erste Admin-Konto (Name, E-Mail, Passwort mit mindestens 12 Zeichen) anzulegen, sie anzumelden und jede weitere Einrichtung abzulehnen, sobald eine Organisation existiert.
+Das System MUSS (SHALL) der ersten Besucher:in einer leeren Installation erlauben, in einem Schritt die Organisation (Name) und das erste Admin-Konto (Name, E-Mail, Passwort mit mindestens 12 Zeichen) anzulegen, sie anzumelden und jede weitere Einrichtung abzulehnen, sobald eine Organisation existiert.
 
-#### Scenario: Einrichtung legt Verein und Admin an
+#### Scenario: Einrichtung legt Organisation und Admin an
 - **WHEN** eine Besucher:in das Einrichtungsformular auf einer leeren Installation absendet
 - **THEN** existieren die Organisation und ein aktives Admin-Konto, die Besucher:in ist angemeldet, und ein Audit-Ereignis `organization.setup` wird geschrieben
 
@@ -143,15 +117,15 @@ Das System MUSS (SHALL) jeden TOTP-Zeitschritt höchstens einmal je Benutzer:in 
 Das System MUSS (SHALL) einem Admin (mit erneuter Bestätigung (Step-up)) erlauben, den zweiten Faktor einer anderen Benutzer:in zurückzusetzen, deren Sitzungen zu beenden und ein Audit-Ereignis zu schreiben; Benutzer:innen setzen ihren eigenen Faktor über die Einrichtung zurück.
 
 #### Scenario: Verlorenes Handy
-- **WHEN** ein Admin den zweiten Faktor einer Kassenwart:in zurücksetzt, die ihr Handy verloren hat
-- **THEN** enden die Sitzungen der Kassenwart:in, und die nächste Anmeldung fordert sie auf, TOTP erneut einzurichten
+- **WHEN** ein Admin den zweiten Faktor einer Mitarbeiterin zurücksetzt, die ihr Handy verloren hat
+- **THEN** enden die Sitzungen der Mitarbeiterin, und die nächste Anmeldung fordert sie auf, TOTP erneut einzurichten
 
 ### Requirement: MFA des Identitätsanbieters als zweiter Faktor
-Das System MUSS (SHALL), wenn der Betrieb es einschaltet (standardmäßig aus), eine OIDC-Anmeldung als zweiten Faktor anerkennen, deren ID-Token MFA belegt: `amr` enthält einen vom Betrieb als MFA genannten Wert (Standard `mfa`) oder `acr` einen genannten Wert. Eine Kombination anderer `amr`-Werte DARF NICHT als MFA gelten, denn `amr` nennt Methoden, keine Anzahl von Faktoren (RFC 8176). Eine solche Sitzung MUSS für die TOTP-Pflicht der Finanzrollen als abgesichert gelten, ihre letzte Bestätigung ist `auth_time` des Tokens. Für kritische Aktionen MUSS eine ältere Bestätigung durch eine neue Anmeldung beim Anbieter (`prompt=login`, `max_age=0`) erneuert werden können, die nur für dieselbe Person mit MFA-Nachweis und einer Anmeldezeit der letzten fünf Minuten zählt. Ohne Nachweis MUSS TOTP wie bisher verlangt werden; Passwort-Anmeldungen ändern sich nicht. Startet der Server mit ausgeschalteter Einstellung, MUSS er alle Sitzungen löschen, die sich auf den Nachweis des Anbieters gestützt haben.
+Das System MUSS (SHALL), wenn der Betrieb es einschaltet (standardmäßig aus), eine OIDC-Anmeldung als zweiten Faktor anerkennen, deren ID-Token MFA belegt: `amr` enthält einen vom Betrieb als MFA genannten Wert (Standard `mfa`) oder `acr` einen genannten Wert. Eine Kombination anderer `amr`-Werte DARF NICHT als MFA gelten, denn `amr` nennt Methoden, keine Anzahl von Faktoren (RFC 8176). Eine solche Sitzung MUSS für die Pflicht zum zweiten Faktor als abgesichert gelten, ihre letzte Bestätigung ist `auth_time` des Tokens. Für kritische Aktionen MUSS eine ältere Bestätigung durch eine neue Anmeldung beim Anbieter (`prompt=login`, `max_age=0`) erneuert werden können, die nur für dieselbe Person mit MFA-Nachweis und einer Anmeldezeit der letzten fünf Minuten zählt. Ohne Nachweis MUSS TOTP wie bisher verlangt werden; Passwort-Anmeldungen ändern sich nicht. Startet der Server mit ausgeschalteter Einstellung, MUSS er alle Sitzungen löschen, die sich auf den Nachweis des Anbieters gestützt haben.
 
 #### Scenario: Token belegt MFA
-- **WHEN** die Einstellung an ist und sich eine Kassenwart:in ohne TOTP über OIDC mit `amr` = `mfa` anmeldet
-- **THEN** erhält sie eine Sitzung mit Zugriff auf Finanzdaten ohne TOTP-Schritt
+- **WHEN** die Einstellung an ist und sich ein Admin ohne TOTP über OIDC mit `amr` = `mfa` anmeldet
+- **THEN** erhält er eine Sitzung, die als mit zweitem Faktor bestätigt gilt, ohne TOTP-Schritt
 
 #### Scenario: Kein Nachweis
 - **WHEN** das ID-Token keinen konfigurierten `amr`- oder `acr`-Wert trägt, etwa eine passwortlose SMS-Anmeldung mit `amr` = `otp` und `sms`
@@ -186,7 +160,7 @@ Das System MUSS (SHALL) Passkeys (WebAuthn/FIDO2) als zweiten Faktor unterstütz
 
 #### Scenario: Letzten Passkey entfernen
 - **WHEN** eine Benutzer:in ihren einzigen Passkey entfernt und kein TOTP eingerichtet ist
-- **THEN** gilt der Zugang nicht mehr als mit zweitem Faktor eingerichtet und schreibende Finanzaktionen werden wieder abgelehnt
+- **THEN** gilt der Zugang nicht mehr als mit zweitem Faktor eingerichtet, und kritische Aktionen sind erst nach neuer Einrichtung wieder möglich
 
 #### Scenario: Zweiten Faktor eines Zugangs zurücksetzen
 - **WHEN** eine verwaltende Person den zweiten Faktor eines Zugangs zurücksetzt, dessen einziger Faktor ein Passkey ist
@@ -219,8 +193,8 @@ Das System MUSS (SHALL) auf der Anmeldeseite „Passwort vergessen?“ anbieten.
 - **THEN** antwortet das System genauso wie für eine bekannte Adresse und verschickt nichts
 
 #### Scenario: Passwort zurückgesetzt
-- **WHEN** eine Kassenwart:in mit zweitem Faktor über den Link ein neues Passwort setzt
-- **THEN** enden alle ihre Sitzungen, das alte Passwort gilt nicht mehr, und die Anmeldung mit dem neuen Passwort fragt nach dem Code aus der App
+- **WHEN** ein Admin mit zweitem Faktor über den Link ein neues Passwort setzt
+- **THEN** enden alle seine Sitzungen, das alte Passwort gilt nicht mehr, und die Anmeldung mit dem neuen Passwort fragt nach dem Code aus der App
 
 #### Scenario: Link nur einmal und nur 60 Minuten
 - **WHEN** ein benutzter oder älter als 60 Minuten gewordener Link geöffnet wird
@@ -242,7 +216,7 @@ Das System MUSS (SHALL) angemeldeten Personen erlauben, unter Einstellungen → 
 - **THEN** lehnt das System das mit 403 ab
 
 ### Requirement: Hinweis auf fehlenden zweiten Faktor
-Das System MUSS (SHALL) auf Seiten, deren Aktionen eine erneute TOTP-Bestätigung verlangen (Zugänge, Rollen, API-Schlüssel, Agenten, Gesamtexport), einer Person ohne eingerichteten zweiten Faktor vorab einen Hinweis mit Link zu Einstellungen → Sicherheit zeigen; auf Zugänge und Rollen MÜSSEN die ändernden Aktionen bis dahin gesperrt sein. Die Einrichtungsschritte der Übersicht MÜSSEN „Zweiten Faktor einrichten“ als ersten Schritt nennen, solange er für die Person fehlt. Der Hinweis nach dem Anlegen eines Zugangs MUSS sagen, ob der Einladungslink per E-Mail verschickt wurde.
+Das System MUSS (SHALL) auf Seiten, deren Aktionen eine erneute TOTP-Bestätigung verlangen (Zugänge, Rollen, API-Schlüssel, Gesamtexport), einer Person ohne eingerichteten zweiten Faktor vorab einen Hinweis mit Link zu Einstellungen → Sicherheit zeigen; auf Zugänge und Rollen MÜSSEN die ändernden Aktionen bis dahin gesperrt sein. Die Einrichtungsschritte der Übersicht MÜSSEN „Zweiten Faktor einrichten“ als ersten Schritt nennen, solange er für die Person fehlt. Der Hinweis nach dem Anlegen eines Zugangs MUSS sagen, ob der Einladungslink per E-Mail verschickt wurde.
 
 #### Scenario: Erster Admin ohne zweiten Faktor
 - **WHEN** der Admin direkt nach der Ersteinrichtung Einstellungen → Zugänge öffnet
@@ -251,4 +225,3 @@ Das System MUSS (SHALL) auf Seiten, deren Aktionen eine erneute TOTP-Bestätigun
 #### Scenario: Einladung verschickt
 - **WHEN** ein Admin einen Zugang anlegt und die Einladungs-E-Mail verschickt wurde
 - **THEN** sagt der Hinweis, dass der Link per E-Mail unterwegs ist, und zeigt ihn einmal zum Weitergeben, falls die E-Mail nicht ankommt
-

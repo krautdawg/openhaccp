@@ -1,4 +1,0 @@
-- [x] `{{portal}}` in die feste Platzhalterliste (`PLACEHOLDERS`) aufnehmen
-- [x] Zentral befüllen: System-Mails (`sendSystemMail`), Serienmails (Worker), Vorschau-Route
-- [x] Chip im Serienmail-Editor (`Communication.tsx`)
-- [x] Tests: Vorschau, Serienmail und Systemmail setzen den Portal-Link ein

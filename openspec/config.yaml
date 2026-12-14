@@ -1,20 +1,19 @@
 schema: spec-driven
 
-# Project context (optional)
-# This is shown to AI when creating artifacts.
-# Add your tech stack, conventions, style guides, domain knowledge, etc.
-# Example:
-#   context: |
-#     Tech stack: TypeScript, React, Node.js
-#     We use conventional commits
-#     Domain: e-commerce platform
+# Shown to AI when creating artifacts.
+context: |
+  OpenApp chassis: product-neutral base for small German administration apps
+  (forks: HACCP self-check log, legal guardians, cemetery administration,
+  Jagdgenossenschaft office, all-day school care). Derived from OpenVerein a90c228.
+  Stack: Node 24 running TypeScript directly, Fastify 5 + zod, Kysely + pg on
+  PostgreSQL 18, React 19 + Vite, plain CSS tokens, vitest, Playwright, one Docker image.
+  Every UI action goes through the public API under /api/v1 (zod schema, OpenAPI).
+  Writes and their audit event share one transaction. UI text is German with "Du".
+  Branding lives only in src/shared/brand.ts and src/web/styles/tokens.css.
+  Specs are written in German, requirements use "MUSS (SHALL)".
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always include a "Non-goals" section
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+rules:
+  proposal:
+    - Name the module permission, audit events and the GDPR impact (Art. 15 export, anonymisation) of new personal data
+  tasks:
+    - Each slice ends with a vitest test and, for UI flows, an e2e spec

@@ -41,7 +41,7 @@ export function Webhooks({ me }: { me: Me }) {
     <section aria-labelledby="wh-title">
       <h2 id="wh-title" style={{ marginBottom: 'var(--s-2)' }}>Webhooks</h2>
       <p className="muted" style={{ maxWidth: '72ch', marginBottom: 'var(--s-4)' }}>
-        {BRAND.name} meldet Änderungen an eine Adresse Deiner Website oder eines Werkzeugs, etwa wenn eine Person angelegt wird. Die Nachricht enthält nur Art und Kennung; die Details holt der Empfänger mit einem API-Schlüssel. Jede Nachricht ist signiert (Kopfzeile X-OpenVerein-Signature) und wird bei Fehlern bis zu sechsmal wiederholt.
+        {BRAND.name} meldet Änderungen an eine Adresse Deiner Website oder eines Werkzeugs, etwa wenn eine Person angelegt wird. Die Nachricht enthält nur Art und Kennung; die Details holt der Empfänger mit einem API-Schlüssel. Jede Nachricht ist signiert (Kopfzeile X-OpenApp-Signature) und wird bei Fehlern bis zu sechsmal wiederholt.
       </p>
       {hooks.error && <div className="alert alert-error" role="alert">{hooks.error instanceof ApiError ? hooks.error.problem.title : 'Nicht verfügbar.'}</div>}
       {secret && <div className="alert alert-ok" role="status" style={{ marginBottom: 'var(--s-4)' }}>Geheimnis zum Prüfen der Signatur (nur jetzt sichtbar): <code style={{ wordBreak: 'break-all' }}>{secret}</code></div>}

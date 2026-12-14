@@ -5,7 +5,7 @@ import { sql } from 'kysely';
 import { buildApp } from '../src/server/app.ts';
 import { createDb, type Db } from '../src/server/db.ts';
 
-const url = process.env.TEST_DATABASE_URL ?? 'postgres://openverein:openverein@localhost:54329/openverein_test';
+const url = process.env.TEST_DATABASE_URL ?? 'postgres://openapps:openapps@127.0.0.1:55440/chassis_test';
 
 export async function testApp() {
   const db = createDb(url);
@@ -31,15 +31,15 @@ export async function reset(db: Db) {
 type App = Awaited<ReturnType<typeof testApp>>['app'];
 
 /** Runs the first-run setup and returns the session cookie header for later requests. */
-export async function setupClub(app: App, overrides: Partial<{ clubName: string; email: string; password: string }> = {}) {
+export async function setupOrganization(app: App, overrides: Partial<{ organizationName: string; email: string; password: string }> = {}) {
   const res = await app.inject({
     method: 'POST',
     url: '/api/v1/setup',
-    payload: { clubName: 'TSV Musterstadt 1890 e.V.', name: 'Erika Mustermann', email: 'erika@example.org', password: 'korrekt-pferd-batterie', ...overrides },
+    payload: { organizationName: 'Musterorganisation Lindenhof', name: 'Erika Mustermann', email: 'erika@example.org', password: 'korrekt-pferd-batterie', ...overrides },
   });
   if (res.statusCode !== 201) throw new Error(`setup failed: ${res.body}`);
   const cookie = `ov_session=${res.cookies.find((c) => c.name === 'ov_session')!.value}`;
-  // Admins hold finance write rights, so they use TOTP; enrolling also confirms the session for ten minutes.
+  // Admins must use a second factor; enrolling also confirms the session for ten minutes.
   const totp = await enrollTotp(app, cookie, overrides.password ?? 'korrekt-pferd-batterie');
   return { cookie, me: res.json(), totp };
 }
@@ -75,43 +75,16 @@ export function client(app: App, auth: { cookie?: string; token?: string }) {
   };
 }
 
-/** Creates a user with a built-in role (optionally scoped), accepts the invite and returns a cookie. */
-export async function userWithRole(app: App, adminCookie: string, builtinName: string, scopeGroupIds: string[] | null = null, email = `${builtinName.toLowerCase().replace(/\W/g, '')}@example.org`) {
+/** Creates a user with a built-in role, accepts the invite and returns a cookie. */
+export async function userWithRole(app: App, adminCookie: string, builtinName: string, email = `${builtinName.toLowerCase().replace(/\W/g, '')}@example.org`) {
   const admin = client(app, { cookie: adminCookie });
   const roles = (await admin.get('/roles')).body as { id: string; name: string }[];
   const role = roles.find((r) => r.name === builtinName)!;
-  const created = await admin.post('/users', { name: builtinName + ' Test', email, grants: [{ roleId: role.id, scopeGroupIds }] });
+  const created = await admin.post('/users', { name: builtinName + ' Test', email, grants: [{ roleId: role.id }] });
   if (created.status !== 201) throw new Error(JSON.stringify(created.body));
   const res = await app.inject({ method: 'POST', url: '/api/v1/auth/accept-invite', payload: { token: created.body.inviteToken, password: 'ein-sehr-langes-passwort' } });
   if (res.statusCode !== 200) throw new Error(res.body);
   const cookie = `ov_session=${res.cookies.find((c) => c.name === 'ov_session')!.value}`;
   if (res.json().mfa?.required) await enrollTotp(app, cookie);
   return cookie;
-}
-
-/**
- * Lock order check: holds the invoice with the higher id, starts `request` (which names the higher id first) and,
- * once it waits for that lock, reports whether the lower id is free. Id order means the request already holds it.
- */
-export async function lowerInvoiceHeldWhileWaiting(db: Db, ids: [string, string], request: (higherFirst: [string, string]) => Promise<unknown>) {
-  const [low, high] = [...ids].sort() as [string, string];
-  const { pending, lowFree } = await db.transaction().execute(async (tx) => {
-    await tx.selectFrom('invoice').select('id').where('id', '=', high).forUpdate().execute();
-    const pending = request([high, low]);
-    for (let i = 0; i < 100; i++) {
-      const { rows } = await sql<{ n: number }>`select count(*)::int as n from pg_stat_activity where wait_event_type = 'Lock' and query like '%from "invoice"%for update%'`.execute(db);
-      if (rows[0]!.n) break;
-      await new Promise((r) => setTimeout(r, 20));
-    }
-    const lowFree = await db.transaction().execute(async (t2) => {
-      try {
-        await sql`select id from invoice where id = ${low} for update nowait`.execute(t2);
-        return true;
-      } catch {
-        return false;
-      }
-    });
-    return { pending, lowFree };
-  });
-  return { held: !lowFree, result: await pending };
 }

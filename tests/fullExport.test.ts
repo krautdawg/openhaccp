@@ -6,7 +6,7 @@ import { inflateRawSync } from 'node:zlib';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { config } from '../src/server/config.ts';
 import { processJobs } from '../src/server/jobs/worker.ts';
-import { client, reset, setupClub, testApp, userWithRole } from './helpers.ts';
+import { client, reset, setupOrganization, testApp, userWithRole } from './helpers.ts';
 
 config.filesDir = await mkdtemp(join(tmpdir(), 'ov-export-'));
 const ctx = await testApp();
@@ -16,7 +16,7 @@ let admin: ReturnType<typeof client>;
 let cookie: string;
 beforeEach(async () => {
   await reset(ctx.db);
-  cookie = (await setupClub(ctx.app)).cookie;
+  cookie = (await setupOrganization(ctx.app)).cookie;
   admin = client(ctx.app, { cookie });
 });
 
@@ -34,16 +34,14 @@ function unzip(buf: Buffer) {
 }
 
 describe('full export', () => {
-  it('exports everything with a manifest of hashes, decrypts bank details, drops credentials, and is admin-only', async () => {
+  it('exports everything with a manifest of hashes, drops credentials, and is admin-only', async () => {
     await admin.patch('/organization', { street: 'Platz 1', postalCode: '12345', city: 'Musterstadt' });
-    const m = (await admin.post('/members', { firstName: 'Eva', lastName: 'Export', email: 'eva@example.org', joinDate: '2024-01-01' })).body;
-    await admin.post(`/members/${m.id}/mandates`, { signedOn: '2024-01-01', accountHolder: 'Eva Export', iban: 'DE02120300000000202051' });
-    const inv = (await admin.post('/invoices', { memberId: m.id, lines: [{ text: 'Beitrag', unitCents: 6000 }] })).body;
-    await admin.post(`/invoices/${inv.id}/issue`, {});
-
-    const treasurer = client(ctx.app, { cookie: await userWithRole(ctx.app, cookie, 'Kassenwart', null) });
-    expect((await treasurer.post('/exports/full', {})).status).toBe(403);
-
+    await admin.post('/persons', { firstName: 'Eva', lastName: 'Export', email: 'eva@example.org' });
+    await admin.post('/tasks', { title: 'Exportieren' });
+    config.webhooksAllowPrivate = true;
+    expect((await admin.post('/webhooks', { url: 'https://example.org/hook', topics: ['person'] })).status).toBe(201);
+    const staff = client(ctx.app, { cookie: await userWithRole(ctx.app, cookie, 'Mitarbeit') });
+    expect((await staff.post('/exports/full', {})).status).toBe(403);
     const started = await admin.post('/exports/full', {});
     expect(started.status, JSON.stringify(started.body)).toBe(202);
     expect(started.body.status).toBe('queued');
@@ -54,7 +52,7 @@ describe('full export', () => {
     expect(job).toMatchObject({ status: 'done', progress: 100, label: 'Gesamtexport', resultPath: '/einstellungen/export' });
     expect((await admin.get('/jobs')).body).toHaveLength(1);
     // Jobs are private to the user who started them.
-    expect((await treasurer.get(`/jobs/${started.body.id}`)).status).toBe(404);
+    expect((await staff.get(`/jobs/${started.body.id}`)).status).toBe(404);
     const run = { body: { id: job.resultFileId as string } };
     // Without a fresh link no download; the stored blob is encrypted.
     expect((await ctx.app.inject({ url: `/api/v1/exports/full/${run.body.id}?exp=${Date.now() + 1000}&sig=${'0'.repeat(64)}`, headers: { cookie } })).statusCode).toBe(403);
@@ -67,24 +65,21 @@ describe('full export', () => {
     const manifest = JSON.parse(files.get('manifest.json')!.toString());
     expect(manifest.schemaVersion).toBe('2');
     for (const [name, hash] of Object.entries(manifest.files)) expect(createHash('sha256').update(files.get(name)!).digest('hex')).toBe(hash);
-    expect(manifest.counts.member).toBe(1);
-    expect(manifest.counts.invoice).toBe(1);
-    const mandate = JSON.parse(files.get('data/sepa_mandate.jsonl')!.toString().trim());
-    expect(mandate.iban).toBe('DE02120300000000202051');
-    expect(mandate).not.toHaveProperty('iban_hash');
+    expect(manifest.counts.person).toBe(1);
+    expect(manifest.counts.task).toBe(1);
+    expect(files.get('data/webhook.jsonl')!.toString()).not.toContain('secret');
     const users = files.get('data/app_user.jsonl')!.toString();
     expect(users).not.toContain('password_hash');
     expect(users).not.toContain('totp_secret');
     expect(files.has('data/session.jsonl')).toBe(false);
-    expect(files.get('data/member.csv')!.toString()).toContain('membership_number');
+    expect(files.get('data/person.csv')!.toString()).toContain('last_name');
     expect((await admin.get('/exports/full')).body).toHaveLength(1);
     expect(manifest.undecryptable).toEqual({});
-    // Negative numbers stay numbers in the CSV; empty tables still have a header.
-    expect(files.get('data/receipt.csv')!.toString()).toContain('supplier');
+    // Empty tables still have a header.
+    expect(files.get('data/consent.csv')!.toString()).toContain('purpose');
     // An erasure removes stored exports.
-    const gone = (await admin.post('/members', { lastName: 'Weg', joinDate: '2015-01-01' })).body;
-    await admin.post(`/members/${gone.id}/resign`, { noticeDate: '2020-01-01', exitDate: '2020-12-31' });
-    expect((await admin.post(`/persons/${gone.personId}/anonymise`, {})).status).toBe(200);
+    const gone = (await admin.post('/persons', { lastName: 'Weg' })).body;
+    expect((await admin.post(`/persons/${gone.id}/anonymise`, {})).status).toBe(200);
     expect(await ctx.db.selectFrom('file').select('id').where('purpose', '=', 'export').execute()).toHaveLength(0);
     // Older than 7 days: no link, no download, even before the sweep removed it.
     await ctx.db.updateTable('file').set({ created_at: new Date(Date.now() - 8 * 86_400_000) }).where('id', '=', run.body.id).execute();
@@ -93,7 +88,7 @@ describe('full export', () => {
   });
 
   it('fails a queued export when the starting admin lost the role, and retries a crashed job once', async () => {
-    const other = client(ctx.app, { cookie: await userWithRole(ctx.app, cookie, 'Admin', null, 'zweit@example.org') });
+    const other = client(ctx.app, { cookie: await userWithRole(ctx.app, cookie, 'Admin', 'zweit@example.org') });
     const started = await other.post('/exports/full', {});
     expect(started.status, JSON.stringify(started.body)).toBe(202);
     const user = await ctx.db.selectFrom('app_user').select('id').where('email', '=', 'zweit@example.org').executeTakeFirstOrThrow();

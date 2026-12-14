@@ -1,9 +1,13 @@
 import { createHash, generateKeyPairSync, randomBytes, sign as signData } from 'node:crypto';
 import { encodeCBOR } from '@levischuck/tiny-cbor';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { client, reset, setupClub, testApp } from './helpers.ts';
+import { MFA_MODULES } from '../src/server/policy.ts';
+import { client, reset, setupOrganization, testApp } from './helpers.ts';
 
 const ctx = await testApp();
+// The chassis lists no MFA module; these tests gate persons to exercise the rule.
+MFA_MODULES.push('persons');
+afterAll(() => { MFA_MODULES.length = 0; });
 afterAll(() => ctx.close());
 
 const RP_ID = 'localhost';
@@ -80,7 +84,7 @@ let adminCookie: string;
 let adminSecret: string;
 beforeEach(async () => {
   await reset(ctx.db);
-  const s = await setupClub(ctx.app);
+  const s = await setupOrganization(ctx.app);
   adminCookie = s.cookie;
   adminSecret = s.totp.secret;
 });
@@ -94,11 +98,11 @@ describe('Passkeys', () => {
     void adminSecret;
   });
 
-  it('hands out recovery codes on the first second factor and makes a treasurer MFA-enrolled', async () => {
-    const cookie = await invite('Kassenwart', 'kasse@example.org');
+  it('hands out recovery codes on the first second factor and makes an admin MFA-enrolled', async () => {
+    const cookie = await invite('Admin', 'kasse@example.org');
     const kasse = client(ctx.app, { cookie });
     expect((await kasse.get('/auth/me')).body.mfa).toMatchObject({ required: true, enrolled: false });
-    expect((await kasse.get('/invoices')).status).toBe(403); // finance closed until a second factor exists
+    expect((await kasse.get('/persons')).status).toBe(403); // an MFA module stays closed until a second factor exists
 
     // A second session that only ever passed the password (say, a stolen one) ends with the first passkey.
     const other = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email: 'kasse@example.org', password: 'ein-sehr-langes-passwort' } });
@@ -106,20 +110,20 @@ describe('Passkeys', () => {
     const verify = await registerPasskey(cookie, new SoftAuthenticator(), 'ein-sehr-langes-passwort');
     expect(verify.statusCode).toBe(200);
     expect(verify.json().recoveryCodes).toHaveLength(10);
-    expect((await ctx.app.inject({ url: '/api/v1/invoices', headers: { cookie: otherCookie } })).statusCode).toBe(401);
+    expect((await ctx.app.inject({ url: '/api/v1/persons', headers: { cookie: otherCookie } })).statusCode).toBe(401);
 
     expect((await kasse.get('/auth/me')).body.mfa.enrolled).toBe(true);
-    expect((await kasse.get('/invoices')).status).toBe(200); // a passkey satisfies the finance MFA duty
+    expect((await kasse.get('/persons')).status).toBe(200); // a passkey satisfies the MFA duty
   });
 
   it('refuses to start registration without the password when no second factor exists yet', async () => {
-    const cookie = await invite('Trainer:in', 'trainer@example.org');
+    const cookie = await invite('Lesezugriff', 'trainer@example.org');
     const noPw = await post('/auth/passkeys/register/options', cookie, {});
     expect(noPw.statusCode).toBe(400);
   });
 
   it('logs in passwordless with a passkey', async () => {
-    const cookie = await invite('Trainer:in', 'trainer@example.org');
+    const cookie = await invite('Lesezugriff', 'trainer@example.org');
     const auth = new SoftAuthenticator();
     expect((await registerPasskey(cookie, auth, 'ein-sehr-langes-passwort')).statusCode).toBe(200);
 
@@ -132,7 +136,7 @@ describe('Passkeys', () => {
   });
 
   it('accepts a passkey as the second factor after the password', async () => {
-    const cookie = await invite('Trainer:in', 'trainer@example.org');
+    const cookie = await invite('Lesezugriff', 'trainer@example.org');
     const auth = new SoftAuthenticator();
     await registerPasskey(cookie, auth, 'ein-sehr-langes-passwort');
 
@@ -163,7 +167,7 @@ describe('Passkeys', () => {
   });
 
   it('removes a passkey and drops the enrolled state when it was the only factor', async () => {
-    const cookie = await invite('Trainer:in', 'trainer@example.org');
+    const cookie = await invite('Lesezugriff', 'trainer@example.org');
     const auth = new SoftAuthenticator();
     await registerPasskey(cookie, auth, 'ein-sehr-langes-passwort');
     const trainer = client(ctx.app, { cookie });
@@ -197,9 +201,9 @@ describe('Passkeys', () => {
  * back in once the device is gone, so they must work without TOTP ever being set up.
  */
 describe('recovery codes of a passkey-only account', () => {
-  /** Invites a treasurer, registers their only second factor (a passkey), and returns its recovery codes. */
+  /** Invites an admin, registers their only second factor (a passkey), and returns its recovery codes. */
   async function passkeyOnly(email = 'kasse@example.org') {
-    const cookie = await invite('Kassenwart', email);
+    const cookie = await invite('Admin', email);
     const verify = await registerPasskey(cookie, new SoftAuthenticator(), 'ein-sehr-langes-passwort');
     expect(verify.statusCode).toBe(200);
     const codes = verify.json().recoveryCodes as string[];
@@ -225,7 +229,7 @@ describe('recovery codes of a passkey-only account', () => {
     expect(res.statusCode, res.body).toBe(200);
     const cookie = `ov_session=${sessionOf(res)!}`;
     expect(sessionOf(res)).toBeTruthy();
-    expect((await client(ctx.app, { cookie }).get('/invoices')).status).toBe(200);
+    expect((await client(ctx.app, { cookie }).get('/persons')).status).toBe(200);
     // Redeemed as a second factor, so the session is step-up fresh, not just signed in.
     const s = await ctx.db.selectFrom('session').select('mfa_at').where('user_id', '=', userId).orderBy('created_at desc').limit(1).executeTakeFirstOrThrow();
     expect(s.mfa_at).not.toBeNull();

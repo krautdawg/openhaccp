@@ -1,25 +1,25 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { migrate } from '../src/server/migrate.ts';
-import { client, reset, setupClub, testApp, totpNow } from './helpers.ts';
+import { client, reset, setupOrganization, testApp, totpNow } from './helpers.ts';
 
 const ctx = await testApp();
 afterAll(() => ctx.close());
 beforeEach(() => reset(ctx.db));
 
 describe('first-run setup', () => {
-  it('creates the club and the first admin once, then refuses', async () => {
+  it('creates the organisation and the first admin once, then refuses', async () => {
     expect((await ctx.app.inject('/api/v1/setup')).json()).toEqual({ needsSetup: true });
-    const { me } = await setupClub(ctx.app);
-    expect(me.organization.name).toBe('TSV Musterstadt 1890 e.V.');
+    const { me } = await setupOrganization(ctx.app);
+    expect(me.organization.name).toBe('Musterorganisation Lindenhof');
     expect((await ctx.app.inject('/api/v1/setup')).json()).toEqual({ needsSetup: false });
-    const again = await ctx.app.inject({ method: 'POST', url: '/api/v1/setup', payload: { clubName: 'Zweiter Verein', name: 'Max', email: 'max@example.org', password: 'noch-ein-langes-passwort' } });
+    const again = await ctx.app.inject({ method: 'POST', url: '/api/v1/setup', payload: { organizationName: 'Zweite Organisation', name: 'Max', email: 'max@example.org', password: 'noch-ein-langes-passwort' } });
     expect(again.statusCode).toBe(409);
     expect(again.headers['content-type']).toContain('application/problem+json');
   });
 
   it('rejects short passwords with a field error', async () => {
-    const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/setup', payload: { clubName: 'TSV', name: 'Max', email: 'max@example.org', password: 'kurz' } });
+    const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/setup', payload: { organizationName: 'TSV', name: 'Max', email: 'max@example.org', password: 'kurz' } });
     expect(res.statusCode).toBe(400);
     expect(res.json().errors[0].field).toBe('password');
   });
@@ -27,7 +27,7 @@ describe('first-run setup', () => {
 
 describe('login', () => {
   it('logs in case-insensitively and returns the session user', async () => {
-    const { totp } = await setupClub(ctx.app);
+    const { totp } = await setupOrganization(ctx.app);
     const first = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email: 'ERIKA@example.org', password: 'korrekt-pferd-batterie' } });
     expect(first.statusCode).toBe(200);
     // With TOTP set up, the password alone yields a ticket, not a session.
@@ -42,7 +42,7 @@ describe('login', () => {
   });
 
   it('gives the same answer for unknown e-mail, wrong password and locked account', async () => {
-    await setupClub(ctx.app);
+    await setupOrganization(ctx.app);
     const login = (email: string, password: string) => ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email, password } });
     const unknown = await login('nobody@example.org', 'x');
     const wrong = await login('erika@example.org', 'x');
@@ -55,7 +55,7 @@ describe('login', () => {
   });
 
   it('counts concurrent failed attempts without losing any', async () => {
-    await setupClub(ctx.app);
+    await setupOrganization(ctx.app);
     await Promise.all(Array.from({ length: 6 }, () => ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email: 'erika@example.org', password: 'falsch' } })));
     const user = await ctx.db.selectFrom('app_user').select(['failed_logins', 'locked_until']).executeTakeFirstOrThrow();
     expect(user.failed_logins).toBe(6);
@@ -63,13 +63,13 @@ describe('login', () => {
   });
 
   it('normalises e-mail whitespace and case', async () => {
-    await setupClub(ctx.app);
+    await setupOrganization(ctx.app);
     const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email: '  Erika@Example.org ', password: 'korrekt-pferd-batterie' } });
     expect(res.statusCode).toBe(200);
   });
 
   it('logout ends the session', async () => {
-    const { cookie } = await setupClub(ctx.app);
+    const { cookie } = await setupOrganization(ctx.app);
     await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/logout', headers: { cookie }, payload: {} });
     expect((await ctx.app.inject({ url: '/api/v1/auth/me', headers: { cookie } })).statusCode).toBe(401);
   });
@@ -77,7 +77,7 @@ describe('login', () => {
 
 describe('audit log', () => {
   it('is append-only at the database level', async () => {
-    await setupClub(ctx.app);
+    await setupOrganization(ctx.app);
     await expect(ctx.db.updateTable('audit_event').set({ action: 'tampered' }).execute()).rejects.toThrow(/append-only/);
     await expect(ctx.db.deleteFrom('audit_event').execute()).rejects.toThrow(/append-only/);
     await expect(sql`truncate audit_event`.execute(ctx.db)).rejects.toThrow(/append-only/);
@@ -86,7 +86,7 @@ describe('audit log', () => {
 
 describe('request guards', () => {
   it('rejects non-JSON writes and cross-origin writes (CSRF)', async () => {
-    const { cookie } = await setupClub(ctx.app);
+    const { cookie } = await setupOrganization(ctx.app);
     const form = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/logout', headers: { cookie, 'content-type': 'text/plain' }, payload: 'x' });
     expect(form.statusCode).toBe(415);
     const bare = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/logout', headers: { cookie } });
@@ -106,7 +106,7 @@ describe('request guards', () => {
   });
 
   it('does not leak database details in conflicts', async () => {
-    const { cookie } = await setupClub(ctx.app);
+    const { cookie } = await setupOrganization(ctx.app);
     const res = await ctx.app.inject({ method: 'PATCH', url: '/api/v1/organization', headers: { cookie, 'if-match': '*' }, payload: { name: 'x'.repeat(5) } });
     expect(res.statusCode).toBe(200);
     expect(JSON.stringify((await ctx.app.inject({ url: '/api/v1/openapi.json' })).json().paths['/api/v1/setup'].post.security)).toBe('[]');
@@ -115,18 +115,18 @@ describe('request guards', () => {
 
 describe('migrations', () => {
   it('can run concurrently on an empty database', async () => {
-    const url = (process.env.TEST_DATABASE_URL ?? 'postgres://openverein:openverein@localhost:54329/openverein_test').replace(/\/[^/]+$/, '/openverein_migrate_test');
-    await sql.raw('drop database if exists openverein_migrate_test with (force)').execute(ctx.db);
-    await sql.raw('create database openverein_migrate_test').execute(ctx.db);
+    const url = (process.env.TEST_DATABASE_URL ?? 'postgres://openapps:openapps@127.0.0.1:55440/chassis_test').replace(/\/[^/]+$/, '/chassis_migrate_test');
+    await sql.raw('drop database if exists chassis_migrate_test with (force)').execute(ctx.db);
+    await sql.raw('create database chassis_migrate_test').execute(ctx.db);
     await Promise.all([migrate(url, () => {}), migrate(url, () => {}), migrate(url, () => {})]);
-    await sql.raw('drop database openverein_migrate_test with (force)').execute(ctx.db);
+    await sql.raw('drop database chassis_migrate_test with (force)').execute(ctx.db);
   });
 });
 
 describe('organization', () => {
   it('requires a session and audits renames', async () => {
     expect((await ctx.app.inject('/api/v1/organization')).statusCode).toBe(401);
-    const { cookie } = await setupClub(ctx.app);
+    const { cookie } = await setupOrganization(ctx.app);
     const res = await ctx.app.inject({ method: 'PATCH', url: '/api/v1/organization', headers: { cookie, 'if-match': '*' }, payload: { name: 'SV Blau-Weiß' } });
     expect(res.json().name).toBe('SV Blau-Weiß');
     const events = await ctx.db.selectFrom('audit_event').select('action').execute();
@@ -149,7 +149,7 @@ describe('rate limit', () => {
   });
 
   it('stores each access its own overview layout', async () => {
-    const { cookie } = await setupClub(ctx.app);
+    const { cookie } = await setupOrganization(ctx.app);
     const me = client(ctx.app, { cookie });
     expect((await me.put('/auth/me/overview', { order: ['tasks', 'figures'], hidden: ['steps', 'unbekannt'] })).status).toBe(400);
     const r = await me.put('/auth/me/overview', { order: ['tasks', 'figures', 'tasks'], hidden: ['steps'] });

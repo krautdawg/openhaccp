@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setMailer } from '../src/server/mail/transport.ts';
-import { client, reset, setupClub, testApp, totpNow } from './helpers.ts';
+import { client, reset, setupOrganization, testApp, totpNow } from './helpers.ts';
 
 const ctx = await testApp();
 afterAll(() => ctx.close());
@@ -23,7 +23,7 @@ const audits = async () => (await ctx.db.selectFrom('audit_event').select('actio
 
 describe('password reset by mail', () => {
   it('answers alike for unknown addresses, mails a single-use link, ends sessions and keeps the second factor', async () => {
-    const { cookie, totp } = await setupClub(ctx.app);
+    const { cookie, totp } = await setupOrganization(ctx.app);
     const unknown = await post('/auth/password/forgot', { email: 'niemand@example.org' });
     const known = await post('/auth/password/forgot', { email: 'Erika@example.org' });
     expect(known.statusCode).toBe(200);
@@ -52,7 +52,7 @@ describe('password reset by mail', () => {
   });
 
   it('voids a sign-in ticket that was issued with the old password', async () => {
-    const { totp } = await setupClub(ctx.app);
+    const { totp } = await setupOrganization(ctx.app);
     const old = (await login('korrekt-pferd-batterie')).json().ticket;
     await post('/auth/password/forgot', { email: 'erika@example.org' });
     const token = (await waitForMail())[0]!.text.match(/\/passwort-neu#([\w-]+)/)![1]!;
@@ -65,7 +65,7 @@ describe('password reset by mail', () => {
   });
 
   it('refuses an expired link and sends at most one link per five minutes', async () => {
-    await setupClub(ctx.app);
+    await setupOrganization(ctx.app);
     await post('/auth/password/forgot', { email: 'erika@example.org' });
     const [mail] = await waitForMail();
     await post('/auth/password/forgot', { email: 'erika@example.org' });
@@ -80,7 +80,7 @@ describe('password reset by mail', () => {
 
 describe('password change', () => {
   it('needs the current password and ends the other sign-ins', async () => {
-    const { cookie, totp } = await setupClub(ctx.app);
+    const { cookie, totp } = await setupOrganization(ctx.app);
     const ticket = (await login('korrekt-pferd-batterie')).json().ticket;
     const other = await post('/auth/login/totp', { ticket, code: totpNow(totp.secret, 1) });
     const otherCookie = `ov_session=${other.cookies.find((c) => c.name === 'ov_session')!.value}`;
@@ -101,7 +101,7 @@ describe('password change', () => {
 
 describe('first admin without second factor', () => {
   it('puts the second factor first in the set-up steps; creating an access still needs it', async () => {
-    const res = await post('/setup', { clubName: 'TSV Musterstadt 1890 e.V.', name: 'Erika Mustermann', email: 'erika@example.org', password: 'korrekt-pferd-batterie' });
+    const res = await post('/setup', { organizationName: 'TSV Musterstadt 1890 e.V.', name: 'Erika Mustermann', email: 'erika@example.org', password: 'korrekt-pferd-batterie' });
     const admin = client(ctx.app, { cookie: `ov_session=${res.cookies.find((c) => c.name === 'ov_session')!.value}` });
     expect((await admin.get('/overview/counts')).body.setup.mfa).toBe(false);
     const roles = (await admin.get('/roles')).body as { id: string }[];

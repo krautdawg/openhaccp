@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { config } from '../src/server/config.ts';
 import { sweepFiles } from '../src/server/files/store.ts';
-import { client, reset, setupClub, testApp, userWithRole } from './helpers.ts';
+import { client, reset, setupOrganization, testApp, userWithRole } from './helpers.ts';
 
 config.filesDir = await mkdtemp(join(tmpdir(), 'ov-files-'));
 const ctx = await testApp();
@@ -15,7 +15,7 @@ let cookie: string;
 beforeEach(async () => {
   await reset(ctx.db);
   await rm(config.filesDir, { recursive: true, force: true });
-  cookie = (await setupClub(ctx.app)).cookie;
+  cookie = (await setupOrganization(ctx.app)).cookie;
   admin = client(ctx.app, { cookie });
 });
 
@@ -40,7 +40,7 @@ describe('documents', () => {
     expect(dl.headers['content-disposition']).toContain('attachment');
     // Uploads need the octet-stream type and our origin.
     expect((await ctx.app.inject({ method: 'POST', url: '/api/v1/files?name=x', headers: { cookie, 'content-type': 'text/plain' }, payload: 'x' })).statusCode).toBe(415);
-    expect((await ctx.app.inject({ method: 'POST', url: '/api/v1/members?name=x', headers: { cookie, 'content-type': 'application/octet-stream' }, payload: 'x' })).statusCode).toBe(415);
+    expect((await ctx.app.inject({ method: 'POST', url: '/api/v1/persons?name=x', headers: { cookie, 'content-type': 'application/octet-stream' }, payload: 'x' })).statusCode).toBe(415);
   });
 
   it('refuses deleting vouchers and held files, sweeps unused bytes only after an hour', async () => {
@@ -58,24 +58,26 @@ describe('documents', () => {
     expect(await blobs()).toHaveLength(1); // the voucher stays
   });
 
-  it('limits folders by group and keeps member files with the member record', async () => {
-    const tennis = (await admin.post('/groups', { name: 'Tennis', shortCode: 'TEN' })).body.id;
-    const vorstand = (await admin.post('/groups', { name: 'Vorstand', shortCode: 'VS' })).body.id;
-    const board = (await admin.post('/folders', { name: 'Vorstand', groupIds: [vorstand] })).body;
-    const sub = (await admin.post('/folders', { name: 'Protokolle', parentId: board.id })).body;
-    expect(sub.restricted).toBe(true);
-    await admin.post('/folders', { name: 'Tennis', groupIds: [tennis] });
-    await upload(`name=geheim.pdf&folderId=${sub.id}`, 'geheim');
-    const trainerCookie = await userWithRole(ctx.app, cookie, 'Trainer:in', [tennis]);
-    const trainer = client(ctx.app, { cookie: trainerCookie });
-    expect((await trainer.get('/folders')).body.map((f: { name: string }) => f.name)).toEqual(['Tennis']);
-    expect((await trainer.get(`/files?folderId=${sub.id}`)).status).toBe(404);
-    const m = (await admin.post('/members', { lastName: 'Anders', joinDate: '2024-01-01' })).body.id;
-    const own = await upload(`name=Antrag.pdf&memberId=${m}`, 'antrag');
+  it('keeps person files with the person record, readable only with person rights', async () => {
+    const vorlagen = (await admin.post('/folders', { name: 'Vorlagen' })).body;
+    const sub = (await admin.post('/folders', { name: 'Briefe', parentId: vorlagen.id })).body;
+    await upload(`name=Vorlage.pdf&folderId=${sub.id}`, 'vorlage');
+    const p = (await admin.post('/persons', { lastName: 'Anders' })).body.id;
+    const own = await upload(`name=Antrag.pdf&personId=${p}`, 'antrag');
     expect(own.statusCode, own.body).toBe(201);
-    expect((await admin.get(`/files?memberId=${m}`)).body).toHaveLength(1);
-    expect((await trainer.get(`/files?memberId=${m}`)).status).toBe(404); // not in the trainer's groups
-    expect((await admin.del(`/folders/${board.id}`)).status).toBe(409);
+    expect(own.json().personId).toBe(p);
+    expect((await admin.get(`/files?personId=${p}`)).body).toHaveLength(1);
+    expect((await admin.get(`/files?folderId=${sub.id}`)).body).toHaveLength(1);
+    // A role with documents but without persons sees the folders, not the person's files.
+    await admin.post('/roles', { name: 'Ablage', permissions: { documents: 'write' } });
+    const filer = client(ctx.app, { cookie: await userWithRole(ctx.app, cookie, 'Ablage', 'ablage@example.org') });
+    expect((await filer.get('/folders')).body.map((f: { name: string }) => f.name).sort()).toEqual(['Briefe', 'Vorlagen']);
+    expect((await filer.get(`/files?personId=${p}`)).status).toBe(403);
+    const reader = client(ctx.app, { cookie: await userWithRole(ctx.app, cookie, 'Lesezugriff') });
+    expect((await reader.get(`/files?personId=${p}`)).body).toHaveLength(1);
+    expect((await upload(`name=Neu.pdf&personId=${p}`, 'neu', await userWithRole(ctx.app, cookie, 'Lesezugriff', 'lesen2@example.org'))).statusCode).toBe(403);
+    // A folder with content cannot be deleted.
+    expect((await admin.del(`/folders/${vorlagen.id}`)).status).toBe(409);
   });
 
   it('treats a document as its whole version chain', async () => {

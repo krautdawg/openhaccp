@@ -30,11 +30,11 @@ export interface Actor {
 }
 
 /**
- * Modules whose data needs the second factor, and built-in roles that always need it. Empty in the chassis; a product
- * with sensitive data (finance, health) lists its modules here.
+ * Modules whose data needs the second factor, and built-in roles that always need it. Admins must set one up (they can
+ * export everything); a product with sensitive data (finance, health) lists those modules here.
  */
 export const MFA_MODULES: Module[] = [];
-const MFA_ROLES: string[] = [];
+const MFA_ROLES = ['admin'];
 
 /** Whether these grants oblige the user to set up a second factor: write access to an MFA module, or an MFA role. */
 export const mfaRequired = (grants: Grant[]) => grants.some((g) => MFA_ROLES.includes(g.builtinKey ?? '') || MFA_MODULES.some((m) => g.permissions[m] === 'write'));

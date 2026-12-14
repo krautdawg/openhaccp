@@ -21,19 +21,16 @@ export async function anonymiseBlockers(tx: Db, organizationId: string, personId
   return out;
 }
 
-/**
- * Removes a person's personal data. Issued invoices, receipts and the journal keep their own snapshots until their
- * retention ends; the person row stays with an opaque id. Files under retention or legal hold stay as well.
- */
-/** Erasures and the end of a full export of one organisation never overlap (see runFullExport). */
 /** True when more erasures are committed than an export snapshot contained (call under lockErasures). */
 export async function erasuresSince(tx: Db, organizationId: string, inSnapshot: number) {
   const now = await tx.selectFrom('erasure_log').select(sql<number>`count(*)::int`.as('n')).where('organization_id', '=', organizationId).executeTakeFirstOrThrow();
   return now.n > inSnapshot;
 }
 
+/** Erasures and the end of a full export of one organisation never overlap (see runFullExport). */
 export const lockErasures = (tx: Db, organizationId: string) => sql`select pg_advisory_xact_lock(hashtext(${`erasure:${organizationId}`}))`.execute(tx);
 
+/** Removes a person's personal data; the row stays with an opaque id. Files under retention or legal hold stay. */
 export async function anonymise(tx: Db, organizationId: string, personId: string) {
   await lockErasures(tx, organizationId);
   await tx.selectFrom('person').select('id').where('id', '=', personId).where('organization_id', '=', organizationId).forUpdate().executeTakeFirstOrThrow();

@@ -1,7 +1,11 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { client, enrollTotp, reset, setupClub, testApp, totpNow } from './helpers.ts';
+import { MFA_MODULES } from '../src/server/policy.ts';
+import { client, enrollTotp, reset, setupOrganization, testApp, totpNow } from './helpers.ts';
 
 const ctx = await testApp();
+// The chassis lists no MFA module; these tests gate persons to exercise the rule.
+MFA_MODULES.push('persons');
+afterAll(() => { MFA_MODULES.length = 0; });
 afterAll(() => ctx.close());
 
 let adminCookie: string;
@@ -9,7 +13,7 @@ let admin: ReturnType<typeof client>;
 let adminSecret: string;
 beforeEach(async () => {
   await reset(ctx.db);
-  const s = await setupClub(ctx.app);
+  const s = await setupOrganization(ctx.app);
   adminCookie = s.cookie;
   adminSecret = s.totp.secret;
   admin = client(ctx.app, { cookie: adminCookie });
@@ -23,16 +27,16 @@ async function invite(roleName: string) {
 }
 
 describe('TOTP', () => {
-  it('keeps finance closed for a treasurer until TOTP is set up, on every request', async () => {
-    const cookie = await invite('Kassenwart');
+  it('keeps an MFA module closed for an admin until TOTP is set up, on every request', async () => {
+    const cookie = await invite('Admin');
     const kasse = client(ctx.app, { cookie });
     expect((await kasse.get('/auth/me')).body.mfa).toMatchObject({ required: true, enrolled: false });
-    const refused = await kasse.get('/invoices');
+    const refused = await kasse.get('/persons');
     expect(refused.status).toBe(403);
     expect(refused.body.type).toContain('totp-required');
-    expect((await kasse.get('/members')).status).toBe(200); // non-finance data stays open
+    expect((await kasse.get('/tasks')).status).toBe(200); // other data stays open
     await enrollTotp(ctx.app, cookie);
-    expect((await kasse.get('/invoices')).status).toBe(200);
+    expect((await kasse.get('/persons')).status).toBe(200);
   });
 
   it('accepts a recovery code once and never the same TOTP step twice', async () => {
@@ -77,13 +81,13 @@ describe('TOTP', () => {
   });
 
   it('locks after repeated wrong step-up codes and ends password-only sessions when TOTP is enabled', async () => {
-    const first = await invite('Kassenwart');
-    const second = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email: 'kassenwart@example.org', password: 'ein-sehr-langes-passwort' } });
+    const first = await invite('Admin');
+    const second = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email: 'admin@example.org', password: 'ein-sehr-langes-passwort' } });
     const other = `ov_session=${second.cookies.find((c) => c.name === 'ov_session')!.value}`;
     expect((await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/totp/setup', headers: { cookie: first }, payload: {} })).statusCode).toBe(400); // password needed
     await enrollTotp(ctx.app, first);
-    expect((await ctx.app.inject({ url: '/api/v1/invoices', headers: { cookie: other } })).statusCode).toBe(401);
-    expect((await ctx.app.inject({ url: '/api/v1/invoices', headers: { cookie: first } })).statusCode).toBe(200);
+    expect((await ctx.app.inject({ url: '/api/v1/persons', headers: { cookie: other } })).statusCode).toBe(401);
+    expect((await ctx.app.inject({ url: '/api/v1/persons', headers: { cookie: first } })).statusCode).toBe(200);
 
     for (let i = 0; i < 4; i++) expect((await admin.post('/auth/step-up', { code: '000000' })).status).toBe(400);
     expect((await admin.post('/auth/step-up', { code: '000000' })).status).toBe(401);

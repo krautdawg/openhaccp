@@ -1,6 +1,7 @@
-# Production: Caddy (automatic HTTPS) → app → Postgres. Run it through ./ovctl; settings live in deploy/.env,
-# which `ovctl install` creates (mode 600). Never commit deploy/.env.
-name: ${COMPOSE_PROJECT_NAME:-openverein-prod}
+# Production: Caddy (automatic HTTPS) → app → Postgres. Settings live in deploy/.env (mode 600, never committed):
+#   docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
+# Behind an existing proxy (Coolify, NGINX) add -f deploy/compose.external.yml.
+name: ${COMPOSE_PROJECT_NAME:-openapp-prod}
 services:
   caddy:
     image: caddy:2.10
@@ -14,7 +15,7 @@ services:
     build: ..
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgres://openverein:${POSTGRES_PASSWORD:?}@db:5432/openverein
+      DATABASE_URL: postgres://openapps:${POSTGRES_PASSWORD:?}@db:5432/openapps
       PUBLIC_URL: https://${DOMAIN}${PUBLIC_PORT_SUFFIX:-}
       COOKIE_SECURE: "true"
       # Only Caddy on this network may set X-Forwarded-For.
@@ -23,7 +24,8 @@ services:
       SMTP_URL: ${SMTP_URL:?SMTP_URL fehlt in deploy/.env}
       MAIL_FROM: ${MAIL_FROM:?MAIL_FROM fehlt in deploy/.env}
       # Optional settings from deploy/.env (docs/operations.md); every variable src/server/config.ts reads belongs here
-      # unless the image or this file fixes it (PORT, FILES_DIR, WEB_DIST, NODE_ENV). tests/ovctl.test.ts checks it.
+      # unless the image or this file fixes it (PORT, FILES_DIR, WEB_DIST, NODE_ENV).
+      ALLOW_INDEXING: ${ALLOW_INDEXING:-false}
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-600}
       MAIL_PER_MINUTE_MAX: ${MAIL_PER_MINUTE_MAX:-60}
       MULTI_TENANT: ${MULTI_TENANT:-false}
@@ -31,8 +33,6 @@ services:
       DEMO_MODE: ${DEMO_MODE:-false}
       DEMO_RESET_HOURS: ${DEMO_RESET_HOURS:-24}
       WEBHOOKS_ALLOW_PRIVATE: ${WEBHOOKS_ALLOW_PRIVATE:-false}
-      # Leer = PayPal-URL passend zum Modus des Vereins (Sandbox/Live); nur für Tests überschreiben.
-      PAYPAL_API_BASE: ${PAYPAL_API_BASE:-}
       OIDC_ALLOW_HTTP: ${OIDC_ALLOW_HTTP:-false}
       OIDC_ALLOW_PRIVATE: ${OIDC_ALLOW_PRIVATE:-false}
       # MFA des Identitätsanbieters als zweiter Faktor (docs/operations.md); standardmäßig aus.
@@ -46,12 +46,12 @@ services:
     image: postgres:18
     restart: unless-stopped
     environment:
-      POSTGRES_USER: openverein
+      POSTGRES_USER: openapps
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: openverein
+      POSTGRES_DB: openapps
     volumes: [pgdata:/var/lib/postgresql]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U openverein"]
+      test: ["CMD-SHELL", "pg_isready -U openapps"]
       interval: 2s
       retries: 30
 networks:

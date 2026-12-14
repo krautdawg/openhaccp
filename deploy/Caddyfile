@@ -1,6 +1,6 @@
 {$DOMAIN} {
 	encode zstd gzip
-	reverse_proxy app:3300
+	reverse_proxy app:3400
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options nosniff

@@ -1,11 +1,11 @@
-# Nur mit REVERSE_PROXY=external (ovctl wählt die Datei selbst): Caddy wird nicht gestartet, die App
-# lauscht per HTTP auf APP_BIND_ADDRESS:APP_PORT und wartet auf einen vorhandenen Reverse Proxy (z. B. NGINX).
+# Behind an existing reverse proxy (Coolify, NGINX): Caddy does not start, the app listens over HTTP
+# on APP_BIND_ADDRESS:APP_PORT. Use together with compose.yml.
 services:
   caddy:
     profiles: ["internal-caddy"]
   app:
     ports:
-      - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-3300}:3300"
+      - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-3400}:3400"
     environment:
-      # Nur dieser Proxy darf X-Forwarded-For setzen. ovctl install schreibt den Wert nach deploy/.env.
+      # Only this proxy may set X-Forwarded-For.
       TRUST_PROXY: ${TRUST_PROXY:-172.30.57.0/24}

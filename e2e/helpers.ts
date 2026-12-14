@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import type { APIRequestContext, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { codeAt, currentStep } from '../src/server/auth/totp.ts';
 
 export const ADMIN = { email: 'erika@example.org', password: 'korrekt-pferd-batterie' };

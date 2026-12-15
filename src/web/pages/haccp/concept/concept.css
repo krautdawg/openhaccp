@@ -1,0 +1,63 @@
+/* HACCP-Konzept (lane L5). Tokens only. */
+
+/* Classification tag: CCP set solid in ink (it carries limits and records), PRP and oPRP outlined. A label, not a status. */
+.cc-class {
+  display: inline-flex; align-items: center; min-height: 28px; padding: 0 var(--s-2);
+  border: 1.5px solid var(--ink); border-radius: var(--radius);
+  font-weight: 700; font-size: var(--text-xs); letter-spacing: 0.02em; white-space: nowrap; color: var(--ink); background: var(--surface);
+}
+.cc-class[data-c='CCP'] { background: var(--ink); color: var(--ink-inverse); }
+.cc-class[data-c='oPRP'] { border-style: dashed; }
+
+.cc-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-4); background: var(--surface); border: 1px solid var(--line); border-top: var(--clip) solid var(--ink); margin-bottom: var(--s-5); }
+.cc-band p { margin: 0; }
+.cc-band-title { font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: 700; font-size: var(--text-xl); }
+.cc-scope { max-width: 70ch; margin-bottom: var(--s-6); }
+.cc-scope h2, .cc-h2 { font-family: var(--font-display); font-stretch: var(--display-stretch); font-size: var(--text-xl); margin: 0 0 var(--s-2); }
+.cc-scope p { margin: 0; white-space: pre-line; }
+.cc-draft-note { padding: var(--s-3) var(--s-4); background: var(--accent-soft); border: 1px solid var(--accent); border-radius: var(--radius); margin: 0 0 var(--s-5); }
+
+/* The process as a numbered line of steps. */
+.cc-steps { list-style: none; margin: 0; padding: 0; border-top: 1.5px solid var(--ink); }
+.cc-steps > li { padding: var(--s-4) 0 var(--s-5); border-bottom: 1px solid var(--line); }
+.cc-step-head { display: flex; align-items: center; gap: var(--s-3); margin-bottom: var(--s-3); }
+.cc-step-head h3 { margin: 0; font-size: var(--text-lg); flex: 1; min-width: 0; }
+.cc-num {
+  display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px;
+  border: 1.5px solid var(--ink); border-radius: var(--radius);
+  font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: 700; font-size: var(--text-lg); font-variant-numeric: tabular-nums;
+}
+.cc-facts { display: grid; grid-template-columns: 9.5rem minmax(0, 70ch); gap: var(--s-1) var(--s-4); margin: 0; padding-left: calc(36px + var(--s-3)); }
+.cc-facts dt { color: var(--ink-2); font-size: var(--text-sm); padding-top: 2px; }
+.cc-facts dd { margin: 0; }
+@media (max-width: 640px) {
+  .cc-facts { grid-template-columns: 1fr; padding-left: 0; gap: 0; }
+  .cc-facts dt { margin-top: var(--s-2); }
+}
+
+/* Editor */
+.cc-meta { max-width: 70rem; margin-bottom: var(--s-6); }
+.cc-edit-list { list-style: none; margin: 0 0 var(--s-4); padding: 0; border-top: 1.5px solid var(--ink); }
+.cc-edit-list > li { border-bottom: 1px solid var(--line); background: var(--surface); }
+.cc-edit-list > li[data-error] { outline: 1.5px solid var(--danger); outline-offset: -1.5px; }
+.cc-edit-list summary { display: flex; align-items: center; gap: var(--s-3); min-height: 64px; padding: var(--s-2) var(--s-4); cursor: pointer; list-style: none; }
+.cc-edit-list summary::-webkit-details-marker { display: none; }
+.cc-edit-list summary:hover { background: var(--surface-sunk); }
+.cc-sum-title { flex: 1; min-width: 0; font-weight: 700; }
+.cc-sum-err { color: var(--danger); font-weight: 700; font-size: var(--text-sm); }
+.cc-step-form { display: grid; gap: var(--s-4); padding: var(--s-2) var(--s-4) var(--s-5); }
+.cc-text { min-height: 72px; }
+.cc-step-actions { margin-top: 0; }
+.cc-savebar {
+  position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4);
+  margin: var(--s-6) calc(-1 * var(--s-4)) 0; padding: var(--s-3) var(--s-4); background: var(--surface); border-top: 1.5px solid var(--ink);
+}
+.cc-savebar p { margin: 0; }
+.cc-save-err { color: var(--danger); font-weight: 700; }
+.cc-release { width: min(480px, calc(100vw - 32px)); }
+.cc-release h2 { margin-top: 0; font-size: var(--text-xl); }
+@media (max-width: 860px) { .cc-savebar { bottom: var(--tabbar-h); } }
+.cc-save-actions { display: grid; grid-template-columns: auto auto; gap: var(--s-2); }
+.cc-step-actions .btn[aria-label] { min-width: var(--control-h); justify-content: center; padding-inline: 0; }
+.cc-discard { margin: var(--s-4) 0 0; }
+@media (max-width: 560px) { .cc-savebar > * { flex: 1 1 100%; } .cc-save-actions { grid-template-columns: 1fr 1fr; } }

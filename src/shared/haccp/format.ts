@@ -1,5 +1,6 @@
 import { isNa, type EvaluationCheck, type Field } from './fields.ts';
 import { label } from './labels.ts';
+import { scheduleText, type Schedule } from './schedule.ts';
 
 /**
  * Value formatting shared by the web app, CSV and PDFs, unit always shown. `lang` is the UI language (de or en,
@@ -117,4 +118,31 @@ export function basisText(basis: string, lang: FormatLang = 'de') {
     .replace(/\bTeil\b/g, 'Part')
     .replace(/\bNr\. /g, 'No. ')
     .replace(/\bseit\b/g, 'since');
+}
+
+/** A schedule in words in the UI language: German from scheduleText, English here ("daily 07:00 and 15:00"). */
+export function scheduleLabel(s: Schedule, lang: FormatLang = 'de'): string {
+  if (lang !== 'en') return scheduleText(s);
+  const days = (d: number[]) => [...d].sort().map((n) => label('en', 'WEEKDAY_SHORT', n as 1)).join(', ');
+  const nth = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
+  switch (s.kind) {
+    case 'daily':
+      return 'daily';
+    case 'weekdays':
+      return days(s.days);
+    case 'weekly':
+      return `weekly, ${label('en', 'WEEKDAY', s.weekday as 1)}`;
+    case 'monthly':
+      return `monthly on the ${nth(s.day)}`;
+    case 'times': {
+      const t = s.times.length > 1 ? `${s.times.slice(0, -1).join(', ')} and ${s.times.at(-1)}` : s.times[0]!;
+      return s.days ? `${days(s.days)}, ${t}` : `daily ${t}`;
+    }
+    case 'on_demand':
+      return 'when needed';
+    case 'every_n_days':
+      return `every ${s.n} days from ${formatDate(s.anchor, 'en')}`;
+    case 'months':
+      return `every ${s.every} months on the ${nth(s.day)}`;
+  }
 }

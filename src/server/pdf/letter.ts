@@ -1,12 +1,7 @@
-import { createRequire } from 'node:module';
 import PDFDocument from 'pdfkit';
 import { PDFDocument as PdfLib } from 'pdf-lib';
 import { formatDate } from '../../shared/dates.ts';
-
-const require = createRequire(import.meta.url);
-// Source Sans 3 (SIL OFL) covers Latin Extended, so names like "Yılmaz" render correctly.
-export const FONT = require.resolve('source-sans/TTF/SourceSans3-Regular.ttf');
-export const FONT_BOLD = require.resolve('source-sans/TTF/SourceSans3-Semibold.ttf');
+import { demoWatermark, face, PDF_COLOURS, registerBrandFonts } from './brand.ts';
 
 export interface LetterSender {
   name: string;
@@ -37,8 +32,7 @@ const mm = (v: number) => (v * 72) / 25.4;
  */
 export function renderLetter(d: Letter): Promise<Buffer> {
   const doc = new PDFDocument({ size: 'A4', margins: { top: mm(20), left: mm(25), right: mm(20), bottom: mm(25) }, info: { Title: d.subject, Author: d.org.name } });
-  doc.registerFont('text', FONT);
-  doc.registerFont('bold', FONT_BOLD);
+  registerBrandFonts(doc);
   const chunks: Buffer[] = [];
   doc.on('data', (c: Buffer) => chunks.push(c));
   const done = new Promise<Buffer>((resolve) => doc.on('end', () => resolve(Buffer.concat(chunks))));
@@ -46,40 +40,36 @@ export function renderLetter(d: Letter): Promise<Buffer> {
   const left = mm(25);
   const right = doc.page.width - mm(20);
   const width = right - left;
-  const ink = '#14202e';
-  const muted = '#5f6874';
+  const { ink, muted } = PDF_COLOURS;
 
-  if (d.demo) {
-    doc.save().rotate(-35, { origin: [doc.page.width / 2, doc.page.height / 2] }).font('bold').fontSize(80).fillColor('#f2c230').opacity(0.25)
-      .text('DEMO', 0, doc.page.height / 2 - 60, { width: doc.page.width, align: 'center' }).restore().opacity(1);
-  }
+  if (d.demo) demoWatermark(doc);
 
   // Letterhead: sender name top right.
-  doc.font('bold').fontSize(13).fillColor(ink).text(d.org.name, left, mm(15), { width, align: 'right' });
+  face(doc, 'bold', d.org.name).fontSize(13).fillColor(ink).text(d.org.name, left, mm(15), { width, align: 'right' });
 
   // Return address above the window, then the recipient.
   const sender = [d.org.name, d.org.street, [d.org.postalCode, d.org.city].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
-  doc.font('text').fontSize(7).fillColor(muted).text(sender, mm(20), mm(47), { width: mm(85), lineBreak: false, ellipsis: true });
-  doc.font('text').fontSize(10).fillColor(ink).text(d.recipientLines.join('\n'), mm(20), mm(53), { width: mm(85) });
+  face(doc, 'text', sender).fontSize(7).fillColor(muted).text(sender, mm(20), mm(47), { width: mm(85), lineBreak: false, ellipsis: true });
+  face(doc, 'text', d.recipientLines.join('\n')).fontSize(10).fillColor(ink).text(d.recipientLines.join('\n'), mm(20), mm(53), { width: mm(85) });
 
   // Info block on the right.
   let y = mm(50);
   for (const [k, v] of [['Datum', formatDate(d.date)] as [string, string], ...(d.info ?? [])]) {
-    doc.font('text').fontSize(9).fillColor(muted).text(k, mm(125), y, { width: mm(30) });
-    doc.font('text').fontSize(9).fillColor(ink).text(v, mm(155), y, { width: right - mm(155), align: 'right' });
+    face(doc, 'text', k).fontSize(9).fillColor(muted).text(k, mm(125), y, { width: mm(30) });
+    face(doc, 'text', v).fontSize(9).fillColor(ink).text(v, mm(155), y, { width: right - mm(155), align: 'right' });
     y += 13;
   }
 
-  doc.font('bold').fontSize(12).fillColor(ink).text(d.subject, left, mm(103), { width });
+  face(doc, 'bold', d.subject).fontSize(12).fillColor(ink).text(d.subject, left, mm(103), { width });
   doc.moveDown(1);
-  for (const p of d.body.split(/\n{2,}/)) doc.font('text').fontSize(10.5).fillColor(ink).text(p, { width, paragraphGap: 8 });
+  for (const p of d.body.split(/\n{2,}/)) face(doc, 'text', p).fontSize(10.5).fillColor(ink).text(p, { width, paragraphGap: 8 });
 
   // Footer on every page.
   const footer = [d.org.name, d.org.street, [d.org.postalCode, d.org.city].filter(Boolean).join(' '), d.org.email].filter(Boolean).join(' · ');
   const range = doc.bufferedPageRange();
   for (let i = range.start; i < range.start + range.count; i++) {
     doc.switchToPage(i);
-    doc.font('text').fontSize(7.5).fillColor(muted).text(footer, left, doc.page.height - mm(18), { width, align: 'center', lineBreak: false });
+    face(doc, 'text', footer).fontSize(7.5).fillColor(muted).text(footer, left, doc.page.height - mm(18), { width, align: 'center', lineBreak: false });
   }
   doc.end();
   return done;

@@ -1,4 +1,4 @@
-import { FONT, FONT_BOLD } from '../pdf/letter.ts';
+import { face, PDF_COLOURS, registerBrandFonts } from '../pdf/brand.ts';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import PDFDocument from 'pdfkit';
 import { sql } from 'kysely';
@@ -23,19 +23,19 @@ type Row = Record<string, unknown>;
 /** A plain, readable PDF of the export: one heading per section, one line per record. */
 function exportPdf(title: string, sections: [string, Row[]][]): Promise<Buffer> {
   const doc = new PDFDocument({ size: 'A4', margin: 56, info: { Title: title } });
-  doc.registerFont('text', FONT);
-  doc.registerFont('bold', FONT_BOLD);
+  registerBrandFonts(doc);
+  const { ink, muted } = PDF_COLOURS;
   const chunks: Buffer[] = [];
   doc.on('data', (c: Buffer) => chunks.push(c));
   const done = new Promise<Buffer>((resolve) => doc.on('end', () => resolve(Buffer.concat(chunks))));
-  doc.font('bold').fontSize(15).text(title).moveDown(0.3);
-  doc.font('text').fontSize(9).fillColor('#5f6874').text(`Erstellt am ${new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' })}. Die maschinenlesbare Fassung steht in daten.json.`).fillColor('#14202e').moveDown(0.8);
+  face(doc, 'bold', title).fontSize(15).fillColor(ink).text(title).moveDown(0.3);
+  doc.font('text').fontSize(9).fillColor(muted).text(`Erstellt am ${new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' })}. Die maschinenlesbare Fassung steht in daten.json.`).fillColor(ink).moveDown(0.8);
   for (const [name, rows] of sections) {
-    doc.font('bold').fontSize(11.5).text(name).moveDown(0.2);
-    if (!rows.length) doc.font('text').fontSize(9.5).fillColor('#5f6874').text('Keine Einträge.').fillColor('#14202e');
+    face(doc, 'bold', name).fontSize(11.5).text(name).moveDown(0.2);
+    if (!rows.length) doc.font('text').fontSize(9.5).fillColor(muted).text('Keine Einträge.').fillColor(ink);
     for (const r of rows) {
       const line = Object.entries(r).filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(' · ');
-      doc.font('text').fontSize(9.5).text(line, { paragraphGap: 3 });
+      face(doc, 'text', line).fontSize(9.5).text(line, { paragraphGap: 3 });
     }
     doc.moveDown(0.6);
   }

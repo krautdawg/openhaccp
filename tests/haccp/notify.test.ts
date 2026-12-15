@@ -183,8 +183,11 @@ describe('preferences', () => {
     await deviation(k);
     await runNotifications(ctx.db);
     const box = await k.as('owner').get('/notify/outbox');
-    expect(box.body[0]).toMatchObject({ kind: 'deviation_alert', status: 'queued' });
-    expect(box.body[0].body).toBeUndefined();
+    // after the daily-report hour a daily report may come first, so look the alert up by kind
+    const alert = box.body.find((r: { kind: string }) => r.kind === 'deviation_alert');
+    expect(alert).toMatchObject({ kind: 'deviation_alert', status: 'queued' });
+    expect(alert.body).toBeUndefined();
+    for (const r of box.body) expect(r.body).toBeUndefined();
     expect((await k.as('staff').get('/notify/outbox')).status).toBe(403);
   });
 

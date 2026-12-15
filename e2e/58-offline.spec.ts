@@ -76,8 +76,10 @@ test('offline at a station: two entries and a wrong PIN wait, go out online, the
   const conflicts = tablet.getByRole('region', { name: 'Senden und Netz' });
   // The online event can come before the network is back; the button sends at once instead of after the 1-minute retry.
   const sendNow = conflicts.getByRole('button', { name: 'Jetzt senden' });
-  if (await sendNow.isVisible()) await sendNow.click().catch(() => undefined);
-  await expect(conflicts.getByRole('heading', { name: 'Nicht gesendet' })).toBeVisible({ timeout: 30_000 });
+  await expect(async () => {
+    if (await sendNow.isVisible()) await sendNow.click({ timeout: 1000 }).catch(() => undefined);
+    await expect(conflicts.getByRole('heading', { name: 'Nicht gesendet' })).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 30_000 });
   await conflicts.getByRole('button', { name: /Kühltemperatur, Offline 3/ }).click();
   const sheet = tablet.getByRole('dialog', { name: 'Kühltemperatur' });
   await expect(sheet).toContainText('Name oder PIN stimmt nicht.');

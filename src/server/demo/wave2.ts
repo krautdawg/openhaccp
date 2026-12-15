@@ -3,6 +3,7 @@ import type { Db } from '../db.ts';
 import { addDays, orgDay } from '../haccp/due.ts';
 import { recordEntry } from '../haccp/entries.ts';
 import { putBlob, sha256Of } from '../files/store.ts';
+import { installCommonForAll } from '../packs/install.ts';
 import { loadGrants, type Actor } from '../policy.ts';
 import { newToken } from '../sensors/index.ts';
 import { ingestReadings } from '../sensors/process.ts';
@@ -12,7 +13,7 @@ const DEMO_UNIT = 'Hackfleisch-Theke';
 
 /**
  * Wave-2 demo content: areas Küche and Lager, an incident, a Betriebsbegehung with one finding, a fridge sensor with
- * readings of the last six hours and a document that expires in three weeks. Every part is added only when it is
+ * readings of the last 48 minutes (within the late grace, so its entry is not „nachgetragen“) and a document that expires in three weeks. Every part is added only when it is
  * missing, so this is safe on an organisation seeded before; it never deletes and never backdates an entry (entries
  * are recorded now, the sensor readings carry their own measuring time like any sensor buffer).
  */
@@ -20,6 +21,8 @@ export async function seedDemoWave2(db: Db, org: string, now = new Date()): Prom
   const added: string[] = [];
   const eq = Object.fromEntries((await db.selectFrom('equipment').select(['id', 'name', 'area_id']).where('organization_id', '=', org).where('archived_at', 'is', null).execute()).map((e) => [e.name, e]));
   if (!eq[DEMO_UNIT]) return added;
+  // The server installs incident and Betriebsbegehung at start; the seed may run before it (compose runs it first).
+  await installCommonForAll(db);
   const tpl = Object.fromEntries((await db.selectFrom('check_template').select(['id', 'key', 'area_id']).where('organization_id', '=', org).where('archived_at', 'is', null).execute()).map((t) => [t.key, t]));
   const admin = await db
     .selectFrom('app_user as u')
@@ -85,7 +88,7 @@ export async function seedDemoWave2(db: Db, org: string, now = new Date()): Prom
     added.push('Betriebsbegehung mit Mangel');
   }
 
-  // ---------- A sensor for Kühlschrank 1 with readings every 15 minutes over the last six hours ----------
+  // ---------- A sensor for Kühlschrank 1 with readings every 2 minutes over the last 48 minutes ----------
   const fridge = eq['Kühlschrank 1'];
   if (fridge && tpl.chill && !(await db.selectFrom('sensor_source').select('id').where('organization_id', '=', org).executeTakeFirst())) {
     // The token is never shown: whoever wants to send real values rotates it on the Sensoren page.
@@ -99,7 +102,7 @@ export async function seedDemoWave2(db: Db, org: string, now = new Date()): Prom
       await audit(tx, org, owner, { action: 'sensor_source.created', entityType: 'sensor_source', entityId: s.id, diff: { name: [null, s.name], equipment: [null, fridge.id], template: [null, tpl.chill!.id], field: [null, 'temp'] } });
       return s;
     });
-    const readings = Array.from({ length: 24 }, (_, i) => ({ at: new Date(now.getTime() - (24 - i) * 15 * 60_000).toISOString(), value: Math.round((3.6 + Math.sin(i / 3) * 0.6) * 10) / 10 }));
+    const readings = Array.from({ length: 24 }, (_, i) => ({ at: new Date(now.getTime() - (24 - i) * 2 * 60_000).toISOString(), value: Math.round((3.6 + Math.sin(i / 3) * 0.6) * 10) / 10 }));
     await ingestReadings(db, source, readings, now);
     added.push('Fühler Kühlschrank 1');
   }

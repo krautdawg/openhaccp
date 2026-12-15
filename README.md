@@ -4,10 +4,16 @@ Freie Web-App für die HACCP-Eigenkontrolle kleiner Lebensmittelbetriebe: Restau
 
 Was drin ist:
 
-- **Heute**: die fälligen Kontrollen des Tages als Karten, in drei Tipps erfasst; Grenzwerte mit Rechtsgrundlage; bei einer Abweichung ist die Sofortmaßnahme Pflicht. Am Wandtablet mit Name und PIN.
+- **Heute**: die fälligen Kontrollen des Tages als Karten, in drei Tipps erfasst; Grenzwerte mit Rechtsgrundlage; bei einer Abweichung ist die Sofortmaßnahme Pflicht. Am Wandtablet mit Name und PIN. Dazu Bereiche mit „Bereich abschließen“, Runden über mehrere Geräte, „Vorfall melden“ mit Foto, Checklisten mit „trifft nicht zu“, einmalige und um einen Tag verschobene Kontrollen.
+- **Ohne Netz**: OpenHACCP lässt sich als App installieren (im Browser „Zum Startbildschirm“). Fällt das Netz aus, erfasst Ihr weiter; die Einträge warten verschlüsselt auf dem Gerät und gehen beim nächsten Netz raus, markiert als „offline erfasst“. Was der Server ablehnt (etwa eine falsche PIN), erscheint unter „Nicht gesendet“ und wird neu gesendet oder mit Grund verworfen.
+- **Sprachen beim Erfassen**: Deutsch, Englisch, Türkisch, Polnisch, Rumänisch, Ukrainisch und Arabisch (von rechts nach links), je Person oder je Wandtablet. Die Übersetzungen sind noch nicht von Muttersprachler:innen geprüft. Verwaltung, Protokoll und PDF bleiben auf Deutsch.
+- **Standorte und Bereiche**: mehrere Filialen in einer Organisation, jeweils mit eigenen Geräten, Ruhetagen und Wandtablets; Protokoll und Export lassen sich auf einen Standort beschränken.
+- **Fühler**: Temperaturfühler schicken Werte über `POST /api/v1/ingest/readings`; ein Wert im Grenzwert erledigt die offene Kontrolle, bleibt ein Gerät zu warm, kommt ein Alarm und eine Handmessung auf Heute.
+- **E-Mails**: Abweichungen sofort, Erinnerung vor Fristende, Tagesbericht, Eskalation, Fühler-Alarme, ablaufende Dokumente; jede Art einzeln abbestellbar.
+- **Betriebsbegehung** mit Mängelliste (Frist, zuständig, abschließen).
 - **Protokoll**: jeder Eintrag mit beiden Zeiten, wer gemessen hat, Grenzwert und Quelle; Korrekturen bleiben sichtbar, nichts wird gelöscht; die Einträge sind per Prüfsumme verkettet. Ansicht „Lücken“ zeigt Versäumtes.
 - **Abweichungen** mit Nachkontrolle und Abschluss, **Plan** (Vorlagen, Geräte, Grenzwerte, Ruhetage), **Team** (IfSG-Belehrung, PIN), **Lieferanten**, **Allergene** (14 Gruppen, Allergenblatt als PDF), **HACCP-Konzept** mit Versionen.
-- **Export**: Kontroll-PDF für die Lebensmittelkontrolle, CSV und zeitlich begrenzte Prüf-Links ohne Konto.
+- **Export**: Kontroll-PDF für die Lebensmittelkontrolle (mit Vorfällen, Mängeln und Fühler-Alarmen), CSV, XLSX, Papierformular zum Ausdrucken für den Notfall und zeitlich begrenzte Prüf-Links ohne Konto, auch je Standort.
 - **Einrichtung**: Assistent mit sieben Paketen je Betriebsart (Restaurant, Imbiss, Foodtruck, Bäckerei, Fleischerei, Gemeinschaftsverpflegung, Hofladen).
 
 Aufgebaut auf dem OpenApp-Chassis, abgeleitet aus [OpenVerein](https://github.com/KI-Klub-Werder-e-V/openverein) (`a90c228`, `MODULES.md`). Quellcode: https://github.com/krautdawg/openhaccp
@@ -28,7 +34,17 @@ npm run dev                       # startet Postgres und Mailpit (docker compose
 
 App: http://localhost:5173 (Vite, leitet `/api` an 3401 weiter). API-Doku: http://localhost:3401/api/docs.
 
-Beim ersten Aufruf legst Du die Organisation und den ersten Admin an. Ohne Klicken: `ADMIN_EMAIL=… ADMIN_PASSWORD=… npm run seed:accounts` (optional `TEST_EMAIL`/`TEST_PASSWORD`; mit `SEED_DEMO_DATA=true` bekommt die Organisation zusätzlich die Demo-Küche mit 14 Tagen Einträgen). Öffentliche Demo-Instanz: `DEMO_MODE=true npm run seed:demo`.
+Beim ersten Aufruf legst Du die Organisation und den ersten Admin an. Ohne Klicken: `ADMIN_EMAIL=… ADMIN_PASSWORD=… npm run seed:accounts` (optional `TEST_EMAIL`/`TEST_PASSWORD`; mit `SEED_DEMO_DATA=true` bekommt die Organisation zusätzlich die Demo-Küche mit 14 Tagen Einträgen, Bereichen, einem Vorfall, einer Betriebsbegehung mit Mangel, einem Fühler und einem bald ablaufenden Dokument; ein zweiter Lauf ergänzt nur, was fehlt). Öffentliche Demo-Instanz: `DEMO_MODE=true npm run seed:demo`.
+
+## Fühler anbinden
+
+Unter **Sensoren** legst Du einen Fühler für ein Gerät an und bekommst einmal ein Token. Dein Gateway schickt damit Werte (höchstens 120 Anfragen pro Minute, 256 KB je Anfrage, Werte bis 7 Tage alt):
+
+```sh
+curl -X POST https://haccp.example.org/api/v1/ingest/readings \
+  -H "Authorization: Bearer ohs_…" -H "Content-Type: application/json" \
+  -d '{"readings":[{"at":"2026-12-15T08:00:00Z","value":4.2}]}'
+```
 
 ## Prüfen
 

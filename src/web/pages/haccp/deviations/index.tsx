@@ -179,7 +179,7 @@ function FindingList({ status, onStatus, current, onOpen }: { status: FStatus; o
                     {f.responsible ? ` · ${f.responsible}` : f.status === 'open' ? ' · noch niemand zuständig' : ''}
                   </span>
                   <span className="meta" style={{ display: 'block' }}>
-                    {f.auditName} vom {new Date(f.auditAt).toLocaleDateString('de-DE')}{multiSite ? ` · ${f.siteName}` : ''}{f.areaName ? ` · ${f.areaName}` : ''}
+                    Nicht in Ordnung · {f.auditName} vom {new Date(f.auditAt).toLocaleDateString('de-DE')}{multiSite ? ` · ${f.siteName}` : ''}{f.areaName ? ` · ${f.areaName}` : ''}
                   </span>
                 </span>
                 <FindingPill f={f} />

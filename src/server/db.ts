@@ -10,6 +10,8 @@ pg.types.setTypeParser(1114, (v) => v);
 pg.types.setTypeParser(1182 as never, (v: string) => (v === '{}' ? [] : v.slice(1, -1).split(',')));
 // BIGINT (money in cents, counts) fits a JS number for every realistic amount.
 pg.types.setTypeParser(20, (v) => Number(v));
+// NUMERIC (temperatures, numeric(5,1)) as a number; the chassis stores no money as numeric.
+pg.types.setTypeParser(1700, (v) => Number(v));
 
 type Timestamp = ColumnType<Date, Date | string | undefined, Date | string>;
 
@@ -68,6 +70,7 @@ export interface AppUserTable {
   totp_last_step: number | null;
   passkey_count: Generated<number>;
   overview_layout: Generated<unknown>;
+  person_id: string | null;
 }
 
 export interface WebauthnCredentialTable {
@@ -191,6 +194,17 @@ export interface PersonTable {
   anonymised_at: Date | null;
   created_at: Timestamp;
   updated_at: Timestamp;
+  is_staff: Generated<boolean>;
+  staff_active: Generated<boolean>;
+  kitchen_role: KitchenRole | null;
+  initials: string | null;
+  preferred_language: string | null;
+  employed_from: string | null;
+  employed_until: string | null;
+  pin_hash: string | null;
+  pin_set_at: Date | null;
+  pin_failed: Generated<number>;
+  pin_locked_until: Date | null;
 }
 
 export interface ConsentTable {
@@ -404,6 +418,294 @@ export interface OperatorEventTable {
   detail: unknown;
 }
 
+// ---------- OpenHACCP ----------
+
+export type KitchenRole = 'owner' | 'kitchen_lead' | 'cook' | 'service' | 'helper' | 'trainee' | 'driver' | 'other';
+export type BusinessTypeKey = 'restaurant' | 'imbiss' | 'food_truck' | 'bakery' | 'butcher' | 'catering' | 'farm_shop';
+/** JSON columns: written as JSON strings or objects, read back parsed. */
+type Json<T> = ColumnType<T, T | string, T | string>;
+
+export interface HaccpSettingsTable {
+  organization_id: string;
+  business_type: BusinessTypeKey | null;
+  onboarded_at: Date | null;
+  late_grace_minutes: Generated<number>;
+  ifsg_instruction_months: Generated<number>;
+  lmhv_refresh_months: number | null;
+  oral_allergen_notice: Generated<boolean>;
+  updated_at: Timestamp;
+}
+
+export interface LimitProfileTable {
+  id: Generated<string>;
+  organization_id: string;
+  key: string;
+  version: number;
+  label: string;
+  min_c: number | null;
+  max_c: number | null;
+  loosest_min_c: number | null;
+  loosest_max_c: number | null;
+  legal_basis: string;
+  source_url: string;
+  change_reason: string | null;
+  created_by: string | null;
+  created_at: Timestamp;
+}
+
+export interface EquipmentTable {
+  id: Generated<string>;
+  organization_id: string;
+  name: string;
+  kind: string;
+  location: string | null;
+  limit_profile_key: string | null;
+  identifier: string | null;
+  note: string | null;
+  position: Generated<number>;
+  archived_at: Date | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface CheckTemplateTable {
+  id: Generated<string>;
+  organization_id: string;
+  key: string;
+  name: string;
+  category: string;
+  scope: 'organization' | 'equipment';
+  equipment_kinds: Generated<string[]>;
+  schedule: Json<unknown>;
+  current_version: Generated<number>;
+  retention_years: Generated<number>;
+  position: Generated<number>;
+  active: Generated<boolean>;
+  archived_at: Date | null;
+  pack_key: string | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface CheckTemplateVersionTable {
+  id: Generated<string>;
+  organization_id: string;
+  template_id: string;
+  version: number;
+  definition: Json<unknown>;
+  change_note: string | null;
+  created_by: string | null;
+  created_at: Timestamp;
+}
+
+export interface CheckTemplateEquipmentTable {
+  organization_id: string;
+  template_id: string;
+  equipment_id: string;
+  created_at: Timestamp;
+}
+
+export interface ClosedDayTable {
+  id: Generated<string>;
+  organization_id: string;
+  kind: 'weekly' | 'dates';
+  weekday: number | null;
+  date_from: string | null;
+  date_to: string | null;
+  reason: string | null;
+  created_by: string | null;
+  created_at: Timestamp;
+}
+
+export interface PackInstallTable {
+  id: Generated<string>;
+  organization_id: string;
+  pack_key: string;
+  pack_version: string;
+  result: Json<unknown>;
+  installed_by: string | null;
+  installed_at: Timestamp;
+}
+
+export type DueStatus = 'open' | 'done' | 'missed' | 'skipped';
+
+export interface CheckDueTable {
+  id: Generated<string>;
+  organization_id: string;
+  template_id: string;
+  equipment_id: string | null;
+  due_on: string;
+  slot: string;
+  window_start: Date;
+  window_end: Date;
+  status: Generated<DueStatus>;
+  entry_id: string | null;
+  skip_reason: string | null;
+  resolved_at: Date | null;
+  resolved_by: string | null;
+  follow_up_of_deviation_id: string | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface CheckEntryTable {
+  id: Generated<string>;
+  organization_id: string;
+  seq: number;
+  template_id: string;
+  template_version_id: string;
+  equipment_id: string | null;
+  due_id: string | null;
+  performed_at: Date;
+  recorded_at: Date;
+  performed_by_person_id: string;
+  recorded_by_user_id: string | null;
+  recorded_by_label: string;
+  via: 'personal' | 'station' | 'api';
+  values: Json<Record<string, unknown>>;
+  evaluation: Json<unknown>;
+  outcome: 'ok' | 'deviation';
+  corrective_action: Json<{ key?: string; text: string } | null>;
+  late: boolean;
+  corrects_entry_id: string | null;
+  correction_reason: string | null;
+  prev_hash: string;
+  hash: string;
+}
+
+export interface DeviationTable {
+  id: Generated<string>;
+  organization_id: string;
+  entry_id: string;
+  template_id: string;
+  equipment_id: string | null;
+  detected_at: Date;
+  summary: string;
+  corrective_action: Json<{ key?: string; text: string }>;
+  follow_up_required: Generated<boolean>;
+  follow_up_due_id: string | null;
+  follow_up_entry_id: string | null;
+  note: string | null;
+  status: Generated<'open' | 'closed'>;
+  closed_at: Date | null;
+  closed_by: string | null;
+  close_note: string | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface StaffRecordTable {
+  id: Generated<string>;
+  organization_id: string;
+  person_id: string;
+  kind: 'ifsg_certificate' | 'ifsg_instruction' | 'lmhv_training' | 'other_training';
+  done_on: string;
+  next_due_on: string | null;
+  issuer: string | null;
+  topics: string | null;
+  duration_minutes: number | null;
+  exempt: Generated<boolean>;
+  file_id: string | null;
+  signature_file_id: string | null;
+  note: string | null;
+  created_by: string | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface SupplierTable {
+  id: Generated<string>;
+  organization_id: string;
+  name: string;
+  street: string | null;
+  postal_code: string | null;
+  city: string | null;
+  contact_name: string | null;
+  phone: string | null;
+  email: string | null;
+  products: string | null;
+  approval_number: string | null;
+  note: string | null;
+  archived_at: Date | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface DishTable {
+  id: Generated<string>;
+  organization_id: string;
+  name: string;
+  category: string | null;
+  current_version: Generated<number>;
+  position: Generated<number>;
+  archived_at: Date | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface DishVersionTable {
+  id: Generated<string>;
+  organization_id: string;
+  dish_id: string;
+  version: number;
+  allergens: Json<Record<string, { contains: boolean; source?: string }>>;
+  recipe_note: string | null;
+  valid_from: string;
+  responsible: string | null;
+  created_by: string | null;
+  created_at: Timestamp;
+}
+
+export interface HaccpConceptVersionTable {
+  id: Generated<string>;
+  organization_id: string;
+  version: number;
+  status: Generated<'draft' | 'released'>;
+  scope_note: string | null;
+  change_note: string | null;
+  valid_from: string | null;
+  released_at: Date | null;
+  released_by: string | null;
+  created_by: string | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface HaccpConceptStepTable {
+  id: Generated<string>;
+  organization_id: string;
+  concept_version_id: string;
+  position: number;
+  process_step: string;
+  hazard: string;
+  hazard_kind: 'biological' | 'chemical' | 'physical' | 'allergen';
+  control_measure: string;
+  classification: 'PRP' | 'oPRP' | 'CCP';
+  critical_limit: string | null;
+  monitoring: string | null;
+  corrective_action: string | null;
+  verification: string | null;
+  responsible: string | null;
+  template_id: string | null;
+}
+
+export interface InspectorLinkTable {
+  id: Generated<string>;
+  organization_id: string;
+  token_hash: string;
+  label: string;
+  date_from: string;
+  date_to: string;
+  template_ids: string[] | null;
+  include_staff: Generated<boolean>;
+  expires_at: Date;
+  revoked_at: Date | null;
+  use_count: Generated<number>;
+  last_used_at: Date | null;
+  created_by: string | null;
+  created_at: Timestamp;
+}
+
 export interface Database {
   organization: OrganizationTable;
   app_user: AppUserTable;
@@ -435,6 +737,24 @@ export interface Database {
   idempotency_key: IdempotencyKeyTable;
   instance_setting: InstanceSettingTable;
   operator_event: OperatorEventTable;
+  haccp_settings: HaccpSettingsTable;
+  limit_profile: LimitProfileTable;
+  equipment: EquipmentTable;
+  check_template: CheckTemplateTable;
+  check_template_version: CheckTemplateVersionTable;
+  check_template_equipment: CheckTemplateEquipmentTable;
+  closed_day: ClosedDayTable;
+  pack_install: PackInstallTable;
+  check_due: CheckDueTable;
+  check_entry: CheckEntryTable;
+  deviation: DeviationTable;
+  staff_record: StaffRecordTable;
+  supplier: SupplierTable;
+  dish: DishTable;
+  dish_version: DishVersionTable;
+  haccp_concept_version: HaccpConceptVersionTable;
+  haccp_concept_step: HaccpConceptStepTable;
+  inspector_link: InspectorLinkTable;
 }
 
 export type AppUser = Selectable<AppUserTable>;

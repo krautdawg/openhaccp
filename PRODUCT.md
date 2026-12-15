@@ -45,7 +45,7 @@ Open source (AGPL-3.0), self-hostable, German, built for the kitchen floor rathe
 ## Brand Commitments
 
 - Name: OpenHACCP. Own identity; not the KI Katapult house style, colours or logo.
-- Mail sender `OpenHACCP <noreply@ki-katapult.de>`, problem base `https://haccp.saas-killer.de/problems/`, source `https://github.com/krautdawg/openhaccp`.
+- Mail sender `OpenHACCP <noreply@example.org>`, problem base `https://haccp.saas-killer.de/problems/`, source `https://github.com/krautdawg/openhaccp`.
 
 ## Evidence on Hand
 

@@ -16,7 +16,7 @@ export const BRAND = {
   /** Browser UI colour (address bar on phones); keep it in step with --rail in tokens.css. */
   themeColor: '#0f4c55',
   /** Default sender when neither MAIL_FROM nor the organisation's own sender is set. */
-  mailFrom: 'OpenHACCP <noreply@ki-katapult.de>',
+  mailFrom: 'OpenHACCP <noreply@example.org>',
   /** Base of RFC 9457 problem type URIs. */
   problemBase: 'https://haccp.saas-killer.de/problems/',
   /** Source code link (AGPL: users of a network service may ask for the source). Point it at the product's own repository. */

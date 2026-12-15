@@ -100,7 +100,7 @@ export type Outcome = keyof typeof OUTCOME;
 export const VIA = { personal: 'Persönlich angemeldet', station: 'Station', api: 'API', sensor: 'Fühler' } as const;
 
 /** How an entry reached the server: online (capture null), through a device queue, or from a sensor. */
-export const CAPTURE_MODE = { online: 'online', offline: 'offline erfasst', sensor: 'Fühler' } as const;
+export const CAPTURE_MODE = { online: 'online', offline: 'offline erfasst', sensor: 'Fühler', agent: 'per Assistent erfasst' } as const;
 export type CaptureMode = keyof typeof CAPTURE_MODE;
 
 /** Where a due comes from. */
@@ -247,7 +247,7 @@ export const LABELS_EN = {
   DUE_STATUS: { open: 'Open', done: 'Done', missed: 'Missed', skipped: 'Skipped' },
   OUTCOME: { ok: 'OK', deviation: 'Deviation' },
   VIA: { personal: 'Personal sign-in', station: 'Station', api: 'API', sensor: 'Sensor' },
-  CAPTURE_MODE: { online: 'online', offline: 'recorded offline', sensor: 'sensor' },
+  CAPTURE_MODE: { online: 'online', offline: 'recorded offline', sensor: 'sensor', agent: 'recorded by assistant' },
   DUE_ORIGIN: { plan: 'Plan', follow_up: 'Follow-up check', one_off: 'One-off', sensor: 'Sensor alarm' },
   FINDING_STATUS: { open: 'Open', done: 'Done' },
   NOTIFICATION_KIND: {

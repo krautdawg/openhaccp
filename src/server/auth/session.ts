@@ -67,7 +67,7 @@ async function personalActor(db: Db, t: PersonalToken): Promise<Actor> {
   const demo = config.demoMode || user.is_demo;
   // No step-up ever: `at` stays empty, so actions that need a fresh second factor stay with the person.
   const mfa = { required: !demo && mfaRequired(grants), enrolled: demo || !!user.totp_enabled_at || user.passkey_count > 0, at: null };
-  return { kind: 'user', via: 'token', tokenId: t.id, id: user.id, userId: user.id, name: `${user.name} (Agent: ${t.name})`, organizationId: user.organization_id, grants: capGrants(grants, t), mfa, uiLanguage: user.ui_language };
+  return { kind: 'user', via: 'token', tokenId: t.id, tokenName: t.name, id: user.id, userId: user.id, name: `${user.name} (Agent: ${t.name})`, organizationId: user.organization_id, grants: capGrants(grants, t), mfa, uiLanguage: user.ui_language };
 }
 
 async function tokenActor(db: Db, token: string): Promise<Actor> {

@@ -19,7 +19,7 @@ export const entryListQuery = z.object({
   siteId: z.uuid().optional(),
   areaId: z.uuid().optional(),
   /** online = typed in directly; offline = through a device queue; sensor = from a sensor. */
-  capture: z.enum(['online', 'offline', 'sensor']).optional(),
+  capture: z.enum(['online', 'offline', 'sensor', 'agent']).optional(),
   /** Only entries whose device clock was off by more than two minutes. */
   clockSkew: flag.optional(),
   cursor: z.string().max(200).optional(),

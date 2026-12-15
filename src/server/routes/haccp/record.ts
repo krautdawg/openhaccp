@@ -73,6 +73,7 @@ export const recordRoutes: FastifyPluginAsyncZod = async (app) => {
     if (f.siteId) q = q.where(effectiveSite, '=', f.siteId);
     if (f.areaId) q = q.where(effectiveArea, '=', f.areaId);
     if (f.capture === 'online') q = q.where('e.capture', 'is', null);
+    else if (f.capture === 'agent') q = q.where(sql<boolean>`e.capture->>'agent' is not null`);
     else if (f.capture) q = q.where(sql<string>`e.capture->>'mode'`, '=', f.capture);
     if (f.clockSkew === true) q = q.where(sql<boolean>`abs(coalesce((e.capture->>'clockSkewMs')::numeric, 0)) > ${CLOCK_SKEW_MARK_MS}`);
     if (f.clockSkew === false) q = q.where(sql<boolean>`abs(coalesce((e.capture->>'clockSkewMs')::numeric, 0)) <= ${CLOCK_SKEW_MARK_MS}`);

@@ -14,7 +14,7 @@ Was ein Agent kann, zum Beispiel:
 - fällige Nachweise im Team sehen (IfSG-Belehrung, Hygieneschulung),
 - die Hash-Kette nachrechnen und das PDF für die Lebensmittelkontrolle holen.
 
-Was er nicht kann: Einträge ändern oder löschen (sie sind unveränderlich; eine Korrektur ist ein neuer Eintrag mit Begründung), Zugänge, Rollen oder Schlüssel verwalten, Aktionen mit zweitem Faktor ausführen. Ein Eintrag, den ein Agent erfasst, trägt Deinen Namen mit dem Zusatz „Agent: …“, auch im Änderungsprotokoll.
+Was er nicht kann: Einträge ändern oder löschen (sie sind unveränderlich; eine Korrektur ist ein neuer Eintrag mit Begründung), Zugänge, Rollen oder Schlüssel verwalten, Aktionen mit zweitem Faktor ausführen. Ein Eintrag, den ein Agent erfasst, trägt Deinen Namen mit dem Zusatz „Agent: …“, auch im Änderungsprotokoll. Im Protokoll, im Kontroll-PDF und in den Tabellen-Exporten steht bei ihm „per Assistent erfasst (Name der Verbindung)“. Das Kennzeichen gehört zum Eintrag und ist mit ihm in der Prüfsummenkette gesichert; im Protokoll lässt sich danach filtern.
 
 ### Claude Code
 
@@ -52,7 +52,7 @@ What an agent can do, for example:
 - see staff records that are due (IfSG instruction, hygiene training),
 - verify the hash chain and fetch the PDF for the food inspector.
 
-What it cannot do: change or delete entries (they are unchangeable; a correction is a new entry with a reason), manage accounts, roles or keys, or take actions that need a second factor. An entry an agent records carries your name with the note "Agent: …", in the audit log as well.
+What it cannot do: change or delete entries (they are unchangeable; a correction is a new entry with a reason), manage accounts, roles or keys, or take actions that need a second factor. An entry an agent records carries your name with the note "Agent: …", in the audit log as well. The record, the inspection PDF and the spreadsheet exports show it as "recorded by assistant (name of the connection)". The mark is part of the entry and covered by the checksum chain; the record can be filtered by it.
 
 ### Claude Code
 

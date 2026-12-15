@@ -1,4 +1,4 @@
-import { Clock, CloudOff, CopyCheck, MessageSquareText, PenLine, Thermometer, Timer } from 'lucide-react';
+import { Bot, Clock, CloudOff, CopyCheck, MessageSquareText, PenLine, Thermometer, Timer } from 'lucide-react';
 import type { Entry } from '../../../../shared/haccp/checks.ts';
 import type { EvaluationCheck } from '../../../../shared/haccp/fields.ts';
 import { captureMarks, CLOCK_SKEW_MARK_MS, formatMinutes, formatNumber, formatTemp } from '../../../../shared/haccp/format.ts';
@@ -36,7 +36,7 @@ export function valuesLine(e: Entry, lang: UiLang = 'de') {
 
 /** Icons of the capture marks, in the order captureMarks (shared with CSV and PDF) gives the words. */
 const markIcons = (c: Entry['capture']) =>
-  c ? [c.mode === 'offline' && CloudOff, c.mode === 'sensor' && Thermometer, typeof c.clockSkewMs === 'number' && Math.abs(c.clockSkewMs) > CLOCK_SKEW_MARK_MS && Timer, (c.dueConflict === 'done' || c.dueConflict === 'skipped') && CopyCheck].filter((i) => !!i) : [];
+  c ? [c.mode === 'offline' && CloudOff, c.mode === 'sensor' && Thermometer, !!c.agent && Bot, typeof c.clockSkewMs === 'number' && Math.abs(c.clockSkewMs) > CLOCK_SKEW_MARK_MS && Timer, (c.dueConflict === 'done' || c.dueConflict === 'skipped') && CopyCheck].filter((i) => !!i) : [];
 
 /** "nachgetragen", "korrigiert", "offline erfasst", "Fühler", "Gerätezeit weicht ab" as icon plus word. */
 export function EntryMarks({ e }: { e: Entry }) {

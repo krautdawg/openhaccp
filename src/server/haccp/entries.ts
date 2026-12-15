@@ -189,9 +189,13 @@ export async function recordEntry(db: Db, actor: Actor, input: EntryInput, corre
     if (!siteId) throw new Problem(409, 'no-site', 'Der Betrieb hat keinen Standort.', 'Lege im Plan einen Standort an.');
     const note = input.note?.trim() ? input.note.trim().normalize('NFC') : null;
     if (note && note.length > 1000) throw validation([{ field: 'note', message: 'Höchstens 1000 Zeichen.' }]);
+    // Recorded through an agent connection: the mark is part of the hashed entry, so the record shows it for good.
+    const agent = actor.kind === 'user' && actor.via === 'token' ? (actor.tokenName ?? 'Agent').normalize('NFC').slice(0, 80) : undefined;
     const capture: EntryCapture | null = sync
-      ? cleanCapture<EntryCapture>({ mode: 'offline', deviceId: sync.deviceId, queuedAt: sync.queuedAt, clockSkewMs: Math.round(sync.skewMs), matchedDue: matchedDue || undefined, dueConflict })
-      : null;
+      ? cleanCapture<EntryCapture>({ mode: 'offline', agent, deviceId: sync.deviceId, queuedAt: sync.queuedAt, clockSkewMs: Math.round(sync.skewMs), matchedDue: matchedDue || undefined, dueConflict })
+      : agent
+        ? { mode: 'agent', agent }
+        : null;
 
     const row = {
       id: crypto.randomUUID(),

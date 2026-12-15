@@ -65,14 +65,16 @@ export const naText = (v: { reason: string }, lang: FormatLang = 'de') => `${w(l
 
 /**
  * The marks of an entry beside "nachgetragen" and "korrigiert" (design.md D2): "offline erfasst", "Fühler",
- * "Gerätezeit weicht ab (±n min)" (more than 2 minutes) and "Fälligkeit war schon erledigt". Text, never colour only.
+ * "per Assistent erfasst (Name der Verbindung)", "Gerätezeit weicht ab (±n min)" (more than 2 minutes) and
+ * "Fälligkeit war schon erledigt". Text, never colour only.
  */
-export function captureMarks(capture: { mode?: string; clockSkewMs?: number; dueConflict?: string } | null | undefined, lang: FormatLang = 'de'): string[] {
+export function captureMarks(capture: { mode?: string; agent?: string; clockSkewMs?: number; dueConflict?: string } | null | undefined, lang: FormatLang = 'de'): string[] {
   if (!capture) return [];
   const en = lang === 'en';
   const marks: string[] = [];
   if (capture.mode === 'offline') marks.push(en ? 'recorded offline' : 'offline erfasst');
   if (capture.mode === 'sensor') marks.push(en ? 'sensor' : 'Fühler');
+  if (capture.agent) marks.push(`${en ? 'recorded by assistant' : 'per Assistent erfasst'} (${capture.agent})`);
   if (typeof capture.clockSkewMs === 'number' && Math.abs(capture.clockSkewMs) > CLOCK_SKEW_MARK_MS) {
     const skew = `${capture.clockSkewMs > 0 ? '+' : '−'}${Math.round(Math.abs(capture.clockSkewMs) / 60_000)} min`;
     marks.push(en ? `device clock off (${skew})` : `Gerätezeit weicht ab (${skew})`);

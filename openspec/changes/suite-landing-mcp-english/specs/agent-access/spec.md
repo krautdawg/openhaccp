@@ -25,6 +25,13 @@ Das System MUSS (SHALL) unter Einstellungen → Agenten jeder Person ihre verbun
 - **WHEN** eine Person unter Agenten eine Verbindung widerruft
 - **THEN** antwortet der nächste Aufruf dieses Agenten mit 401
 
+### Requirement: Kennzeichen für Einträge über einen Agenten
+Ein Kontrolleintrag, den eine Person über eine Agenten-Verbindung erfasst, MUSS (SHALL) als solcher gekennzeichnet sein: Der Name der Verbindung steht in den Erfassungsangaben des Eintrags, die die Prüfsummenkette abdeckt. Protokoll, Eintragsansicht, Kontroll-PDF und Tabellen-Exporte zeigen „per Assistent erfasst (Name der Verbindung)“, und das Protokoll lässt sich danach filtern. Wer gemessen hat, bleibt die verbundene Person.
+
+#### Scenario: Eintrag über einen Agenten
+- **WHEN** eine Person über ihre Agenten-Verbindung „Claude“ eine Kontrolle erfasst
+- **THEN** zeigt das Protokoll den Eintrag mit dem Kennzeichen „per Assistent erfasst (Claude)“, der Filter „Per Assistent erfasst“ findet ihn, und die Kettenprüfung bleibt stimmig
+
 ### Requirement: Produktneutraler Agentenzugang
 Der Code des MCP-Servers, von OAuth und der Tokens MUSS (SHALL) frei von Fachbegriffen und Fachimporten des Produkts bleiben; Namen und Anleitung kommen aus der Markendatei, damit jede App der Suite ihn unverändert übernehmen kann.
 

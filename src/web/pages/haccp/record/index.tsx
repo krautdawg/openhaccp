@@ -23,7 +23,7 @@ import { useText, useUiLang, type TextKey } from '../../../lang/index.ts';
 type Option = { id: string; name: string };
 export type Filters = { templates: Option[]; equipment: Option[]; persons: Option[]; sites: Option[]; areas: (Option & { siteId: string })[]; chartUnits: Option[] };
 const FILTER_KEYS = ['from', 'to', 'siteId', 'areaId', 'templateId', 'equipmentId', 'personId', 'outcome', 'capture', 'late', 'corrected', 'clockSkew'] as const;
-const CAPTURE = [{ id: 'online', name: 'haccp.rec.capture.online' }, { id: 'offline', name: 'haccp.rec.capture.offline' }, { id: 'sensor', name: 'haccp.rec.capture.sensor' }] as const;
+const CAPTURE = [{ id: 'online', name: 'haccp.rec.capture.online' }, { id: 'offline', name: 'haccp.rec.capture.offline' }, { id: 'sensor', name: 'haccp.rec.capture.sensor' }, { id: 'agent', name: 'haccp.rec.capture.agent' }] as const;
 const VIEWS: Record<'' | 'luecken' | 'verlauf', TextKey> = { '': 'haccp.rec.view.entries', luecken: 'haccp.rec.view.gaps', verlauf: 'haccp.rec.view.chart' };
 
 /** Protokoll: every entry, newest first, grouped by day; filters in the URL; the entry sheet at /protokoll/:id. */

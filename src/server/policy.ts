@@ -33,6 +33,8 @@ export interface Actor {
   via?: 'token';
   /** the personal token's id when via = 'token' */
   tokenId?: string;
+  /** the personal token's name (the agent connection, for example "Claude") when via = 'token' */
+  tokenName?: string;
 }
 
 /**

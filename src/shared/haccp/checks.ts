@@ -106,7 +106,8 @@ export const entryCorrection = z.object({
 
 /** How an entry was captured (design.md of haccp-wave-2, D2). */
 export const entryCapture = z.object({
-  mode: z.enum(['offline', 'sensor']),
+  mode: z.enum(['offline', 'sensor', 'agent']),
+  agent: z.string().optional(),
   deviceId: z.string().optional(),
   queuedAt: z.string().optional(),
   clockSkewMs: z.number().optional(),

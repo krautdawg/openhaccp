@@ -16,8 +16,8 @@ export interface EntryFilter {
   siteId?: string;
   /** Area of the unit, else of the template. */
   areaId?: string;
-  /** online = no capture object; offline = through a device queue; sensor = from a sensor. */
-  capture?: 'online' | 'offline' | 'sensor';
+  /** online = no capture object; offline = through a device queue; sensor = from a sensor; agent = through an agent connection. */
+  capture?: 'online' | 'offline' | 'sensor' | 'agent';
 }
 
 /** coalesce(entry.site_id, due.site_id, equipment.site_id, default site): the site of any entry, also of form 1. */
@@ -65,6 +65,7 @@ export async function entriesInRange(db: Db, organizationId: string, f: EntryFil
   if (f.siteId) q = q.where(effectiveSite, '=', f.siteId);
   if (f.areaId) q = q.where(effectiveArea, '=', f.areaId);
   if (f.capture === 'online') q = q.where('e.capture', 'is', null);
+  else if (f.capture === 'agent') q = q.where(sql<boolean>`e.capture->>'agent' is not null`);
   else if (f.capture) q = q.where(sql<string>`e.capture->>'mode'`, '=', f.capture);
   const rows = await q.orderBy('e.performed_at').orderBy('e.seq').execute();
   return rows.map((r) => ({ ...r, performer_label: performerLabelOf(r) }));

@@ -84,8 +84,10 @@ describe('tools/call', () => {
     expect(ok.isError, ok.content[0]!.text).toBeFalsy();
     const entry = json(ok) as unknown as { id: string; outcome: string; performerId: string; deviationId: string };
     expect(entry).toMatchObject({ outcome: 'deviation', performerId: k.persons.staff });
-    const row = await ctx.db.selectFrom('check_entry').select(['recorded_by_user_id', 'recorded_by_label', 'via']).where('id', '=', entry.id).executeTakeFirstOrThrow();
+    const row = await ctx.db.selectFrom('check_entry').select(['recorded_by_user_id', 'recorded_by_label', 'via', 'capture']).where('id', '=', entry.id).executeTakeFirstOrThrow();
     expect(row).toMatchObject({ recorded_by_user_id: k.users.staff, via: 'personal' });
+    // The mark sits in the hashed entry: the record, its filter and every export show it; the chain check below still passes.
+    expect(row.capture).toEqual({ mode: 'agent', agent: 'Claude' });
     expect(row.recorded_by_label).toContain('(Agent: Claude)');
     const ev = await ctx.db.selectFrom('audit_event').select('actor_label').where('entity_id', '=', entry.id).executeTakeFirst();
     if (ev) expect(ev.actor_label).toContain('Agent: Claude');
@@ -95,7 +97,18 @@ describe('tools/call', () => {
     const open = json(await call(ctx.app, owner, 'getDeviations', { status: 'open' })) as unknown as { items?: { id: string }[] } | { id: string }[];
     expect(JSON.stringify(open)).toContain(entry.deviationId);
     expect(JSON.stringify(json(await call(ctx.app, owner, 'getRecordEntries', { from: today(), to: today() })))).toContain(entry.id);
+    const byAgent = JSON.stringify(json(await call(ctx.app, owner, 'getRecordEntries', { from: today(), to: today(), capture: 'agent' })));
+    expect(byAgent).toContain(entry.id);
+    expect(JSON.stringify(json(await call(ctx.app, owner, 'getRecordEntries', { from: today(), to: today(), capture: 'online' })))).not.toContain(entry.id);
     expect(json(await call(ctx.app, owner, 'getRecordChainVerify'))).toMatchObject({ ok: true });
+  });
+
+  it('words the agent mark for the record and for exports in both languages', async () => {
+    const { captureMarks } = await import('../../src/shared/haccp/format.ts');
+    const { captureMarksIn } = await import('../../src/server/haccp-export/lang.ts');
+    expect(captureMarks({ mode: 'agent', agent: 'Claude' })).toEqual(['per Assistent erfasst (Claude)']);
+    expect(captureMarks({ mode: 'offline', agent: 'Claude' }, 'en')).toEqual(['recorded offline', 'recorded by assistant (Claude)']);
+    expect(captureMarksIn('en', { mode: 'agent', agent: 'Claude' })).toEqual(['recorded by assistant (Claude)']);
   });
 
   it('cannot bypass the append-only rules or the role: no edit tools, 403 from the route', async () => {

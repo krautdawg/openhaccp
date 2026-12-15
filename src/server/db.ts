@@ -604,9 +604,13 @@ export interface CheckEntryTable {
   client_entry_id: string | null;
 }
 
-/** How an entry of canonical form 2 was captured (design.md D2); null = online. Absent keys are left out. */
+/**
+ * How an entry of canonical form 2 was captured (design.md D2); null = online. Absent keys are left out.
+ * `agent` names the agent connection a person recorded it through (mode 'agent', or beside an offline capture).
+ */
 export interface EntryCapture {
-  mode: 'offline' | 'sensor';
+  mode: 'offline' | 'sensor' | 'agent';
+  agent?: string;
   deviceId?: string;
   queuedAt?: string;
   clockSkewMs?: number;

@@ -50,6 +50,7 @@ export function captureMarksIn(lang: UiLang, capture: Parameters<typeof captureM
   const marks: string[] = [];
   if (capture.mode === 'offline') marks.push(t('exp.mark.offline'));
   if (capture.mode === 'sensor') marks.push(t('exp.mark.sensor'));
+  if (capture.agent) marks.push(t('exp.mark.agent', { agent: capture.agent }));
   if (typeof capture.clockSkewMs === 'number' && Math.abs(capture.clockSkewMs) > CLOCK_SKEW_MARK_MS) marks.push(t('exp.mark.skew', { skew: `${capture.clockSkewMs > 0 ? '+' : '−'}${Math.round(Math.abs(capture.clockSkewMs) / 60_000)}` }));
   if (capture.dueConflict === 'done') marks.push(t('exp.mark.dueDone'));
   if (capture.dueConflict === 'skipped') marks.push(t('exp.mark.dueSkipped'));

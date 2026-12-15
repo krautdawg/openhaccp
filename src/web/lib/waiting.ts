@@ -27,6 +27,6 @@ export function waitingRows(c: OverviewCounts | undefined): WaitingRow[] {
     { label: 'weitere Zugänge einrichten', done: c.setup.users, to: '/einstellungen/zugaenge' },
   ].filter((s) => s.done !== null);
   const open = steps.filter((s) => !s.done);
-  if (open.length) rows.push({ key: 'setup', what: `Einrichtung: noch ${open.length} von ${steps.length} ${steps.length === 1 ? 'Schritt' : 'Schritten'}`, why: `Als Nächstes: ${open[0]!.label}.`, to: open[0]!.to, action: 'Fortsetzen' });
+  if (open.length) rows.push({ key: 'setup', what: `Erste Schritte: ${open.length} von ${steps.length} offen`, why: `Als Nächstes: ${open[0]!.label}.`, to: open[0]!.to, action: 'Fortsetzen' });
   return rows;
 }

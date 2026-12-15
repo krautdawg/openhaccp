@@ -43,9 +43,9 @@
 .rec-kind-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); }
 .rec-kind-head h4 { font-size: var(--text-md); }
 .rec-kind .basis { display: block; color: var(--ink-3); font-size: var(--text-xs); margin-top: 2px; }
-.rec-list { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: grid; gap: var(--s-2); }
-.rec-list li { display: grid; gap: 2px; padding: var(--s-2) var(--s-3); background: var(--ground); border-radius: var(--radius); font-size: var(--text-sm); }
-.rec-list .rec-date { font-weight: 700; font-variant-numeric: tabular-nums; }
+.team-rec-list { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: grid; gap: var(--s-2); }
+.team-rec-list li { display: grid; gap: 2px; padding: var(--s-2) var(--s-3); background: var(--ground); border-radius: var(--radius); font-size: var(--text-sm); }
+.team-rec-list .team-rec-date { font-weight: 700; font-variant-numeric: tabular-nums; }
 .rec-links { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); }
 .rec-links a { display: inline-flex; align-items: center; gap: var(--s-1); min-height: 32px; color: var(--accent); font-weight: 700; text-underline-offset: 3px; }
 .rec-form { display: grid; gap: var(--s-4); margin-top: var(--s-3); padding: var(--s-4); background: var(--ground); border-radius: var(--radius); }

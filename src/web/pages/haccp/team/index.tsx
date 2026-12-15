@@ -220,7 +220,7 @@ function StaffSheet({ id, me, onClose }: { id: string | null; me: Me; onClose: (
                     {state && <DueChip state={state.state} nextDueOn={state.nextDueOn} />}
                   </div>
                   {rows.length > 0 && (
-                    <ul className="rec-list">
+                    <ul className="team-rec-list">
                       {rows.map((r) => <RecordRow key={r.id} r={r} />)}
                     </ul>
                   )}
@@ -244,7 +244,7 @@ function RecordRow({ r }: { r: StaffRecord }) {
   const file = (slot: string) => `/api/v1/staff/records/${r.id}/file?slot=${slot}`;
   return (
     <li>
-      <span><span className="rec-date">{formatDate(r.doneOn)}</span>{r.nextDueOn && <> · nächste bis {formatDate(r.nextDueOn)}</>}{r.exempt && ' · befreit (LMHV § 4 Abs. 2)'}</span>
+      <span><span className="team-rec-date">{formatDate(r.doneOn)}</span>{r.nextDueOn && <> · nächste bis {formatDate(r.nextDueOn)}</>}{r.exempt && ' · befreit (LMHV § 4 Abs. 2)'}</span>
       {(r.issuer || r.durationMinutes) && <span className="muted">{[r.issuer, r.durationMinutes && `${r.durationMinutes} Min.`].filter(Boolean).join(' · ')}</span>}
       {r.topics && <span className="muted">{r.topics}</span>}
       {r.note && <span className="muted">{r.note}</span>}

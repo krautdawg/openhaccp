@@ -176,9 +176,13 @@ function Ticket({ d, big, until, onOpen }: { d: DueView; big: string; until: str
   return onOpen ? <button type="button" className="kit-tile cap-tile" data-s={s.status} onClick={onOpen}>{body}</button> : <div className="kit-tile cap-tile" data-s={s.status}>{body}</div>;
 }
 
+/** Stub label for checks without a clock time. */
+const STUB_WORD: Record<string, string> = { day: 'Tag', week: 'Woche', month: 'Monat' };
+
 /** The day as stubs on a rail: one per due check, in time order, with "x von y erledigt". */
 function Progress({ dues }: { dues: DueView[] }) {
-  const sorted = [...dues].sort((a, b) => a.windowStart.localeCompare(b.windowStart) || a.windowEnd.localeCompare(b.windowEnd));
+  // By deadline: timed checks first, then the day, the week, the month.
+  const sorted = [...dues].sort((a, b) => a.windowEnd.localeCompare(b.windowEnd) || a.windowStart.localeCompare(b.windowStart));
   const settled = dues.filter((d) => d.status !== 'open').length;
   return (
     <section className="kit-day cap-day" aria-label="Fortschritt heute">
@@ -189,7 +193,7 @@ function Progress({ dues }: { dues: DueView[] }) {
           const { icon: Icon, word } = STATUS[s.status];
           return (
             <li key={d.id} data-s={s.status} title={`${d.templateName}${d.equipmentName ? `, ${d.equipmentName}` : ''}: ${s.label ?? word}`}>
-              <span>{/^\d/.test(d.slot) && <span className="kit-day-time">{d.slot}</span>}<Icon size={18} strokeWidth={2.5} aria-hidden /><span className="sr-only">{d.templateName}{d.equipmentName ? `, ${d.equipmentName}` : ''}: {s.label ?? word}</span></span>
+              <span><span className="kit-day-time">{STUB_WORD[d.slot] ?? d.slot}</span><Icon size={18} strokeWidth={2.5} aria-hidden /><span className="sr-only">{d.templateName}{d.equipmentName ? `, ${d.equipmentName}` : ''}: {s.label ?? word}</span></span>
             </li>
           );
         })}

@@ -34,8 +34,8 @@
 /* Closed days: seven 48 px toggles; checked turns petrol soft with the word kept. */
 .onb .onb-days { border: 0; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
 .onb .onb-day-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--s-2); }
-.onb .onb-day { display: flex; align-items: center; gap: var(--s-3); min-height: var(--action-h); padding: 0 var(--s-4); background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: var(--radius-control); cursor: pointer; font-weight: 700; }
-.onb .onb-day input { width: 24px; height: 24px; margin: 0; accent-color: var(--accent); }
+.onb .onb-day { display: flex; align-items: center; gap: var(--s-3); min-height: var(--action-h); padding: 0 var(--s-3); background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: var(--radius-control); cursor: pointer; font-weight: 700; }
+.onb .onb-day input { width: 24px; height: 24px; margin: 0; flex: none; accent-color: var(--accent); }
 .onb .onb-day:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); }
 .onb .onb-day:has(input:disabled) { cursor: default; }
 

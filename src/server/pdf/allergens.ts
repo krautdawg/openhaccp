@@ -25,7 +25,7 @@ const SHORT: Record<AllergenKey, string> = {
 const mm = (v: number) => (v * 72) / 25.4;
 
 /**
- * The allergen folder (LMIDV § 4): a cover with business, date and the oral-information note, one overview table of all
+ * The allergen folder (LMIDV § 4): a cover with business, date and the oral-information note, followed by one overview table of all
  * dishes against the 14 groups ("ja" in bold, "–" otherwise, never colour alone), then one page per dish with the
  * ingredient each allergen comes from. A4 landscape; "Seite x von y" on every page.
  */
@@ -68,10 +68,10 @@ export function renderAllergenSheet(d: AllergenSheetDoc): Promise<Buffer> {
     txt('Hinweis für Gäste', left + 12, y, { size: 11, bold: true, width: width * 0.6 });
     txt('Welche Allergene in einem Gericht stecken, sagt Dir unser Personal. Diese Mappe ist die schriftliche Grundlage dafür und liegt jederzeit zur Einsicht bereit (LMIDV § 4).', left + 12, doc.y + 2, { size: 11, width: width * 0.6 });
   }
-  txt(`Grundlage: ${ALLERGEN_BASIS.basis}. Zusatzstoffe sind nicht Teil dieses Blatts.`, left, bottom - 30, { size: 9, color: C.muted });
+  txt(`Grundlage: ${ALLERGEN_BASIS.basis}. Zusatzstoffe sind nicht Teil dieses Blatts.`, left, doc.y + 12, { size: 9, color: C.muted });
 
-  // Overview: one row per dish, one column per group.
-  y = page('Übersicht');
+  // Overview: one row per dish, one column per group, on the cover while it fits (rows below break to a new page).
+  y = doc.y + 28;
   txt('Übersicht', left, y, { size: 15, bold: true });
   y = doc.y + 8;
   const nameW = width * 0.22;

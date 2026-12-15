@@ -11,6 +11,7 @@ import { notFound, Problem } from '../../http/problem.ts';
 import { requirePermission } from '../../policy.ts';
 import { newToken, notSensorReady } from '../../sensors/index.ts';
 import { closeAlarms } from '../../sensors/process.ts';
+import { assertCanAdd } from '../../limits.ts';
 
 const tags = ['sensors'];
 const idParam = z.object({ id: z.uuid() });
@@ -101,6 +102,7 @@ export const sensorRoutes: FastifyPluginAsyncZod = async (app) => {
     if (!assigned) throw new Problem(422, 'equipment-not-assigned', 'Das Gerät gehört nicht zu dieser Vorlage.', 'Weise die Vorlage im Plan erst dem Gerät zu.');
     const why = notSensorReady(templateDefinition.parse(t.definition), b.fieldKey);
     if (why) throw new Problem(422, 'template-not-sensor-ready', 'Diese Vorlage kann kein Fühler ausfüllen.', why);
+    await assertCanAdd(db, org, 'sensor_source');
     const tok = newToken();
     const id = await db.transaction().execute(async (tx) => {
       const taken = await tx.selectFrom('sensor_source').select('id').where('organization_id', '=', org).where('archived_at', 'is', null).where(sql<string>`lower(name)`, '=', b.name.toLowerCase()).executeTakeFirst();

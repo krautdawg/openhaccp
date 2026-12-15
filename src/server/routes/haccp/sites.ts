@@ -10,6 +10,7 @@ import { regenerateDue } from '../../haccp/due.ts';
 import { assertIfMatch, setETag, versionOf } from '../../http/concurrency.ts';
 import { notFound, Problem } from '../../http/problem.ts';
 import { requirePermission } from '../../policy.ts';
+import { assertCanAdd } from '../../limits.ts';
 
 const tags = ['plan'];
 const idParam = z.object({ id: z.uuid() });
@@ -65,6 +66,7 @@ export const siteRoutes: FastifyPluginAsyncZod = async (app) => {
     requirePermission(actor, 'plan', 'write');
     const org = actor.organizationId;
     const b = req.body;
+    await assertCanAdd(db, org, 'site');
     const id = await db.transaction().execute(async (tx) => {
       const position = b.position ?? Number((await tx.selectFrom('site').select(sql<number>`coalesce(max(position), -1) + 1`.as('p')).where('organization_id', '=', org).executeTakeFirstOrThrow()).p);
       const s = await tx.insertInto('site').values({ organization_id: org, name: b.name, street: b.street || null, postal_code: b.postalCode || null, city: b.city || null, position }).returning('id').executeTakeFirstOrThrow();

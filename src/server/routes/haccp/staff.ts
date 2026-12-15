@@ -31,6 +31,7 @@ import { hashPin, unlockPin } from '../../haccp/pin.ts';
 import { addMonths, kindStates } from '../../haccp/staffDue.ts';
 import { can, requirePermission, type Actor } from '../../policy.ts';
 import { orgToday } from '../../tenant.ts';
+import { assertCanAdd } from '../../limits.ts';
 
 const tags = ['staff'];
 const idParam = z.object({ id: z.uuid() });
@@ -246,6 +247,7 @@ export const staffRoutes: FastifyPluginAsyncZod = async (app) => {
       if (!Buffer.isBuffer(bytes) || bytes.length === 0) throw new Problem(400, 'empty', 'Die Datei ist leer.');
       const mime = sniff(bytes);
       if (!mime) throw new Problem(415, 'file-type', 'Nur PDF, JPEG oder PNG.', 'Fotografier die Bescheinigung oder lad sie als PDF hoch.');
+      await assertCanAdd(db, actor.organizationId, 'file', bytes.length);
       const sha = await putBlob(bytes);
       const col = SLOT_COLUMN[req.query.slot];
       const row = await db.transaction().execute(async (tx) => {

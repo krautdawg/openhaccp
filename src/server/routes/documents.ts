@@ -9,6 +9,7 @@ import { deleteChain, deletionBlocker, lockChain } from '../files/chain.ts';
 import { getBlob, putBlob } from '../files/store.ts';
 import { notFound, Problem } from '../http/problem.ts';
 import { uploadName } from '../http/upload.ts';
+import { assertCanAdd } from '../limits.ts';
 import { orgToday } from '../tenant.ts';
 import { requirePermission, type Actor } from '../policy.ts';
 import { patchOf } from '../../shared/patch.ts';
@@ -199,6 +200,7 @@ export const documentRoutes: FastifyPluginAsyncZod = async (app) => {
       if (q.folderId && q.personId) throw new Problem(400, 'validation', 'Entweder Ordner oder Person.');
       await assertPlace(actor, { folder_id: q.folderId ?? null, person_id: q.personId ?? null }, 'write');
       const bytes = bytesOf(req.body);
+      await assertCanAdd(db, actor.organizationId, 'file', bytes.length);
       const sha = await putBlob(bytes);
       const today = await orgToday(db, actor.organizationId);
       const f = await db.transaction().execute(async (tx) => {
@@ -222,6 +224,7 @@ export const documentRoutes: FastifyPluginAsyncZod = async (app) => {
       const actor = requireActor(req);
       const old = await loadFile(actor, req.params.id, 'write');
       const bytes = bytesOf(req.body);
+      await assertCanAdd(db, actor.organizationId, 'file', bytes.length);
       const sha = await putBlob(bytes);
       const today = await orgToday(db, actor.organizationId);
       const f = await db.transaction().execute(async (tx) => {

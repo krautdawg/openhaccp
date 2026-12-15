@@ -56,6 +56,9 @@ import { languageRoutes } from './routes/language.ts';
 import { isLandingPath, registerLanding } from './landing.ts';
 import { registerAgentEndpoints, registerAgentHooks } from './agents/index.ts';
 import { agentRoutes } from './routes/agents.ts';
+import { extensions, loadExtensions } from './extensions.ts';
+import { writeGuard } from './limits.ts';
+import { sourceRoutes } from './routes/source.ts';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -91,6 +94,7 @@ export function waitText(ms: number) {
 export const reqSerializer = (r: { method: string; url: string; host?: string; hostname?: string }) => ({ method: r.method, url: r.url, host: r.host ?? r.hostname });
 
 export async function buildApp(db: Db, opts: { logger?: boolean; serveWeb?: boolean; authRateLimit?: number; demoSeed?: boolean } = {}) {
+  await loadExtensions();
   const logger = opts.logger ? { serializers: { req: reqSerializer } } : false;
   const app = Fastify({ logger, trustProxy: config.trustProxy.length ? config.trustProxy : false }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
@@ -171,9 +175,12 @@ export async function buildApp(db: Db, opts: { logger?: boolean; serveWeb?: bool
       throw new Problem(403, 'demo', 'In der Demo ist das gesperrt.', 'Zugänge, Rollen, API-Schlüssel, Uploads und Mailserver-Einstellungen lassen sich in der öffentlichen Demo nicht ändern.');
     }
     // Sensor ingest authenticates with the source's own token in its handler: no session, no API key (design.md §4).
-    if ((req.routeOptions.url ?? '') === '/api/v1/ingest/readings') return;
-    req.actor = await actorFromRequest(db, req, reply);
-    if (req.actor?.uiLanguage) req.uiLang = req.actor.uiLanguage;
+    if ((req.routeOptions.url ?? '') !== '/api/v1/ingest/readings') {
+      req.actor = await actorFromRequest(db, req, reply);
+      if (req.actor?.uiLanguage) req.uiLang = req.actor.uiLanguage;
+    }
+    // The one place where an extension may refuse writes (limits.ts); no extension, no refusal.
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) await writeGuard(req);
   });
   registerIdempotency(app, db);
 
@@ -224,6 +231,8 @@ export async function buildApp(db: Db, opts: { logger?: boolean; serveWeb?: bool
   await app.register(manifestRoutes);
   await registerAgentEndpoints(app, db);
   await registerLanding(app, db);
+  await app.register(sourceRoutes);
+  for (const e of extensions) if (e.plugin) await app.register(e.plugin);
 
   const serveWeb = opts.serveWeb ?? existsSync(config.webDist);
   // The app lives under /app (decision D13); its shell keeps the noindex meta of index.html whatever ALLOW_INDEXING says.

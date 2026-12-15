@@ -5,6 +5,7 @@ import { Problem } from '../http/problem.ts';
 import { loadGrants, mfaRequired, type Actor } from '../policy.ts';
 import { config } from '../config.ts';
 import { runFullExport } from '../exports/fullJob.ts';
+import { extensions } from '../extensions.ts';
 
 export type { Job } from './job.ts';
 
@@ -14,6 +15,11 @@ type Handler = (ctx: JobContext) => Promise<{ fileId?: string; result?: unknown 
 /** A product adds its long-running jobs here (and to the job kind check in its migration). */
 const HANDLERS: Record<JobKind, Handler> = { full_export: runFullExport };
 export const JOB_LABEL: Record<JobKind, string> = { full_export: 'Gesamtexport' };
+
+/** A built-in kind, else one an extension registered (extensions.ts). */
+export const extensionJob = (kind: string) => extensions.find((e) => e.jobs?.[kind])?.jobs?.[kind];
+const handlerOf = (kind: string): Handler | undefined => HANDLERS[kind as JobKind] ?? extensionJob(kind)?.run;
+export const jobLabel = (kind: string) => JOB_LABEL[kind as JobKind] ?? extensionJob(kind)?.label ?? kind;
 
 /** A running job whose claim is older than this counts as crashed; it is retried once, then failed. */
 const STALE_MINUTES = 30;
@@ -67,7 +73,9 @@ export async function processJobs(db: Db) {
         const now = await currentActor(tx, job);
         if (JSON.stringify(now.grants) !== JSON.stringify(actor.grants) || now.mfa?.enrolled !== actor.mfa?.enrolled) throw new JobError('Die Rechte haben sich geändert, seit die Aufgabe begann. Bitte neu starten.');
       };
-      const result = await HANDLERS[job.kind]({ db, job, actor, progress, owned });
+      const handler = handlerOf(job.kind);
+      if (!handler) throw new JobError('Diese Art von Aufgabe kennt der Server nicht.');
+      const result = await handler({ db, job, actor, progress, owned });
       await finish({ status: 'done', result_file_id: result.fileId ?? null, result: result.result === undefined ? null : JSON.stringify(result.result) });
     } catch (err) {
       if (!(err instanceof JobError)) console.error('job failed', job.id, job.kind, err);

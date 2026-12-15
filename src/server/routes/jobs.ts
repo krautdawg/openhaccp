@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { requireActor } from '../auth/session.ts';
 import type { JobKind } from '../db.ts';
 import { notFound } from '../http/problem.ts';
-import { JOB_LABEL, type Job } from '../jobs/worker.ts';
+import { extensionJob, jobLabel, type Job } from '../jobs/worker.ts';
 
 /** Where the result of a finished job lives in the web app. */
 const RESULT_PATH: Record<JobKind, string> = { full_export: '/einstellungen/export' };
@@ -26,14 +26,14 @@ export const jobSchema = z.object({
 export const jobDto = (j: Job): z.infer<typeof jobSchema> => ({
   id: j.id,
   kind: j.kind,
-  label: JOB_LABEL[j.kind],
+  label: jobLabel(j.kind),
   status: j.status,
   progress: j.progress,
   detail: j.detail,
   error: j.error,
   resultFileId: j.result_file_id,
   result: (j.result as { succeeded: number; skipped: { id: string; reason: string }[] } | null) ?? null,
-  resultPath: RESULT_PATH[j.kind],
+  resultPath: RESULT_PATH[j.kind] ?? extensionJob(j.kind)?.resultPath ?? '/',
   createdAt: j.created_at.toISOString(),
   finishedAt: j.finished_at?.toISOString() ?? null,
 });

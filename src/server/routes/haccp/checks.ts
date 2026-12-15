@@ -38,6 +38,7 @@ import { dueViewById, siteChoice, todayFor } from '../../haccp/today.ts';
 import { areaCompletionValues, createOneOffDue, localDay, orgTimeZone, postponeDue } from '../../haccp/due.ts';
 import type { Db } from '../../db.ts';
 import { can, isStation, requirePermission, type Actor } from '../../policy.ts';
+import { assertCanAdd } from '../../limits.ts';
 
 const tags = ['checks'];
 const idParam = z.object({ id: z.uuid() });
@@ -239,6 +240,7 @@ export const checkRoutes: FastifyPluginAsyncZod = async (app) => {
       if (!t) throw notFound('Vorlage');
       years = t.retention_years;
     }
+    await assertCanAdd(db, org, 'file', bytes.length);
     const sha = await putBlob(bytes);
     const today = await orgToday(db, org);
     const label = req.query.purpose === 'photo' ? 'Foto' : 'Unterschrift';

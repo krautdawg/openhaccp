@@ -15,6 +15,7 @@ import { generateDueForAll } from './haccp/due.ts';
 import { pruneNotifyAndSync } from './haccp/prune.ts';
 import { runNotifications, sendNotifications } from './notify/index.ts';
 import { installCommonForAll } from './packs/install.ts';
+import { extensions } from './extensions.ts';
 
 assertDataKey();
 // Every start applies pending migrations first (one migrator at a time, see migrate.ts): a deploy needs no manual step.
@@ -71,6 +72,8 @@ const refresh = () =>
     pruneNotifyAndSync(db),
     // Today's dues for every organisation, then open dues whose window closed become missed.
     generateDueForAll(db).then((r) => r.missed && app.log.info(`${r.missed} dues missed`)),
+    // Date-driven work of extensions (extensions.ts).
+    ...extensions.map((e) => e.hourly?.(db)),
   ]).catch((err) => app.log.error(err));
 await refresh();
 setInterval(refresh, 60 * 60 * 1000).unref();

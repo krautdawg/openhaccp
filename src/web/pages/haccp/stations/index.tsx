@@ -8,6 +8,7 @@ import type { Site, StationProfile } from '../../../../shared/haccp/sites.ts';
 import { EmptyState } from '../../../components/kit/EmptyState.tsx';
 import { api } from '../../../lib/api.ts';
 import { useTitle } from '../../../lib/useTitle.ts';
+import { useText } from '../../../lang/index.ts';
 import { ProblemNote } from '../plan/common.tsx';
 import '../../../components/kit/kit.css';
 import '../plan/plan.css';
@@ -16,7 +17,8 @@ interface Station { userId: string; name: string; email: string; status: string;
 
 /** Einstellungen → Stationen: each shared tablet bound to a site, with the languages its team captures in. */
 export function StationsSettingsPage({ me }: { me: Me }) {
-  useTitle('Stationen');
+  const tx = useText();
+  useTitle(tx('haccp.st.title'));
   const canWrite = me.permissions.settings === 'write';
   const list = useQuery({ queryKey: ['stations'], queryFn: () => api<Station[]>('/stations') });
   // Sites are plan data; a reader without plan access sees ids resolved to "Standort" only.
@@ -25,15 +27,15 @@ export function StationsSettingsPage({ me }: { me: Me }) {
 
   return (
     <section aria-labelledby="stations-h" className="plan-stack-tight">
-      <h2 id="stations-h">Stationen</h2>
-      <p className="plan-lede">Eine Station ist ein Zugang für ein gemeinsames Tablet an der Wand. Sie sieht nur die Kontrollen ihres Standorts, und das Team kann dort in seiner Sprache erfassen. Plan, Protokoll und PDF bleiben deutsch.</p>
+      <h2 id="stations-h">{tx('haccp.st.title')}</h2>
+      <p className="plan-lede">{tx('haccp.st.lede')}</p>
       <ProblemNote error={list.error} />
       {list.data?.length === 0 ? (
-        <EmptyState icon={Tablet} title="Noch keine Station." action={canWrite ? <Link className="btn btn-primary" to="/einstellungen/zugaenge">Zu den Zugängen</Link> : undefined}>
-          Leg unter Zugänge einen Zugang mit der Rolle „Station“ an. Danach stellst Du hier Standort und Sprachen ein.
+        <EmptyState icon={Tablet} title={tx('haccp.st.empty')} action={canWrite ? <Link className="btn btn-primary" to="/einstellungen/zugaenge">{tx('haccp.st.toAccess')}</Link> : undefined}>
+          {tx('haccp.st.emptyHint')}
         </EmptyState>
       ) : (
-        <ul className="plan-list" aria-label="Stationen">
+        <ul className="plan-list" aria-label={tx('haccp.st.title')}>
           {list.data?.map((s) => <li key={s.userId}><StationRow s={s} sites={sites.data ?? []} fallback={fallback} canWrite={canWrite} /></li>)}
         </ul>
       )}
@@ -42,25 +44,27 @@ export function StationsSettingsPage({ me }: { me: Me }) {
 }
 
 function StationRow({ s, sites, fallback, canWrite }: { s: Station; sites: Site[]; fallback?: Site; canWrite: boolean }) {
+  const tx = useText();
   const [editing, setEditing] = useState(false);
-  const siteName = s.profile ? (sites.find((x) => x.id === s.profile!.siteId)?.name ?? 'Standort') : `${fallback?.name ?? 'Standard-Standort'} (Standard)`;
+  const siteName = s.profile ? (sites.find((x) => x.id === s.profile!.siteId)?.name ?? tx('haccp.st.site')) : `${fallback?.name ?? tx('haccp.st.defaultSite')} ${tx('haccp.st.default')}`;
   const langs = s.profile?.languages ?? ['de'];
   const start = s.profile?.defaultLanguage ?? 'de';
   return (
     <div className="plan-row-static plan-station">
       <div className="plan-row-main">
-        <span className="plan-row-title">{s.name}{s.status === 'disabled' ? ' (gesperrt)' : ''}</span>
+        <span className="plan-row-title">{s.name}{s.status === 'disabled' ? ` ${tx('haccp.st.disabled')}` : ''}</span>
         <span className="plan-row-meta plan-lock"><MapPin size={14} aria-hidden />{siteName}</span>
-        <span className="plan-row-meta plan-lock"><Languages size={14} aria-hidden />{langs.map((l) => LANG_NAME[l as Lang]).join(', ')} · startet auf {LANG_NAME[start as Lang]}</span>
+        <span className="plan-row-meta plan-lock"><Languages size={14} aria-hidden />{langs.map((l) => LANG_NAME[l as Lang]).join(', ')} · {tx('haccp.st.startsOn', { lang: LANG_NAME[start as Lang] })}</span>
         {editing && <StationForm s={s} sites={sites} fallback={fallback} onDone={() => setEditing(false)} />}
       </div>
-      {canWrite && !editing && <button className="btn" onClick={() => setEditing(true)} aria-label={`${s.name} einstellen`}>Einstellen</button>}
+      {canWrite && !editing && <button className="btn" onClick={() => setEditing(true)} aria-label={tx('haccp.st.setUpName', { name: s.name })}>{tx('haccp.st.setUp')}</button>}
     </div>
   );
 }
 
 function StationForm({ s, sites, fallback, onDone }: { s: Station; sites: Site[]; fallback?: Site; onDone: () => void }) {
   const qc = useQueryClient();
+  const tx = useText();
   const [siteId, setSiteId] = useState(s.profile?.siteId ?? fallback?.id ?? sites[0]?.id ?? '');
   const [languages, setLanguages] = useState<Lang[]>(s.profile?.languages ?? ['de']);
   const [start, setStart] = useState<Lang>(s.profile?.defaultLanguage ?? 'de');
@@ -88,19 +92,19 @@ function StationForm({ s, sites, fallback, onDone }: { s: Station; sites: Site[]
   }
 
   return (
-    <form className="plan-form plan-panel" onSubmit={save} noValidate aria-label={`Station ${s.name} einstellen`}>
-      <ProblemNote error={error} labels={{ siteId: 'Standort', defaultLanguage: 'Startsprache', languages: 'Sprachen' }} />
+    <form className="plan-form plan-panel" onSubmit={save} noValidate aria-label={tx('haccp.st.formLabel', { name: s.name })}>
+      <ProblemNote error={error} labels={{ siteId: tx('haccp.st.site'), defaultLanguage: tx('haccp.st.startLang'), languages: tx('haccp.st.langs') }} />
       {sites.length > 1 && (
         <div className="field">
-          <label htmlFor={`st-site-${s.userId}`}>Standort</label>
+          <label htmlFor={`st-site-${s.userId}`}>{tx('haccp.st.site')}</label>
           <select id={`st-site-${s.userId}`} className="select" value={siteId} onChange={(e) => setSiteId(e.target.value)}>
             {sites.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
-          <span className="hint">Die Station zeigt nur Geräte und Kontrollen dieses Standorts und bietet keinen Wechsel an.</span>
+          <span className="hint">{tx('haccp.st.siteHint')}</span>
         </div>
       )}
       <fieldset className="plan-checks">
-        <legend>Sprachen zur Auswahl</legend>
+        <legend>{tx('haccp.st.langChoice')}</legend>
         {LANGS.map((l) => (
           <label key={l} className="check">
             <input type="checkbox" checked={languages.includes(l)} disabled={languages.length === 1 && languages.includes(l)} onChange={(e) => toggle(l, e.target.checked)} />
@@ -109,15 +113,15 @@ function StationForm({ s, sites, fallback, onDone }: { s: Station; sites: Site[]
         ))}
       </fieldset>
       <div className="field">
-        <label htmlFor={`st-start-${s.userId}`}>Startsprache</label>
+        <label htmlFor={`st-start-${s.userId}`}>{tx('haccp.st.startLang')}</label>
         <select id={`st-start-${s.userId}`} className="select" value={start} onChange={(e) => setStart(e.target.value as Lang)}>
           {languages.map((l) => <option key={l} value={l}>{LANG_NAME[l]}</option>)}
         </select>
-        <span className="hint">Jede Person kann bei der Erfassung umschalten; nach einer Minute springt die Station zurück.</span>
+        <span className="hint">{tx('haccp.st.startHint')}</span>
       </div>
       <div className="plan-form-foot">
-        <button className="btn btn-primary btn-block" disabled={busy || !siteId}>Speichern</button>
-        <button type="button" className="btn btn-ghost" onClick={onDone}>Abbrechen</button>
+        <button className="btn btn-primary btn-block" disabled={busy || !siteId}>{tx('haccp.common.save')}</button>
+        <button type="button" className="btn btn-ghost" onClick={onDone}>{tx('haccp.common.cancel')}</button>
       </div>
     </form>
   );

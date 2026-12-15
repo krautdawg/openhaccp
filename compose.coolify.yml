@@ -12,7 +12,8 @@ services:
       PUBLIC_URL: ${PUBLIC_URL:?}
       COOKIE_SECURE: "true"
       # Only Coolify's proxy (docker networks) may set X-Forwarded-For.
-      TRUST_PROXY: ${TRUST_PROXY:-10.0.0.0/8}
+      # Coolify's proxy reaches the app over the app's own Docker network, which may lie in 10/8 or 172.16/12.
+      TRUST_PROXY: ${TRUST_PROXY:-10.0.0.0/8,172.16.0.0/12}
       DATA_KEY: ${DATA_KEY:?}
       SMTP_URL: ${SMTP_URL:-smtp://localhost:1025}
       MAIL_FROM: ${MAIL_FROM:-OpenApp <noreply@example.org>}

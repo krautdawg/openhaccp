@@ -115,7 +115,8 @@ export type Entry = z.infer<typeof entry>;
 
 export const dueSkip = z.object({ reason: z.string().trim().min(3).max(300), performer: performerInput.nullish() });
 
-export const fileUploadQuery = z.object({ purpose: z.enum(['photo', 'signature']) });
+/** templateId sets how long the file is kept (the template's retention, default 2 years). */
+export const fileUploadQuery = z.object({ purpose: z.enum(['photo', 'signature']), templateId: z.uuid().optional() });
 export const uploadedFile = z.object({ id: z.uuid() });
 
 export { evaluation };

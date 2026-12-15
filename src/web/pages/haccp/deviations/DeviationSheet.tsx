@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
+import { Siren } from 'lucide-react';
 import type { z } from 'zod';
 import type { deviationDetail } from '../../../../shared/haccp/deviations.ts';
 import { StatusPill } from '../../../components/kit/StatusPill.tsx';
@@ -35,6 +36,8 @@ function Body({ d, canWrite }: { d: Detail; canWrite: boolean }) {
   const [busy, setBusy] = useState(false);
   const isOpen = v.status === 'open';
   const followUpOpen = v.followUpRequired && !v.followUpEntryId;
+  // Photo of an incident and of the immediate action (file ids of the entry).
+  const photos = [d.entry.values.photo, d.entry.correctiveAction?.photoFileId].filter((x): x is string => typeof x === 'string');
 
   async function run(call: () => Promise<Detail>) {
     setError(undefined);
@@ -72,10 +75,12 @@ function Body({ d, canWrite }: { d: Detail; canWrite: boolean }) {
       <section className="sheet-section">
         <div className="dev-panel" data-s={v.status}>
           {isOpen ? <StatusPill status="deviation" label="Offen" /> : <StatusPill status="done" label="Abgeschlossen" />}
-          <p className="dev-summary">{v.summary}</p>
+          <p className="dev-summary">{v.incident?.description || v.summary}</p>
+          {v.incident && <span className="dev-kind"><Siren size={16} strokeWidth={2.5} aria-hidden />Vorfall: {v.incident.kind}</span>}
           <p><strong>Sofortmaßnahme:</strong> {v.correctiveAction.text}</p>
           <p className="meta">{v.templateName} · erkannt {dateTimeOf(v.detectedAt)} · gemessen von {d.entry.performerLabel}</p>
         </div>
+        {photos.map((id) => <a key={id} href={`/api/v1/record/files/${id}`} target="_blank" rel="noreferrer" style={{ display: 'block', marginTop: 'var(--s-3)' }}><img className="dev-photo" src={`/api/v1/record/files/${id}`} alt="Foto zum Eintrag" /></a>)}
         <p style={{ marginTop: 'var(--s-3)' }}><Link to={`/protokoll/${d.entry.id}`}>Eintrag Nr. {d.entry.seq} im Protokoll</Link></p>
         {error && <div className="alert alert-error" role="alert" style={{ marginTop: 'var(--s-3)' }}>{error}</div>}
       </section>

@@ -26,13 +26,63 @@
 .rec-what strong { display: block; font-weight: 700; overflow-wrap: anywhere; }
 .rec-what span { color: var(--ink-2); font-size: var(--text-sm); }
 .rec-values { font-variant-numeric: tabular-nums; }
+.rec-row .rec-values { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .rec-row[data-superseded] .rec-values { text-decoration: line-through; color: var(--ink-3); }
 .rec-marks { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); margin-top: 2px; }
 .rec-mark { display: inline-flex; align-items: center; gap: var(--s-1); font-size: var(--text-xs); font-weight: 700; color: var(--ink-2); }
 .rec-mark[data-s='late'] { color: var(--warn); }
 .rec-more { margin-top: var(--s-4); }
 
+/* Remark under an entry */
+.rec-what .rec-note { display: flex; gap: var(--s-1); align-items: baseline; margin-top: 2px; font-size: var(--text-xs); color: var(--ink-2); overflow-wrap: anywhere; }
+.rec-note svg { flex: none; position: relative; top: 2px; }
+
+/* Verlauf: one unit's temperatures on ruled paper. Band = limit, dots = measurements, red triangles = deviations. */
+.chart-controls { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-4); align-items: end; margin-bottom: var(--s-5); }
+.chart-controls .field { min-width: 220px; flex: 1 1 220px; max-width: 360px; }
+.chart-controls .select { width: 100%; }
+.chart-head { display: grid; gap: var(--s-1); padding-bottom: var(--s-3); border-bottom: 1.5px solid var(--ink); margin-bottom: var(--s-3); }
+.chart-head h2 { font-family: var(--font-display); font-stretch: var(--display-stretch); font-size: var(--text-xl); }
+.chart-limit { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.chart-limit small { display: block; font-weight: 400; font-size: var(--text-xs); color: var(--ink-3); }
+.chart-sum { margin: 0; font-size: var(--text-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.chart-plot { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s-2) 0 var(--s-3); }
+.chart-plot > svg { display: block; overflow: visible; }
+.chart-band { fill: var(--ok-soft); }
+.chart-limit-line { stroke: var(--ok); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.chart-grid { stroke: var(--line); stroke-width: 1; }
+.chart-axis { fill: var(--ink-3); font-size: var(--text-xs); font-family: var(--font-text); font-variant-numeric: tabular-nums; }
+.chart-closed { fill: var(--surface-sunk); }
+.chart-hatch { stroke: var(--warn); stroke-width: 1.5; }
+.chart-swatch { stroke: var(--warn); stroke-width: 1; }
+.chart-sensor { fill: none; stroke: var(--ink-3); stroke-width: 1.5; stroke-linejoin: round; }
+.chart-dot { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
+.chart-dev { fill: var(--danger); stroke: var(--surface); stroke-width: 2; stroke-linejoin: round; }
+.chart-dev-label { fill: var(--danger); font-size: var(--text-xs); font-weight: 700; font-family: var(--font-text); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.chart-hit { fill: transparent; cursor: pointer; }
+.chart-plot a:focus-visible { outline: none; }
+.chart-plot a:focus-visible .chart-hit { stroke: var(--focus); stroke-width: 2; }
+.chart-tip { position: absolute; transform: translate(-50%, -100%); display: grid; gap: 2px; padding: var(--s-2) var(--s-3); background: var(--ink); color: var(--ink-inverse-2); border-radius: var(--radius-control); font-size: var(--text-xs); pointer-events: none; white-space: nowrap; box-shadow: var(--shadow-pop); }
+.chart-tip strong { color: var(--ink-inverse); font-size: var(--text-md); font-variant-numeric: tabular-nums; }
+.chart-legend { list-style: none; margin: var(--s-2) var(--s-3) 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); font-size: var(--text-xs); color: var(--ink-2); }
+.chart-legend li { display: inline-flex; align-items: center; gap: var(--s-2); }
+.chart-table-toggle { margin-top: var(--s-4); }
+.chart-table { margin-top: var(--s-3); }
+
+/* Mängel */
+.fnd-row { grid-template-columns: minmax(0, 1fr) auto; }
+.fnd-due { font-variant-numeric: tabular-nums; }
+.dev-kind { display: inline-flex; align-items: center; gap: var(--s-1); font-size: var(--text-xs); font-weight: 700; color: var(--ink); margin-bottom: 2px; }
+.dev-photo { display: block; max-width: 100%; max-height: 240px; border: 1px solid var(--line); border-radius: var(--radius); }
+.fnd-panel { padding: var(--s-4); border: 1.5px solid var(--line-strong); background: var(--surface); border-radius: var(--radius); display: grid; gap: var(--s-2); }
+.fnd-panel[data-s='overdue'] { border-color: var(--warn); background: var(--warn-soft); }
+.fnd-panel[data-s='done'] { border-color: var(--ok); background: var(--ok-soft); }
+.fnd-panel p { margin: 0; }
+.fnd-panel > .kit-pill { justify-self: start; }
+
 /* Entry sheet */
+.es-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-4); }
+.es-actions .btn { min-height: var(--control-h); }
 .rec-check { padding: var(--s-2) 0; border-bottom: 1px solid var(--line); display: grid; gap: 2px; }
 .rec-check:last-child { border-bottom: 0; }
 .rec-check-line { display: flex; justify-content: space-between; gap: var(--s-3); align-items: baseline; }
@@ -79,7 +129,10 @@
   .rec-row { grid-template-columns: 3.75rem minmax(0, 1fr); align-items: start; padding: var(--s-3) var(--s-2); }
   .rec-row > .kit-pill { grid-column: 2; justify-self: start; }
   .dev-row { grid-template-columns: minmax(0, 1fr); }
-  .dev-row > .kit-pill { grid-column: 1; }
+  .dev-row > .kit-pill, .fnd-row > .kit-pill { grid-column: 1; }
+  .fnd-row { grid-template-columns: minmax(0, 1fr); }
+  .chart-controls .segmented { width: 100%; }
+  .chart-controls .segmented button { flex: 1; }
   .cov-wrap { display: none; }
   .cov-days { display: block; }
 }

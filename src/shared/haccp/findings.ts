@@ -15,7 +15,12 @@ export const finding = z.object({
   fieldKey: z.string(),
   title: z.string(),
   siteId: z.uuid(),
+  siteName: z.string(),
   areaId: z.uuid().nullable(),
+  areaName: z.string().nullable(),
+  /** The audit the finding comes from: template name and day of the entry. */
+  auditName: z.string(),
+  auditAt: z.string(),
   responsible: z.string().nullable(),
   dueOn: z.string().nullable(),
   note: z.string().nullable(),
@@ -28,7 +33,7 @@ export const finding = z.object({
   version: z.string(),
 });
 export type Finding = z.infer<typeof finding>;
-export const findingList = z.object({ items: z.array(finding), nextCursor: z.string().nullable() });
+export const findingList = z.object({ items: z.array(finding), nextCursor: z.string().nullable(), overdueCount: z.number() });
 export const findingDetail = z.object({ finding, entry });
 export const findingPatch = z.object({ responsible: z.string().trim().max(120).nullish(), dueOn: z.iso.date().nullish(), note: z.string().trim().max(1000).nullish() });
 export const findingClose = z.object({ note: z.string().trim().min(3).max(1000) });

@@ -1,7 +1,7 @@
-import { Clock, PenLine } from 'lucide-react';
+import { Clock, CloudOff, CopyCheck, MessageSquareText, PenLine, Thermometer, Timer } from 'lucide-react';
 import type { Entry } from '../../../../shared/haccp/checks.ts';
 import type { EvaluationCheck } from '../../../../shared/haccp/fields.ts';
-import { formatMinutes, formatNumber, formatTemp } from '../../../../shared/haccp/format.ts';
+import { captureMarks, formatMinutes, formatNumber, formatTemp } from '../../../../shared/haccp/format.ts';
 
 /** Shared bits of Protokoll and Abweichungen (lane L3). */
 
@@ -30,14 +30,28 @@ export function valuesLine(e: Entry) {
     .join(' · ');
 }
 
-/** "nachgetragen" and "korrigiert" as icon plus word. */
+/** Icon of a capture mark (the word comes from captureMarks, shared with CSV and PDF). */
+const markIcon = (m: string) => (m === 'offline erfasst' ? CloudOff : m === 'Fühler' ? Thermometer : m.startsWith('Gerätezeit') ? Timer : CopyCheck);
+
+/** "nachgetragen", "korrigiert", "offline erfasst", "Fühler", "Gerätezeit weicht ab" as icon plus word. */
 export function EntryMarks({ e }: { e: Entry }) {
-  if (!e.late && !e.correctedByEntryId && !e.correctsEntryId) return null;
+  const capture = captureMarks(e.capture);
+  if (!e.late && !e.correctedByEntryId && !e.correctsEntryId && !capture.length) return null;
   return (
     <span className="rec-marks">
       {e.late && <span className="rec-mark" data-s="late"><Clock size={14} strokeWidth={2.5} aria-hidden />nachgetragen</span>}
       {e.correctedByEntryId && <span className="rec-mark"><PenLine size={14} strokeWidth={2.5} aria-hidden />korrigiert, gilt nicht mehr</span>}
       {e.correctsEntryId && <span className="rec-mark"><PenLine size={14} strokeWidth={2.5} aria-hidden />Korrektur</span>}
+      {capture.map((m) => {
+        const Icon = markIcon(m);
+        return <span className="rec-mark" key={m}><Icon size={14} strokeWidth={2.5} aria-hidden />{m}</span>;
+      })}
     </span>
   );
+}
+
+/** The free remark of the person capturing, one line in lists. */
+export function EntryNote({ note }: { note: string | null }) {
+  if (!note) return null;
+  return <span className="rec-note"><MessageSquareText size={14} strokeWidth={2.5} aria-hidden />{note}</span>;
 }

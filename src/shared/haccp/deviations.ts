@@ -8,6 +8,9 @@ export const deviationListQuery = z.object({
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
   templateId: z.uuid().optional(),
+  /** check = from a planned or on-demand check; incident = from "Vorfall melden". */
+  kind: z.enum(['check', 'incident', 'all']).optional(),
+  siteId: z.uuid().optional(),
   cursor: z.string().max(200).optional(),
 });
 
@@ -18,6 +21,11 @@ export const deviation = z.object({
   templateName: z.string(),
   equipmentId: z.uuid().nullable(),
   equipmentName: z.string().nullable(),
+  kind: z.enum(['check', 'incident']),
+  siteId: z.uuid().nullable(),
+  siteName: z.string().nullable(),
+  /** Only for kind incident: the chosen kind ("Fremdkörper gefunden") and the description. */
+  incident: z.object({ kind: z.string(), description: z.string() }).nullable(),
   detectedAt: z.string(),
   summary: z.string(),
   correctiveAction: z.object({ key: z.string().optional(), text: z.string() }),

@@ -142,7 +142,7 @@ export const de = {
   'round.empty': 'Für diese Vorlage ist gerade nichts offen.',
   'round.heading': 'Runden',
   'round.units': '{count} Geräte',
-  'round.count': '{count} Werte eingegeben',
+  'round.count': 'Eingegeben: {count} von {total}',
   'round.action.own': 'In eigenen Worten …',
 
   // Areas

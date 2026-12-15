@@ -11,7 +11,7 @@ test.use({ viewport: { width: 390, height: 844 } });
 const VO852 = 'https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:02004R0852-20210324';
 
 /**
- * Wave-2 kitchen: the test pack with a third fridge (a round of three), an area "Spülküche" with two yes/no cleaning
+ * Wave-2 kitchen: the test pack, a template "Kühlung Theke" on three counters (a round of three), an area "Spülküche" with two yes/no cleaning
  * checks (area completion), the admin linked to a staff person. Written to the database and through the plan API,
  * because plan and team screens belong to other lanes.
  */
@@ -30,9 +30,14 @@ async function kitchen(page: Page) {
       await db.updateTable('app_user').set({ person_id: p.id }).where('id', '=', admin.id).execute();
     }
     const site = (await db.selectFrom('haccp_settings').select('default_site_id').where('organization_id', '=', org).executeTakeFirstOrThrow()).default_site_id!;
-    const chill = (await db.selectFrom('check_template').select('id').where('organization_id', '=', org).where('key', '=', 'chill').executeTakeFirstOrThrow()).id;
-    const third = await db.insertInto('equipment').values({ organization_id: org, site_id: site, name: 'Getränkekühlung', kind: 'fridge', limit_profile_key: 'chilled' }).returning('id').executeTakeFirstOrThrow();
-    await db.insertInto('check_template_equipment').values({ organization_id: org, template_id: chill, equipment_id: third.id }).execute();
+    // Three units of their own for the round, so earlier specs that recorded the pack's fridges do not matter.
+    const units: string[] = [];
+    for (const name of ['Theke 1', 'Theke 2', 'Theke 3']) units.push((await db.insertInto('equipment').values({ organization_id: org, site_id: site, name, kind: 'display_cabinet', limit_profile_key: 'chilled' }).returning('id').executeTakeFirstOrThrow()).id);
+    const theke = await page.request.post('/api/v1/plan/templates', {
+      data: { name: 'Kühlung Theke', category: 'chill', scope: 'equipment', schedule: { kind: 'daily' }, equipmentIds: units, definition: { schema: 1, fields: [{ key: 'temp', type: 'temperature', label: 'Temperatur', required: true, limit: { fromEquipment: true, profile: 'chilled' } }], rules: [], correctiveActions: [{ key: 'move', label: 'Ware umgelagert' }], legalBasis: 'VO (EG) 852/2004 Anhang II Kap. IX Nr. 5', sourceUrl: VO852 } },
+      headers: { 'idempotency-key': crypto.randomUUID() },
+    });
+    expect(theke.status(), await theke.text()).toBe(201);
     const area = await db.insertInto('area').values({ organization_id: org, site_id: site, name: 'Spülküche', color: 'blue' }).returning('id').executeTakeFirstOrThrow();
     for (const [name, label] of [['Spülmaschine reinigen', 'Siebe gereinigt'], ['Boden Spülküche', 'Boden gewischt']]) {
       const res = await page.request.post('/api/v1/plan/templates', {
@@ -77,16 +82,16 @@ test('incident: kind, description and action make a deviation', async ({ page })
   await expect(page.getByRole('status')).toContainText('Abweichung mit Maßnahme erfasst');
 });
 
-test('a round of three fridges saves three entries', async ({ page }) => {
+test('a round of three counters saves three entries', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Runde: Kühltemperatur/ }).click();
-  const sheet = page.getByRole('dialog', { name: 'Runde: Kühltemperatur' });
+  await page.getByRole('button', { name: /Runde: Kühlung Theke/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Runde: Kühlung Theke' });
   const inputs = sheet.getByRole('textbox');
   await expect(inputs).toHaveCount(3);
   for (let i = 0; i < 3; i++) await inputs.nth(i).fill(['4', '1,5', '6'][i]!);
   await sheet.getByRole('button', { name: /Runde speichern/ }).click();
   await expect(page.getByRole('status')).toContainText('3 Werte gespeichert.');
-  await expect(page.getByRole('button', { name: /Runde: Kühltemperatur/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Runde: Kühlung Theke/ })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 

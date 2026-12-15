@@ -41,10 +41,10 @@ div.cap-tile:hover { background: var(--paper); }
 .cap-go { margin-inline-start: auto; color: var(--ink-3); flex: none; }
 
 /* ---------- Capture panel ---------- */
-.cap { display: grid; gap: var(--s-5); }
+.cap { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
 .cap-lede { color: var(--ink-2); max-width: 60ch; }
 .cap .alert { display: flex; gap: var(--s-2); align-items: baseline; flex-wrap: wrap; }
-.cap-fields { display: grid; gap: var(--s-5); }
+.cap-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
 .cap-field .kit-temp-state:empty { min-height: 0; margin: 0; }
 .cap-field { display: grid; gap: var(--s-2); min-width: 0; }
 .cap-field > label, .cap-field > .label, .cap-choice legend { font-weight: 700; font-size: var(--text-lg); }
@@ -142,7 +142,7 @@ div.cap-tile:hover { background: var(--paper); }
 [dir='rtl'] .dir-icon { transform: scaleX(-1); }
 .cap-bar { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin-bottom: var(--s-3); }
 .cap-site { display: inline-flex; align-items: center; gap: var(--s-2); font-weight: 700; }
-.cap-site select { min-width: 12rem; }
+.cap-site select { min-width: 12rem; min-height: var(--control-h); }
 .cap-lang-btn, .cap-incident, .cap-area-btn { min-height: var(--control-h); gap: var(--s-2); }
 .cap-incident { margin-inline-start: auto; border-color: var(--ink); font-weight: 700; }
 .cap-count { font-weight: 400; color: var(--ink-2); font-variant-numeric: tabular-nums; }
@@ -159,12 +159,12 @@ div.cap-tile:hover { background: var(--paper); }
 .cap-conflicts h2 { font-size: var(--text-xl); }
 .cap-new-btn small { display: block; font-weight: 400; }
 
-.cap-heading { font-size: var(--text-xl); padding-top: var(--s-3); border-top: 1.5px solid var(--ink); }
+.cap-heading { overflow-wrap: anywhere; font-size: var(--text-xl); padding-top: var(--s-3); border-top: 1.5px solid var(--ink); }
 .cap-info { display: flex; gap: var(--s-2); align-items: flex-start; padding: var(--s-3) var(--s-4); background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); max-width: 65ch; }
 .cap-info svg { flex: none; margin-top: 3px; color: var(--ink-2); }
-.cap-na-wrap { display: grid; gap: var(--s-1); }
+.cap-na-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-1); min-width: 0; }
 .cap-na-btn { justify-self: start; min-height: var(--control-h); gap: var(--s-2); color: var(--ink-2); }
-.cap-na { padding: var(--s-3) var(--s-4); border: 1.5px dashed var(--line-strong); border-radius: var(--radius); }
+.cap-na { min-width: 0; overflow-wrap: anywhere; padding: var(--s-3) var(--s-4); border: 1.5px dashed var(--line-strong); border-radius: var(--radius); }
 .cap-due-note { padding: var(--s-3) var(--s-4); background: var(--paper); border: 1px solid var(--line-strong); border-radius: var(--radius); font-weight: 700; }
 .cap-findings { display: flex; gap: var(--s-2); align-items: baseline; }
 .cap-note { min-height: 64px; }
@@ -184,3 +184,7 @@ div.cap-tile:hover { background: var(--paper); }
   .cap-rail { grid-template-columns: 1fr; gap: var(--s-2); }
   .cap-names { grid-template-columns: 1fr; }
 }
+
+/* Long labels on secondary buttons wrap instead of pushing the sheet sideways. */
+.cap-skip-open, .cap-na-btn, .cap-oneoff, .cap-area-btn { white-space: normal; text-align: start; max-width: 100%; height: auto; }
+.cap-area-q { font-weight: 700; font-size: var(--text-lg); max-width: 40ch; }

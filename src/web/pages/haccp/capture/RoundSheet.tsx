@@ -136,7 +136,7 @@ export function RoundSheet({ templateName, dues, station, onClose, onSaved }: { 
             })}
           </ol>
           <div className="cap-save">
-            <BigAction tone="primary" icon={Check} busy={busy} disabled={filled.length === 0} onClick={() => void save()} sub={station ? t('capture.thenPin') : t('round.count', { count: filled.length })}>
+            <BigAction tone="primary" icon={Check} busy={busy} disabled={filled.length === 0} onClick={() => void save()} sub={station ? t('capture.thenPin') : t('round.count', { count: filled.length, total: dues.length })}>
               {t('round.save')}
             </BigAction>
           </div>

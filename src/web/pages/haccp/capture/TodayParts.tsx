@@ -126,7 +126,7 @@ export function AreaSheet({ area, station, onClose, onDone }: { area: { id: stri
         <PerformerStep busy={busy} problem={problem} onPin={(p) => void go(p)} />
       ) : (
         <div className="cap">
-          <p className="cap-lede">{t('area.complete.confirm', { count: area.completable, area: area.name })}</p>
+          <p className="cap-area-q">{t('area.complete.confirm', { count: area.completable, area: area.name })}</p>
           <p className="hint">{t('area.complete.hint')}</p>
           {problem && <p className="alert alert-error" role="alert">{problem.text}</p>}
           <div className="cap-save">

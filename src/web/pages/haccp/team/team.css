@@ -1,0 +1,66 @@
+/* Team and Lieferanten (lane L4). Tokens only. */
+
+.roster { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.roster > li + li { border-top: 1px solid var(--line); }
+.roster-row {
+  display: grid; grid-template-columns: 48px minmax(0, 1fr) auto auto; align-items: center; gap: var(--s-2) var(--s-4);
+  width: 100%; min-height: 72px; padding: var(--s-3) var(--s-4); border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.roster-row:hover { background: var(--surface-sunk); }
+.roster-row[aria-current='true'] { background: var(--accent-soft); }
+.roster-row:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.roster-mark {
+  display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius-control);
+  background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: 700; font-size: var(--text-lg);
+}
+.roster-row[data-inactive] .roster-mark { background: var(--surface-sunk); color: var(--ink-3); }
+.roster-name { display: block; font-weight: 700; font-size: var(--text-md); color: var(--ink); overflow-wrap: anywhere; }
+.roster-meta { display: block; color: var(--ink-3); font-size: var(--text-xs); }
+.roster-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); justify-content: flex-end; }
+.roster-chev { color: var(--ink-3); }
+@media (max-width: 860px) {
+  .roster-row { grid-template-columns: 48px minmax(0, 1fr); }
+  .roster-chips { grid-column: 1 / -1; justify-content: flex-start; }
+  .roster-chev { display: none; }
+}
+
+/* Due chip: kit pill, with its own word per state (never colour alone). */
+.due-chip.kit-pill { height: 32px; white-space: nowrap; }
+.due-chip .due-kind { font-weight: 400; color: var(--ink-2); }
+.due-chip[data-s='overdue'] .due-kind, .due-chip[data-s='ok'] .due-kind { color: inherit; opacity: 0.85; }
+
+.team-summary { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); margin: 0 0 var(--s-4); color: var(--ink-2); font-size: var(--text-sm); }
+.team-summary strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.team-settings { margin-top: var(--s-7); padding-top: var(--s-5); border-top: 1.5px solid var(--ink); max-width: 72ch; }
+.team-settings h2 { font-size: var(--text-xl); margin-bottom: var(--s-2); }
+.team-settings .basis { color: var(--ink-3); font-size: var(--text-xs); }
+.team-settings form { display: grid; gap: var(--s-4); margin-top: var(--s-4); max-width: 30rem; }
+
+/* Records inside the sheet. */
+.rec-kind { padding: var(--s-4) 0; border-bottom: 1px solid var(--line); }
+.rec-kind:last-child { border-bottom: 0; }
+.rec-kind-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.rec-kind-head h4 { font-size: var(--text-md); }
+.rec-kind .basis { display: block; color: var(--ink-3); font-size: var(--text-xs); margin-top: 2px; }
+.rec-list { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: grid; gap: var(--s-2); }
+.rec-list li { display: grid; gap: 2px; padding: var(--s-2) var(--s-3); background: var(--ground); border-radius: var(--radius); font-size: var(--text-sm); }
+.rec-list .rec-date { font-weight: 700; font-variant-numeric: tabular-nums; }
+.rec-links { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); }
+.rec-links a { display: inline-flex; align-items: center; gap: var(--s-1); min-height: 32px; color: var(--accent); font-weight: 700; text-underline-offset: 3px; }
+.rec-form { display: grid; gap: var(--s-4); margin-top: var(--s-3); padding: var(--s-4); background: var(--ground); border-radius: var(--radius); }
+.rec-form .form-row { grid-template-columns: 1fr 1fr; }
+@media (max-width: 520px) { .rec-form .form-row, .sheet .form-row { grid-template-columns: 1fr; } }
+
+.pin-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-3); }
+.pin-row .field { flex: 0 1 12rem; }
+.pin-row .input { font-size: var(--text-lg); letter-spacing: 0.3em; font-variant-numeric: tabular-nums; }
+
+.warn-line { display: flex; gap: var(--s-2); align-items: flex-start; }
+.warn-line svg { flex: none; margin-top: 2px; }
+
+/* Lieferanten */
+.supplier-products { display: block; color: var(--ink-2); font-size: var(--text-sm); }
+.goods-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.goods-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3); background: var(--ground); border-radius: var(--radius); font-size: var(--text-sm); }
+.goods-list time { font-weight: 700; font-variant-numeric: tabular-nums; }

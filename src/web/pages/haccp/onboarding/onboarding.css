@@ -1,0 +1,69 @@
+/* Onboarding wizard (/einrichtung): one calm column; the BigAction sits at the bottom, where the thumb is. */
+.onb .onb-step { max-width: 640px; display: grid; gap: var(--s-4); }
+.onb .onb-step > h2, .onb legend h2 { font-size: var(--text-xl); margin: 0; }
+.onb .meta { font-size: var(--text-sm); color: var(--ink-2); max-width: 60ch; }
+.onb .steps { max-width: 640px; }
+
+/* Business types: big choice rows, the whole row is the target. */
+.onb .onb-types { gap: var(--s-2); }
+.onb .onb-types legend { margin-bottom: var(--s-3); }
+.onb .onb-types label { min-height: 64px; padding: var(--s-3) var(--s-4); background: var(--surface); align-content: center; }
+.onb .onb-types input { width: 24px; height: 24px; top: 0; }
+.onb .onb-types .o { font-size: var(--text-lg); font-weight: 700; }
+
+/* What the pack brings: a plain list with its schedule, then the links. */
+.onb .onb-preview { border-top: 1px solid var(--line-strong); padding-top: var(--s-4); display: grid; gap: var(--s-3); }
+.onb .onb-preview h3 { font-size: var(--text-lg); margin: 0; }
+.onb .onb-preview ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.onb .onb-preview li { display: flex; justify-content: space-between; gap: var(--s-3); padding: var(--s-2) 0; border-bottom: 1px solid var(--line); }
+.onb .onb-preview li .meta { text-align: right; flex: none; }
+.onb .onb-reading summary { min-height: var(--control-h); display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.onb .onb-reading ul { border-top: 0; }
+.onb .onb-reading a { display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--control-h); color: var(--accent); text-underline-offset: 3px; }
+
+/* Equipment rows: checkbox, name, kind and limit. */
+.onb .onb-units { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.onb .onb-units li { display: grid; grid-template-columns: var(--control-h) 1fr auto; gap: var(--s-2); align-items: center; padding: var(--s-2) 0; border-bottom: 1px solid var(--line); }
+.onb .onb-units li[data-off] .onb-unit-body { opacity: 0.55; }
+.onb .onb-unit-on { display: grid; place-items: center; width: var(--control-h); height: var(--control-h); cursor: pointer; }
+.onb .onb-unit-on input { width: 24px; height: 24px; margin: 0; accent-color: var(--accent); }
+.onb .onb-unit-body { display: grid; gap: var(--s-1); min-width: 0; }
+.onb .onb-unit-body .meta { padding-left: 2px; }
+.onb .onb-add { justify-self: start; }
+
+/* Closed days: seven 48 px toggles; checked turns petrol soft with the word kept. */
+.onb .onb-days { border: 0; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.onb .onb-day-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--s-2); }
+.onb .onb-day { display: flex; align-items: center; gap: var(--s-3); min-height: var(--action-h); padding: 0 var(--s-4); background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: var(--radius-control); cursor: pointer; font-weight: 700; }
+.onb .onb-day input { width: 24px; height: 24px; margin: 0; accent-color: var(--accent); }
+.onb .onb-day:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); }
+.onb .onb-day:has(input:disabled) { cursor: default; }
+
+/* Team */
+.onb .onb-added { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1); }
+.onb .onb-added li { display: flex; align-items: center; gap: var(--s-2); font-weight: 700; color: var(--ok); }
+.onb .onb-added li svg { flex: none; }
+.onb .onb-person { padding: var(--s-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.onb .onb-person .btn { justify-self: start; }
+
+.onb .onb-next { margin: 0; padding-left: var(--s-5); display: grid; gap: var(--s-2); }
+
+.onb .onb-foot { display: grid; gap: var(--s-2); margin-top: var(--s-3); }
+.onb .onb-foot .btn-ghost { justify-self: center; min-width: 50%; }
+
+/* The step line counts itself: hidden items on phones would stop a CSS counter. */
+.onb .steps li > span::before { content: attr(data-n) '\2002'; }
+.onb .steps .onb-of { display: none; }
+
+/* Wide screens: the pack preview sits beside the types, so the button stays in reach. */
+@media (min-width: 1180px) {
+  .onb .onb-type-step { max-width: 1120px; grid-template-columns: minmax(0, 640px) minmax(300px, 400px); column-gap: var(--s-7); align-items: start; }
+  .onb .onb-type-step > .onb-types, .onb .onb-type-step > .onb-foot { grid-column: 1; }
+  .onb .onb-type-step > .onb-preview { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: var(--s-5); border-top: 0; padding-top: var(--s-7); }
+}
+
+@media (max-width: 860px) {
+  .onb .steps .onb-of { display: inline; font-weight: 400; color: var(--ink-2); }
+  .onb.page { padding: var(--s-5) var(--s-4) var(--s-7); }
+  .onb .onb-day-grid { grid-template-columns: 1fr 1fr; }
+}

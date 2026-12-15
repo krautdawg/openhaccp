@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { vi } from 'vitest';
 import type { Db } from '../../src/server/db.ts';
 import { recordEntry, type EntryInput } from '../../src/server/haccp/entries.ts';
@@ -77,4 +78,38 @@ export async function haccpOrg(ctx: Ctx) {
 
   const as = (who: keyof typeof cookies) => client(ctx.app, { cookie: cookies[who] });
   return { org, cookies, users, persons, templates, equipment, recordAt, as, owner };
+}
+
+/** The plaintext token of the fixture sensor (tests only; the app shows a token once and keeps its hash). */
+export const SENSOR_TOKEN = 'ohs_testsens0_abcdefghijklmnopqrstuvwxyz012345';
+
+/**
+ * Wave 2 on top of `haccpOrg`: a second site ("Filiale Bahnhof") with its own fridge, an area "Kühlraum" holding both
+ * fridges of the main site, the station bound to the main site in German and Turkish, and a sensor on "Kühlschrank 1".
+ */
+export async function wave2Org(ctx: Ctx) {
+  const base = await haccpOrg(ctx);
+  const { org } = base;
+  const main = (await ctx.db.selectFrom('haccp_settings').select('default_site_id').where('organization_id', '=', org).executeTakeFirstOrThrow()).default_site_id!;
+  const branch = (await ctx.db.insertInto('site').values({ organization_id: org, name: 'Filiale Bahnhof', position: 1 }).returning('id').executeTakeFirstOrThrow()).id;
+  const coldRoom = (await ctx.db.insertInto('area').values({ organization_id: org, site_id: main, name: 'Kühlraum', color: 'blue' }).returning('id').executeTakeFirstOrThrow()).id;
+  await ctx.db.updateTable('equipment').set({ area_id: coldRoom }).where('id', 'in', [base.equipment.fridge, base.equipment.mince]).execute();
+  const chilledProfile = (await ctx.db.selectFrom('equipment').select('limit_profile_key').where('id', '=', base.equipment.fridge).executeTakeFirstOrThrow()).limit_profile_key;
+  const branchFridge = (await ctx.db
+    .insertInto('equipment')
+    .values({ organization_id: org, site_id: branch, name: 'Kühlschrank Bahnhof', kind: 'fridge', limit_profile_key: chilledProfile })
+    .returning('id')
+    .executeTakeFirstOrThrow()).id;
+  await ctx.db.insertInto('check_template_equipment').values({ organization_id: org, template_id: base.templates.chill, equipment_id: branchFridge }).execute();
+  await ctx.db.insertInto('station_profile').values({ user_id: base.users.station, organization_id: org, site_id: main, default_language: 'de', languages: ['de', 'tr'] }).execute();
+  const sensor = (await ctx.db
+    .insertInto('sensor_source')
+    .values({
+      organization_id: org, name: 'Fühler Kühlschrank 1', equipment_id: base.equipment.fridge, template_id: base.templates.chill, field_key: 'temp',
+      token_prefix: 'testsens', token_hash: createHash('sha256').update(SENSOR_TOKEN).digest('hex'), created_by: base.users.owner,
+    })
+    .returning('id')
+    .executeTakeFirstOrThrow()).id;
+  const audit = (await ctx.db.selectFrom('check_template').select('id').where('organization_id', '=', org).where('key', '=', 'internal_audit').executeTakeFirstOrThrow()).id;
+  return { ...base, sites: { main, branch }, areas: { coldRoom }, branchFridge, sensor, auditTemplate: audit };
 }

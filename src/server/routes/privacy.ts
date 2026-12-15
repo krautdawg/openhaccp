@@ -13,6 +13,7 @@ import { anonymise, anonymiseBlockers, recordErasureFile } from '../gdpr/service
 import { notFound, Problem } from '../http/problem.ts';
 import { emailHash } from '../mail/worker.ts';
 import { orgToday } from '../tenant.ts';
+import { OUTCOME, STAFF_RECORD_KIND } from '../../shared/haccp/labels.ts';
 import { isAdmin, requirePermission, requireStepUp } from '../policy.ts';
 
 const tags = ['privacy'];
@@ -51,14 +52,17 @@ export const PERSON_EXPORT: Record<string, string> = {
   kind: 'Art', first_name: 'Vorname', last_name: 'Nachname', company_name: 'Firma', birth_date: 'Geburtsdatum',
   email: 'E-Mail', phone: 'Telefon', street: 'Straße', postal_code: 'PLZ', city: 'Ort', country: 'Land',
   note: 'Notiz', status: 'Status', created_at: 'Erfasst am', legal_hold_reason: 'Löschsperre',
+  is_staff: 'Im Team', staff_active: 'Aktiv im Team', kitchen_role: 'Küchenrolle', initials: 'Initialen',
+  preferred_language: 'Bevorzugte Sprache', employed_from: 'Beschäftigt ab', employed_until: 'Beschäftigt bis',
 };
 /** Technical columns; `custom` goes out as its own section (Weitere Angaben). */
 /** Tables that link to a person: each is in the Art. 15 export, or listed here with the reason (a test checks it). */
 /** A product that adds a table pointing at person adds it to the export below and here. */
-export const ART15_TABLES = ['person', 'consent', 'delivery', 'file', 'task'];
+export const ART15_TABLES = ['person', 'consent', 'delivery', 'file', 'task', 'staff_record', 'check_entry', 'app_user'];
 export const ART15_NOT_EXPORTED: Record<string, string> = { erasure_log: 'records only that an erasure happened (ids), kept to repeat it after a restore' };
 
-export const PERSON_NOT_EXPORTED = ['id', 'organization_id', 'updated_at', 'anonymised_at', 'custom'];
+/** A PIN hash says nothing about the person; the export states only whether a PIN is set. */
+export const PERSON_NOT_EXPORTED = ['id', 'organization_id', 'updated_at', 'anonymised_at', 'custom', 'pin_hash', 'pin_set_at', 'pin_failed', 'pin_locked_until'];
 
 export const privacyRoutes: FastifyPluginAsyncZod = async (app) => {
   const { db } = app;
@@ -158,19 +162,26 @@ export const privacyRoutes: FastifyPluginAsyncZod = async (app) => {
     const p = await personOf(actor.organizationId, req.params.id);
     // Every stored file about the person, with all kept versions.
     const personFiles = () => db.selectFrom('file').where('organization_id', '=', actor.organizationId).where('person_id', '=', p.id);
-    const [consents, mails, files, tasks] = await Promise.all([
+    const [consents, mails, files, tasks, records, entries, accounts] = await Promise.all([
       db.selectFrom('consent').selectAll().where('person_id', '=', p.id).execute(),
       db.selectFrom('delivery').innerJoin('message', 'message.id', 'delivery.message_id').select(['message.subject as Betreff', 'delivery.email as An', 'delivery.status as Status', 'delivery.sent_at as Gesendet']).where('delivery.person_id', '=', p.id).execute(),
       personFiles().select(['name as Datei', 'created_at as Hochgeladen', 'superseded_at as Ersetzt']).execute(),
       db.selectFrom('task').select(['title as Aufgabe', 'note as Notiz', 'due_on as Fällig', 'done_at as Erledigt', 'created_at as Angelegt']).where('person_id', '=', p.id).execute(),
+      db.selectFrom('staff_record').selectAll().where('person_id', '=', p.id).orderBy('done_on').execute(),
+      db.selectFrom('check_entry as e').innerJoin('check_template as t', 't.id', 'e.template_id').leftJoin('equipment as q', 'q.id', 'e.equipment_id').select(['e.seq', 't.name as template', 'q.name as equipment', 'e.performed_at', 'e.outcome', 'e.late']).where('e.performed_by_person_id', '=', p.id).orderBy('e.seq').execute(),
+      db.selectFrom('app_user').select(['id', 'name', 'email', 'status']).where('person_id', '=', p.id).execute(),
     ]);
+    const roles = accounts.length ? await db.selectFrom('role_grant').innerJoin('role', 'role.id', 'role_grant.role_id').select(['role_grant.user_id', 'role.name']).where('role_grant.user_id', 'in', accounts.map((a) => a.id)).execute() : [];
     const auditRows = await db.selectFrom('audit_event').select(['at as Zeit', 'action as Aktion', 'actor_label as Von', 'diff as Änderung']).where('organization_id', '=', actor.organizationId).where('entity_id', '=', p.id).orderBy('id').execute();
     const sections: [string, Row[]][] = [
-      ['Stammdaten', [Object.fromEntries(Object.entries(PERSON_EXPORT).map(([col, label]) => [label, p[col as keyof typeof p]]))]],
+      ['Stammdaten', [{ ...Object.fromEntries(Object.entries(PERSON_EXPORT).map(([col, label]) => [label, p[col as keyof typeof p]])), 'PIN gesetzt': p.pin_hash ? 'ja' : 'nein' }]],
       // Archived fields included: their values are still stored.
       ['Weitere Angaben', [Object.fromEntries((await db.selectFrom('custom_field').select(['id', 'label', 'type']).where('organization_id', '=', actor.organizationId).orderBy('position').execute()).filter((f) => p.custom[f.id] !== undefined).map((f) => [f.label, customText(f.type, p.custom[f.id])]))]],
       ['Einwilligungen', consents.map((c) => ({ Zweck: c.label ?? CONSENT_PURPOSE_LABEL[c.purpose], Quelle: c.source, Text: c.text_version, Erteilt: c.granted_at.toISOString(), Widerrufen: c.withdrawn_at?.toISOString() ?? null }))],
       ['Aufgaben', tasks as Row[]],
+      ['Nachweise', records.map((r) => ({ Art: STAFF_RECORD_KIND[r.kind], Datum: r.done_on, 'Nächste Fälligkeit': r.next_due_on, Aussteller: r.issuer, Themen: r.topics, 'Dauer (Minuten)': r.duration_minutes, Befreit: r.exempt ? 'ja' : null, Notiz: r.note, Datei: r.file_id ? 'ja' : null, Unterschrift: r.signature_file_id ? 'ja' : null }))],
+      ['Kontrollen', entries.map((e) => ({ Nummer: e.seq, Kontrolle: e.template, Gerät: e.equipment, Zeitpunkt: e.performed_at.toISOString(), Ergebnis: OUTCOME[e.outcome], Nachgetragen: e.late ? 'ja' : null }))],
+      ['Zugang', accounts.map((a) => ({ Name: a.name, 'E-Mail': a.email, Status: a.status, Rollen: roles.filter((r) => r.user_id === a.id).map((r) => r.name).join(', ') }))],
       ['E-Mails', mails as Row[]],
       ['Dateien', files as Row[]],
       ['Protokoll', auditRows as Row[]],

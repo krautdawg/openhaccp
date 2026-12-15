@@ -4,12 +4,27 @@ import { audit } from './audit.ts';
 import { hashPassword, passwordProblem } from './auth/password.ts';
 import type { Db } from './db.ts';
 import { createOrganization } from './routes/auth.ts';
+import { initialsOf } from '../shared/haccp/format.ts';
 
 type Account = { email: string; password: string; name: string };
 
+/** Links a staff person to the account if it has none, so the account can record checks. Returns whether it did. */
+async function ensureStaffPerson(tx: Db, organizationId: string, email: string, kitchenRole: 'owner' | 'cook') {
+  const u = await tx.selectFrom('app_user').select(['id', 'name', 'person_id']).where(sql<string>`lower(email)`, '=', email.toLowerCase()).executeTakeFirstOrThrow();
+  if (u.person_id) return false;
+  const parts = u.name.trim().split(/\s+/);
+  const lastName = parts.length > 1 ? parts.pop()! : parts[0]!;
+  const firstName = parts.length ? parts.join(' ') : null;
+  const p = await tx.insertInto('person').values({ organization_id: organizationId, first_name: firstName, last_name: lastName, is_staff: true, kitchen_role: kitchenRole, initials: initialsOf(firstName, lastName).slice(0, 6) }).returning('id').executeTakeFirstOrThrow();
+  await tx.updateTable('app_user').set({ person_id: p.id }).where('id', '=', u.id).execute();
+  await audit(tx, organizationId, null, { action: 'staff.updated', entityType: 'person', entityId: p.id, diff: { userId: [null, u.id] } });
+  return true;
+}
+
 /**
- * Creates the first organisation with an admin (setup finished) and a staff user, for test and staging installs.
- * Idempotent: an existing organisation or user is left as it is, passwords included. Never logs a password.
+ * Creates the first organisation with an admin (Inhaber:in, setup finished) and a staff user (Mitarbeiter:in), for test
+ * and staging installs. Both get a linked person in the team, so both can record checks. Idempotent: an existing
+ * organisation or user is left as it is, passwords included; only a missing team person is added. Never logs a password.
  */
 export async function seedAccounts(db: Db, v: { organizationName: string; admin: Account; user?: Account }) {
   const done: string[] = [];
@@ -31,6 +46,7 @@ export async function seedAccounts(db: Db, v: { organizationName: string; admin:
     } else if (!(await exists(v.admin.email))) {
       throw new Error(`Es gibt schon eine Organisation, aber keinen Zugang ${v.admin.email}. Lege ihn in der Verwaltung an.`);
     } else done.push(`Admin ${v.admin.email} gibt es schon (unverändert)`);
+    if (await ensureStaffPerson(tx, org.id, v.admin.email, 'owner')) done.push(`Admin ${v.admin.email} mit einer Person im Team verknüpft`);
 
     if (v.user) {
       if (await exists(v.user.email)) done.push(`Zugang ${v.user.email} gibt es schon (unverändert)`);
@@ -39,8 +55,9 @@ export async function seedAccounts(db: Db, v: { organizationName: string; admin:
         const user = await tx.insertInto('app_user').values({ organization_id: org.id, email: v.user.email, name: v.user.name, password_hash: await hashPassword(v.user.password) }).returning('id').executeTakeFirstOrThrow();
         await tx.insertInto('role_grant').values({ organization_id: org.id, user_id: user.id, role_id: role.id }).execute();
         await audit(tx, org.id, null, { action: 'user.created', entityType: 'app_user', entityId: user.id });
-        done.push(`Zugang ${v.user.email} (Mitarbeit) angelegt`);
+        done.push(`Zugang ${v.user.email} (Mitarbeiter:in) angelegt`);
       }
+      if (await ensureStaffPerson(tx, org.id, v.user.email, 'cook')) done.push(`Zugang ${v.user.email} mit einer Person im Team verknüpft`);
     }
   });
   return done;

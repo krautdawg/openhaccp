@@ -30,6 +30,17 @@ import { oidcRoutes } from './routes/oidc.ts';
 import { organizationRoutes } from './routes/organization.ts';
 import { systemRoutes } from './routes/system.ts';
 import { personRoutes } from './routes/persons.ts';
+import { planRoutes } from './routes/haccp/plan.ts';
+import { checkRoutes } from './routes/haccp/checks.ts';
+import { recordRoutes } from './routes/haccp/record.ts';
+import { deviationRoutes } from './routes/haccp/deviations.ts';
+import { staffRoutes } from './routes/haccp/staff.ts';
+import { supplierRoutes } from './routes/haccp/suppliers.ts';
+import { allergenRoutes } from './routes/haccp/allergens.ts';
+import { conceptRoutes } from './routes/haccp/concept.ts';
+import { exportRoutes } from './routes/haccp/exports.ts';
+import { inspectRoutes } from './routes/haccp/inspect.ts';
+import { packRoutes } from './routes/haccp/packs.ts';
 import { BRAND } from '../shared/brand.ts';
 
 declare module 'fastify' {
@@ -122,7 +133,7 @@ export async function buildApp(db: Db, opts: { logger?: boolean; serveWeb?: bool
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !oneClick) {
       const type = (req.headers['content-type'] ?? '').split(';')[0]!.trim().toLowerCase();
       // File uploads send raw bytes; octet-stream is not CORS-simple either, so it needs the same preflight.
-      const upload = type === 'application/octet-stream' && /^\/api\/v1\/(files(\/[^/]+\/versions)?|persons\/[^/]+\/files)(\?|$)/.test(req.url);
+      const upload = type === 'application/octet-stream' && /^\/api\/v1\/(files(\/[^/]+\/versions)?|persons\/[^/]+\/files|checks\/files|staff\/records\/[^/]+\/file)(\?|$)/.test(req.url);
       if (type !== 'application/json' && !upload) throw new Problem(415, 'json-required', 'Schreibende Anfragen brauchen einen JSON-Body (Content-Type: application/json).');
       const origin = req.headers.origin;
       // Bearer-token clients carry no ambient credentials, so the origin check only guards cookies.
@@ -160,6 +171,18 @@ export async function buildApp(db: Db, opts: { logger?: boolean; serveWeb?: bool
       await api.register(taskRoutes);
       await api.register(operatorRoutes);
       await api.register(oidcRoutes);
+      // OpenHACCP: one plugin per lane file (design.md §6).
+      await api.register(planRoutes);
+      await api.register(checkRoutes);
+      await api.register(recordRoutes);
+      await api.register(deviationRoutes);
+      await api.register(staffRoutes);
+      await api.register(supplierRoutes);
+      await api.register(allergenRoutes);
+      await api.register(conceptRoutes);
+      await api.register(exportRoutes);
+      await api.register(inspectRoutes);
+      await api.register(packRoutes);
     },
     { prefix: '/api/v1' },
   );

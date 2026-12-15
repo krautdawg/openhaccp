@@ -31,6 +31,10 @@ export const me = z.object({
   mfa: z.object({ required: z.boolean(), enrolled: z.boolean(), oidc: z.boolean().optional(), totp: z.boolean().optional(), passkey: z.boolean().optional() }),
   /** order and hidden sections of the overview (empty order = default) */
   overviewLayout: z.object({ order: z.array(z.string()), hidden: z.array(z.string()) }).default({ order: [], hidden: [] }),
+  /** The team person linked to this account: entries are recorded as this person. null = cannot record yet. */
+  staffPersonId: z.uuid().nullable().default(null),
+  /** A shared-device account (only the Station role): the app shows Heute and Allergene only. */
+  station: z.boolean().default(false),
 });
 
 /** Answer of a password login when the account uses TOTP: no session yet, only a short-lived ticket. */
@@ -66,6 +70,21 @@ export const overviewCounts = z.object({
   persons: z.number().int().nullable(),
   myTasks: z.number().int(),
   openTasks: z.number().int(),
-  setup: z.object({ mfa: z.boolean().nullable(), orgDetails: z.boolean(), persons: z.boolean().nullable(), users: z.boolean().nullable() }),
+  setup: z.object({
+    mfa: z.boolean().nullable(),
+    orgDetails: z.boolean(),
+    persons: z.boolean().nullable(),
+    users: z.boolean().nullable(),
+    /** The onboarding wizard is finished; null without write access to the plan. */
+    haccp: z.boolean().nullable().default(null),
+  }),
+  /** Open dues of today; null without read access to checks. */
+  openDues: z.number().int().nullable().default(null),
+  /** Missed dues of the last 7 days; null without read access to checks. */
+  missedDues: z.number().int().nullable().default(null),
+  /** Open deviations; null without read access to deviations. */
+  openDeviations: z.number().int().nullable().default(null),
+  /** Active staff with a record due within 30 days, overdue or missing; null without read access to staff. */
+  staffDue: z.number().int().nullable().default(null),
 });
 export type OverviewCounts = z.infer<typeof overviewCounts>;

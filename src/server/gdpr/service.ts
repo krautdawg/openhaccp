@@ -35,11 +35,16 @@ export async function anonymise(tx: Db, organizationId: string, personId: string
   await lockErasures(tx, organizationId);
   await tx.selectFrom('person').select('id').where('id', '=', personId).where('organization_id', '=', organizationId).forUpdate().executeTakeFirstOrThrow();
   const today = await orgToday(tx, organizationId);
+  // Initials and is_staff stay: entries keep "<initials> (anonymisiert)" as performer; the entries themselves stay
+  // untouched (record duty, VO (EG) 852/2004 Art. 5 Abs. 4), and their hash holds no names, so the chain stays valid.
   await tx
     .updateTable('person')
-    .set({ kind: 'natural', first_name: null, last_name: ANONYMOUS, company_name: null, birth_date: null, email: null, phone: null, street: null, postal_code: null, city: null, note: null, custom: sql`'{}'::jsonb`, anonymised_at: new Date(), updated_at: new Date() })
+    .set({ kind: 'natural', first_name: null, last_name: ANONYMOUS, company_name: null, birth_date: null, email: null, phone: null, street: null, postal_code: null, city: null, note: null, custom: sql`'{}'::jsonb`, anonymised_at: new Date(), updated_at: new Date(), pin_hash: null, pin_set_at: null, pin_failed: 0, pin_locked_until: null, preferred_language: null, kitchen_role: null, employed_from: null, employed_until: null })
     .where('id', '=', personId)
     .execute();
+  await tx.updateTable('app_user').set({ person_id: null }).where('person_id', '=', personId).execute();
+  // Staff records go; their files are the person's files and follow the file logic below (kept under hold).
+  const recordIds = (await tx.deleteFrom('staff_record').where('person_id', '=', personId).returning('id').execute()).map((r) => r.id);
   // Tasks about the person ("Müller zurückrufen") go with their audit trail.
   const taskIds = (await tx.deleteFrom('task').where('person_id', '=', personId).returning('id').execute()).map((t) => t.id);
   // Deletable files of the person go; vouchers in retention and files on hold stay.
@@ -57,7 +62,7 @@ export async function anonymise(tx: Db, organizationId: string, personId: string
   await tx.deleteFrom('consent').where('person_id', '=', personId).execute();
   // Audit entries keep what happened and when, not the values (the trigger allows exactly this inside the scrub).
   await sql`select set_config('ov.scrub', 'on', true)`.execute(tx);
-  await tx.updateTable('audit_event').set({ diff: null }).where('organization_id', '=', organizationId).where('entity_id', 'in', [personId, ...fileIds, ...taskIds]).where('diff', 'is not', null).execute();
+  await tx.updateTable('audit_event').set({ diff: null }).where('organization_id', '=', organizationId).where('entity_id', 'in', [personId, ...fileIds, ...taskIds, ...recordIds]).where('diff', 'is not', null).execute();
   await sql`select set_config('ov.scrub', 'off', true)`.execute(tx);
   // Full exports contain the person; they are recreated on demand, never kept past an erasure.
   await tx.deleteFrom('file').where('organization_id', '=', organizationId).where('purpose', '=', 'export').execute();

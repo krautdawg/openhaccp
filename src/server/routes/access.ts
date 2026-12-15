@@ -26,6 +26,9 @@ import { maskCustom, maskDiff, visibleDiffKeys } from '../persons/custom.ts';
 import { overviewCounts } from '../../shared/auth.ts';
 import { type Actor, can, level, loadGrants, MODULES, requirePermission, requireStepUp, RESTRICTABLE_FIELDS, restrictedFields, requirePerson } from '../policy.ts';
 import { patchOf } from '../../shared/patch.ts';
+import { haccpCounts } from '../haccp/query.ts';
+import { staffDueCount } from '../haccp/staffDue.ts';
+import { orgToday } from '../tenant.ts';
 
 CONSTRAINT_MESSAGES.role_organization_id_name_key = 'Eine Rolle mit diesem Namen gibt es schon.';
 
@@ -118,7 +121,7 @@ export const accessRoutes: FastifyPluginAsyncZod = async (app) => {
       .where('app_user.status', '=', 'active')
       .where('app_user.password_hash', 'is not', null)
       .executeTakeFirstOrThrow();
-    if (n.n === 0) throw new Problem(409, 'last-admin', 'Mindestens ein aktiver Zugang muss die Rolle Admin behalten.');
+    if (n.n === 0) throw new Problem(409, 'last-admin', 'Mindestens ein aktiver Zugang muss die Rolle Inhaber:in behalten.');
   }
 
   async function newInvite(tx: Db, userId: string) {
@@ -435,12 +438,19 @@ export const accessRoutes: FastifyPluginAsyncZod = async (app) => {
         n(db.selectFrom('task').select(count).where('organization_id', '=', org).where('done_at', 'is', null)),
         level(actor, 'settings') === 'write' ? n(db.selectFrom('app_user').select(count).where('organization_id', '=', org).where('status', '=', 'active')) : null,
       ]);
+      const today = await orgToday(db, org);
+      const haccp = can(actor, 'checks', 'read') || can(actor, 'deviations', 'read') ? await haccpCounts(db, org, today) : null;
+      const settings = level(actor, 'plan') === 'write' ? await db.selectFrom('haccp_settings').select('onboarded_at').where('organization_id', '=', org).executeTakeFirst() : null;
       return {
         persons,
         myTasks,
         openTasks,
+        openDues: can(actor, 'checks', 'read') ? haccp!.openDues : null,
+        missedDues: can(actor, 'checks', 'read') ? haccp!.missedDues : null,
+        openDeviations: can(actor, 'deviations', 'read') ? haccp!.openDeviations : null,
+        staffDue: can(actor, 'staff', 'read') ? await staffDueCount(db, org, today) : null,
         // Critical actions (new accesses, roles, exports) need the second factor, so it comes first for whoever does them.
-        setup: { mfa: actor.mfa && (actor.mfa.required || level(actor, 'settings') === 'write') ? actor.mfa.enrolled : null, orgDetails: !!(o.street && o.postal_code && o.city && o.email), persons: persons === null ? null : persons > 0, users: users === null ? null : users > 1 },
+        setup: { mfa: actor.mfa && (actor.mfa.required || level(actor, 'settings') === 'write') ? actor.mfa.enrolled : null, orgDetails: !!(o.street && o.postal_code && o.city && o.email), persons: persons === null ? null : persons > 0, users: users === null ? null : users > 1, haccp: settings === null ? null : !!settings?.onboarded_at },
       };
     },
   );

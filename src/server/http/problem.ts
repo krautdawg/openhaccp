@@ -21,6 +21,8 @@ export const unauthorized = () => new Problem(401, 'unauthorized', 'Bitte melde 
 export const forbidden = (permission: string) =>
   new Problem(403, 'forbidden', 'Dafür fehlt Dir die Berechtigung.', `Benötigt: ${permission}`, { permission });
 export const notFound = (what = 'Eintrag') => new Problem(404, 'not-found', `${what} nicht gefunden.`);
+/** A route whose handler a later build step fills in (it already checks permissions and validates its input). */
+export const notImplemented = () => new Problem(501, 'not-implemented', 'Das ist noch nicht gebaut.', 'Diese Funktion folgt in Kürze.');
 export const conflict = (detail: string) => new Problem(409, 'conflict', 'Konflikt mit vorhandenen Daten.', detail);
 
 const base = BRAND.problemBase;

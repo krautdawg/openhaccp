@@ -11,6 +11,7 @@ import { migrate } from './migrate.ts';
 import { endOidcMfaSessions } from './auth/session.ts';
 import { replayErasures } from './gdpr/service.ts';
 import { pruneIdempotencyKeys } from './http/idempotency.ts';
+import { generateDueForAll } from './haccp/due.ts';
 
 assertDataKey();
 // Every start applies pending migrations first (one migrator at a time, see migrate.ts): a deploy needs no manual step.
@@ -60,6 +61,8 @@ const refresh = () =>
     pruneIdempotencyKeys(db),
     pruneWebhookDeliveries(db),
     pruneJobs(db),
+    // Today's dues for every organisation, then open dues whose window closed become missed.
+    generateDueForAll(db).then((r) => r.missed && app.log.info(`${r.missed} dues missed`)),
   ]).catch((err) => app.log.error(err));
 await refresh();
 setInterval(refresh, 60 * 60 * 1000).unref();

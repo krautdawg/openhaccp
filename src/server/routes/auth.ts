@@ -12,7 +12,8 @@ import { destroySession, insertSession, requireActor, setSessionCookie, sha256 }
 import type { AppUser, Db } from '../db.ts';
 import { Problem } from '../http/problem.ts';
 import { blindIndex, decrypt, encrypt } from '../crypto.ts';
-import { type Actor, level, loadGrants, mfaRequired, MODULES, requireStepUp, type Grant, restrictedFields, requirePerson } from '../policy.ts';
+import { type Actor, isStation, level, loadGrants, mfaRequired, MODULES, requireStepUp, type Grant, restrictedFields, requirePerson } from '../policy.ts';
+import { ensureDefaultProfiles } from '../haccp/limits.ts';
 import { newSecret, otpauthUri, recoveryCodes, verifyCode } from '../auth/totp.ts';
 import { sendSystemMail } from '../mail/system.ts';
 import { baseUrlOf } from '../tenant.ts';
@@ -45,6 +46,8 @@ async function meOf(db: Db, user: AppUser, grants?: Grant[], session?: Actor['mf
     // This session's second factor may come from the identity provider (#140) instead of TOTP or a passkey.
     mfa: { required: !config.demoMode && !org.is_demo && mfaRequired(g), enrolled: config.demoMode || org.is_demo || !!user.totp_enabled_at || user.passkey_count > 0 || !!session?.oidc, oidc: !!session?.oidc, totp: !!user.totp_enabled_at, passkey: user.passkey_count > 0 },
     overviewLayout: user.overview_layout as { order: string[]; hidden: string[] },
+    staffPersonId: user.person_id,
+    station: isStation(actor),
   };
 }
 
@@ -565,6 +568,8 @@ export async function createOrganization(tx: Db, v: { name: string; isDemo: bool
     .returningAll()
     .executeTakeFirstOrThrow();
   await sql`select ov_seed_builtin_roles(${org.id}::uuid)`.execute(tx);
+  // Every organisation starts with the default limit profiles (design.md §7), each with its legal basis.
+  await ensureDefaultProfiles(tx, org.id);
   const admin = await tx.selectFrom('role').select('id').where('organization_id', '=', org.id).where('builtin_key', '=', 'admin').executeTakeFirstOrThrow();
   await tx.insertInto('role_grant').values({ organization_id: org.id, user_id: user.id, role_id: admin.id }).execute();
   return { org, user };

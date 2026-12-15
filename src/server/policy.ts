@@ -29,7 +29,23 @@ export interface Actor {
   mfa?: { required: boolean; enrolled: boolean; at: Date | null; oidc?: boolean };
   /** A signed-in user's chosen interface language (null = none); absent for API tokens. */
   uiLanguage?: 'de' | 'en' | null;
+  /** 'token': a user acting through an agent's personal token (agents/tokens.ts), with narrowed grants. */
+  via?: 'token';
+  /** the personal token's id when via = 'token' */
+  tokenId?: string;
 }
+
+/**
+ * Product part of the agent access (agents/, decision D16): API tags that are not modules, and the module their routes
+ * check, so a token limited to some modules sees them. A product without such tags leaves this empty.
+ */
+export const TAG_MODULES: Partial<Record<string, Module>> = { record: 'checks', sensors: 'plan', notify: 'plan', packs: 'plan', organization: 'settings' };
+
+/**
+ * Product part of the agent access: API paths (without /api/v1) that are never agent tools. Here: the offline queue of
+ * a device (it may carry entries measured up to 30 days ago: an agent records now, like a person) and raw uploads.
+ */
+export const AGENT_HIDDEN_PATHS = /^\/(sync\/|ingest\/|checks\/files$|staff\/records\/\{[^}]+\}\/file$)/;
 
 /**
  * Modules whose data needs the second factor, and built-in roles that always need it. Admins must set one up (they can
@@ -83,7 +99,7 @@ export function restrictedFields(actor: Actor, module: Module = 'persons'): Set<
 
 /** Account security (second factor, sessions), keys and accesses are for the person at the keyboard: never an API key. */
 export function requirePerson(actor: Actor) {
-  if (actor.kind !== 'user') throw new Problem(403, 'person-required', 'Das geht nur angemeldet im Browser, nicht mit einem API-Schlüssel oder Agenten-Token.');
+  if (actor.kind !== 'user' || actor.via === 'token') throw new Problem(403, 'person-required', 'Das geht nur angemeldet im Browser, nicht mit einem API-Schlüssel oder Agenten-Token.');
 }
 
 /** A shared-device account: signed in, and every role it holds is the built-in Station role. */

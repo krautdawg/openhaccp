@@ -18,6 +18,9 @@ export const inspectionExportRequest = z
   })
   .refine((r) => r.to >= r.from && span(r.from, r.to) <= MAX_DAYS, { path: ['to'], message: 'Höchstens 366 Tage, Ende nicht vor dem Beginn.' });
 
+/** The templates an export can cover, for the export form (readers need no plan right). */
+export const exportTemplateList = z.array(z.object({ id: z.uuid(), name: z.string(), category: z.string(), archived: z.boolean() }));
+
 export const csvExportQuery = z.object({ from: day, to: day, templateIds: z.string().max(4000).optional() });
 
 export const inspectorLink = z.object({

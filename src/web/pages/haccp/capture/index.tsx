@@ -35,6 +35,8 @@ export function TodayPage({ me }: { me: Me }) {
   useTitle(useText()('haccp.today.title'));
   const uiLang = useUiLang().lang;
   const [lang, setLang] = useState<Lang>(() => baseLang(me, uiLang));
+  // The UI language can arrive (or change) after mount; follow it unless this device chose a capture language.
+  useEffect(() => setLang(baseLang(me, uiLang)), [me, uiLang]);
   return (
     <CaptureScope lang={lang} className="cap-scope">
       <TodayInner me={me} setLang={(l) => { setDeviceLang(l); setLang(l); }} />
@@ -80,6 +82,7 @@ function TodayInner({ me, setLang }: { me: Me; setLang: (l: Lang) => void }) {
     void qc.invalidateQueries({ queryKey: ['today'] });
     void qc.invalidateQueries({ queryKey: ['overview-counts'] });
   };
+  const uiText = useText();
   // Jetzt dran for managers: deviations and staff records; missed checks are on this page already.
   const waiting = manager ? waitingRows(counts.data).filter((r) => r.key !== 'missed') : [];
   const date = new Date().toLocaleDateString(`${lang}-u-nu-latn`, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -209,7 +212,7 @@ function TodayInner({ me, setLang }: { me: Me; setLang: (l: Lang) => void }) {
 
         {waiting.length > 0 && (
           <aside className="aside" aria-labelledby="cap-now" lang="de" dir="ltr">
-            <h2 id="cap-now">Jetzt dran</h2>
+            <h2 id="cap-now">{uiText('haccp.today.now')}</h2>
             <ol className="waiting">
               {waiting.map((r) => (
                 <li key={r.key}>

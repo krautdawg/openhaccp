@@ -1214,6 +1214,7 @@ const de = {
   'haccp.al.short.sulphites': "Sulfite",
   'haccp.al.short.lupin': "Lupi­nen",
   'haccp.al.short.molluscs': "Weich­tiere",
+  'haccp.today.now': "Jetzt dran",
   // @de-end
 } as const;
 
@@ -2427,6 +2428,7 @@ const en: Record<keyof typeof de, string> = {
   'haccp.al.short.sulphites': "Sul­phites",
   'haccp.al.short.lupin': "Lupin",
   'haccp.al.short.molluscs': "Mol­luscs",
+  'haccp.today.now': "Needs attention",
   // @en-end
 };
 

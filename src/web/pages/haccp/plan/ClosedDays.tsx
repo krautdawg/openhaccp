@@ -7,7 +7,7 @@ import type { ClosedDay } from '../../../../shared/haccp/plan.ts';
 import { EmptyState } from '../../../components/kit/EmptyState.tsx';
 import { Field } from '../../../components/Field.tsx';
 import { api } from '../../../lib/api.ts';
-import { ProblemNote } from './common.tsx';
+import { ProblemNote, useSites } from './common.tsx';
 
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 const localToday = () => new Date().toLocaleDateString('sv-SE');
@@ -19,8 +19,14 @@ export function ClosedDaysPage({ canWrite }: { canWrite: boolean }) {
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
   const [formKey, setFormKey] = useState(0);
-  const weekly = new Map(list.data?.filter((d) => d.kind === 'weekly').map((d) => [d.weekday!, d]));
-  const ranges = list.data?.filter((d) => d.kind === 'dates') ?? [];
+  const sites = useSites();
+  const many = (sites.data?.length ?? 0) > 1;
+  // '' = every site; with one site everything is for every site.
+  const [scope, setScope] = useState('');
+  const siteId = scope || null;
+  const weekly = new Map(list.data?.filter((d) => d.kind === 'weekly' && d.siteId === siteId).map((d) => [d.weekday!, d]));
+  const ranges = list.data?.filter((d) => d.kind === 'dates' && d.siteId === siteId) ?? [];
+  const siteName = siteId ? sites.data?.find((x) => x.id === siteId)?.name : undefined;
 
   async function run(fn: () => Promise<unknown>) {
     setBusy(true);
@@ -36,22 +42,32 @@ export function ClosedDaysPage({ canWrite }: { canWrite: boolean }) {
       setBusy(false);
     }
   }
-  const toggle = (day: number) => run(() => (weekly.has(day) ? api(`/plan/closed-days/${weekly.get(day)!.id}`, { method: 'DELETE' }) : api('/plan/closed-days', { method: 'POST', body: { kind: 'weekly', weekday: day } })));
+  const toggle = (day: number) => run(() => (weekly.has(day) ? api(`/plan/closed-days/${weekly.get(day)!.id}`, { method: 'DELETE' }) : api('/plan/closed-days', { method: 'POST', body: { kind: 'weekly', weekday: day, siteId } })));
 
   async function addRange(ev: FormEvent<HTMLFormElement>) {
     ev.preventDefault();
     const f = new FormData(ev.currentTarget);
     const dateFrom = String(f.get('dateFrom'));
-    if (await run(() => api('/plan/closed-days', { method: 'POST', body: { kind: 'dates', dateFrom, dateTo: String(f.get('dateTo')) || dateFrom, reason: String(f.get('reason')) || undefined } }))) setFormKey((k) => k + 1);
+    if (await run(() => api('/plan/closed-days', { method: 'POST', body: { kind: 'dates', dateFrom, dateTo: String(f.get('dateTo')) || dateFrom, reason: String(f.get('reason')) || undefined, siteId } }))) setFormKey((k) => k + 1);
   }
 
   return (
     <div className="plan-stack">
       <p className="plan-lede">An Ruhetagen entstehen keine Fälligkeiten, und das Kontroll-PDF zeigt den Tag als Ruhetag statt als Lücke. Trägst Du heute nachträglich ein, entfallen die offenen Kontrollen von heute. Vergangene Tage lassen sich nicht nachträglich schließen.</p>
-      <ProblemNote error={error} labels={{ dateFrom: 'Von', dateTo: 'Bis' }} />
+      <ProblemNote error={error} labels={{ dateFrom: 'Von', dateTo: 'Bis', siteId: 'Standort' }} />
+      {many && (
+        <div className="field plan-narrow">
+          <label htmlFor="cd-site">Ruhetage für</label>
+          <select id="cd-site" className="select" value={scope} onChange={(e) => setScope(e.target.value)}>
+            <option value="">Alle Standorte</option>
+            {sites.data?.map((x) => <option key={x.id} value={x.id}>nur {x.name}</option>)}
+          </select>
+          <span className="hint">Ruhetage für alle Standorte gelten zusätzlich zu denen eines Standorts.</span>
+        </div>
+      )}
 
       <section aria-labelledby="cd-weekly">
-        <h2 id="cd-weekly" className="plan-h">Jede Woche geschlossen</h2>
+        <h2 id="cd-weekly" className="plan-h">Jede Woche geschlossen{siteName ? `: ${siteName}` : ''}</h2>
         <div className="plan-days" role="group" aria-labelledby="cd-weekly">
           {DAYS.map((d) => (
             <label key={d} className="plan-day">
@@ -63,7 +79,7 @@ export function ClosedDaysPage({ canWrite }: { canWrite: boolean }) {
       </section>
 
       <section aria-labelledby="cd-dates">
-        <h2 id="cd-dates" className="plan-h">Urlaub und Betriebsferien</h2>
+        <h2 id="cd-dates" className="plan-h">Urlaub und Betriebsferien{siteName ? `: ${siteName}` : ''}</h2>
         {canWrite && (
           <form key={formKey} className="plan-form plan-panel" onSubmit={addRange} noValidate>
             <div className="form-row">

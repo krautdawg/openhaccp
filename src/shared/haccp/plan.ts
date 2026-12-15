@@ -20,6 +20,8 @@ export const equipment = z.object({
   position: z.number(),
   archivedAt: z.string().nullable(),
   templateIds: z.array(z.uuid()),
+  siteId: z.uuid(),
+  areaId: z.uuid().nullable(),
   updatedAt: z.string(),
   /** ETag for If-Match. */
   version: z.string(),
@@ -35,6 +37,9 @@ export const equipmentCreate = z.object({
   note: z.string().trim().max(1000).nullish(),
   position: z.number().int().optional(),
   templateIds: z.array(z.uuid()).max(50).optional(),
+  /** Absent: the default site. */
+  siteId: z.uuid().optional(),
+  areaId: z.uuid().nullish(),
 });
 export const equipmentPatch = equipmentCreate.partial();
 
@@ -74,6 +79,9 @@ export const template = z.object({
   archivedAt: z.string().nullable(),
   packKey: z.string().nullable(),
   equipmentIds: z.array(z.uuid()),
+  /** null = every site. */
+  siteId: z.uuid().nullable(),
+  areaId: z.uuid().nullable(),
   updatedAt: z.string(),
   /** ETag for If-Match. */
   version: z.string(),
@@ -93,6 +101,8 @@ export const templateCreate = z.object({
   schedule,
   retentionYears: z.number().int().min(1).max(30).optional(),
   equipmentIds: z.array(z.uuid()).max(100).optional(),
+  siteId: z.uuid().nullish(),
+  areaId: z.uuid().nullish(),
   definition: templateDefinition,
 });
 export const templatePatch = z.object({
@@ -102,15 +112,17 @@ export const templatePatch = z.object({
   position: z.number().int().optional(),
   equipmentIds: z.array(z.uuid()).max(100).optional(),
   retentionYears: z.number().int().min(1).max(30).optional(),
+  siteId: z.uuid().nullish(),
+  areaId: z.uuid().nullish(),
 });
 export const templateVersionCreate = z.object({ definition: templateDefinition, changeNote: z.string().trim().min(3).max(500) });
 
-export const closedDay = z.object({ id: z.uuid(), kind: z.enum(['weekly', 'dates']), weekday: z.number().nullable(), dateFrom: z.string().nullable(), dateTo: z.string().nullable(), reason: z.string().nullable() });
+export const closedDay = z.object({ id: z.uuid(), kind: z.enum(['weekly', 'dates']), weekday: z.number().nullable(), dateFrom: z.string().nullable(), dateTo: z.string().nullable(), reason: z.string().nullable(), siteId: z.uuid().nullable() });
 export type ClosedDay = z.infer<typeof closedDay>;
 export const closedDayList = z.array(closedDay);
 export const closedDayCreate = z.union([
-  z.object({ kind: z.literal('weekly'), weekday: isoWeekday, reason: z.string().trim().max(200).optional() }),
-  z.object({ kind: z.literal('dates'), dateFrom: day, dateTo: day, reason: z.string().trim().max(200).optional() }),
+  z.object({ kind: z.literal('weekly'), weekday: isoWeekday, reason: z.string().trim().max(200).optional(), siteId: z.uuid().nullish() }),
+  z.object({ kind: z.literal('dates'), dateFrom: day, dateTo: day, reason: z.string().trim().max(200).optional(), siteId: z.uuid().nullish() }),
 ]);
 
 export const haccpSettings = z.object({
@@ -118,12 +130,13 @@ export const haccpSettings = z.object({
   onboardedAt: z.string().nullable(),
   lateGraceMinutes: z.number(),
   oralAllergenNotice: z.boolean(),
+  defaultSiteId: z.uuid().nullable(),
   updatedAt: z.string(),
   /** ETag for If-Match. */
   version: z.string(),
 });
 export type HaccpSettings = z.infer<typeof haccpSettings>;
-export const haccpSettingsPatch = z.object({ lateGraceMinutes: z.number().int().min(5).max(1440).optional(), oralAllergenNotice: z.boolean().optional() });
+export const haccpSettingsPatch = z.object({ lateGraceMinutes: z.number().int().min(5).max(1440).optional(), oralAllergenNotice: z.boolean().optional(), defaultSiteId: z.uuid().optional() });
 
 /** Re-exported for forms that edit inline limits. */
 export { httpsUrl, legalBasis };

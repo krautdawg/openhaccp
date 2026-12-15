@@ -1,15 +1,19 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BUSINESS_TYPE } from '../../../../shared/haccp/labels.ts';
+import { label } from '../../../../shared/haccp/labels.ts';
 import type { HaccpSettings } from '../../../../shared/haccp/plan.ts';
 import { api } from '../../../lib/api.ts';
 import { Basis, ProblemNote, useSites } from './common.tsx';
+import { useText, useUiLang } from '../../../lang/index.ts';
+
 
 const GRACE = [15, 30, 60, 120, 240];
 
 /** Einstellungen: when an entry counts as "nachgetragen", and whether allergens are told orally. */
 export function SettingsPage({ canWrite }: { canWrite: boolean }) {
   const qc = useQueryClient();
+  const tx = useText();
+  const { lang } = useUiLang();
   const s = useQuery({ queryKey: ['plan', 'settings'], queryFn: () => api<HaccpSettings>('/plan/settings') });
   const [error, setError] = useState<unknown>();
   const [saved, setSaved] = useState(false);
@@ -37,34 +41,34 @@ export function SettingsPage({ canWrite }: { canWrite: boolean }) {
   return (
     <form key={s.data.version} className="plan-form plan-narrow" onSubmit={save} noValidate>
       <ProblemNote error={error} />
-      {saved && <p className="alert alert-ok" role="status">Gespeichert.</p>}
+      {saved && <p className="alert alert-ok" role="status">{tx('haccp.common.saved')}</p>}
       <fieldset disabled={!canWrite} className="plan-fieldset">
         <div className="field">
-          <label htmlFor="st-grace">Als „nachgetragen“ markieren nach</label>
+          <label htmlFor="st-grace">{tx('haccp.settings.grace')}</label>
           <select id="st-grace" name="grace" className="select" defaultValue={s.data.lateGraceMinutes}>
-            {grace.map((m) => <option key={m} value={m}>{m < 60 ? `${m} Minuten` : m === 60 ? '1 Stunde' : `${m / 60} Stunden`}</option>)}
+            {grace.map((m) => <option key={m} value={m}>{m < 60 ? tx('haccp.settings.minutes', { n: m }) : m === 60 ? tx('haccp.settings.hour') : tx('haccp.settings.hours', { n: m / 60 })}</option>)}
           </select>
-          <span className="hint">Liegt zwischen Messen und Speichern mehr Zeit, steht der Eintrag im Protokoll als „nachgetragen“. Eine Kontrolle nach Ende ihres Zeitfensters gilt immer als nachgetragen.</span>
+          <span className="hint">{tx('haccp.settings.graceHint')}</span>
         </div>
         {(sites.data?.length ?? 0) > 1 && (
           <div className="field">
-            <label htmlFor="st-site">Standard-Standort</label>
+            <label htmlFor="st-site">{tx('haccp.settings.defaultSite')}</label>
             <select id="st-site" name="site" className="select" defaultValue={s.data.defaultSiteId ?? ''}>
               {sites.data?.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
             </select>
-            <span className="hint">Hier landen neue Geräte, wenn Du nichts anderes wählst, und hier arbeiten Stationen ohne eigenen Standort.</span>
+            <span className="hint">{tx('haccp.settings.defaultSiteHint')}</span>
           </div>
         )}
         <label className="check plan-check-block">
           <input type="checkbox" name="oral" defaultChecked={s.data.oralAllergenNotice} />
           <span>
-            Gäste bekommen Allergen-Infos mündlich
-            <span className="hint">Dann muss ein gut sichtbarer Hinweis sagen, dass Ihr auf Nachfrage Auskunft gebt, und die schriftliche Allergenliste muss im Betrieb bereitliegen. <Basis basis="LMIDV § 4" sourceUrl="https://www.gesetze-im-internet.de/lmidv/__4.html" /></span>
+            {tx('haccp.settings.oral')}
+            <span className="hint">{tx('haccp.settings.oralHint')} <Basis basis="LMIDV § 4" sourceUrl="https://www.gesetze-im-internet.de/lmidv/__4.html" /></span>
           </span>
         </label>
       </fieldset>
-      {s.data.businessType && <p className="plan-row-meta">Betriebsart: {BUSINESS_TYPE[s.data.businessType]}</p>}
-      {canWrite && <button className="btn btn-primary btn-block" disabled={busy}>Speichern</button>}
+      {s.data.businessType && <p className="plan-row-meta">{tx('haccp.settings.businessType', { type: label(lang, 'BUSINESS_TYPE', s.data.businessType) })}</p>}
+      {canWrite && <button className="btn btn-primary btn-block" disabled={busy}>{tx('haccp.common.save')}</button>}
     </form>
   );
 }

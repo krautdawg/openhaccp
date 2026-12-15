@@ -9,21 +9,23 @@ import { LimitsPage } from './Limits.tsx';
 import { SettingsPage } from './Settings.tsx';
 import { AreasPage, SitesPage } from './Sites.tsx';
 import { TemplatesPage } from './Templates.tsx';
+import { useText } from '../../../lang/index.ts';
 import './plan.css';
 
 const TABS = [
-  { to: '/plan/vorlagen', label: 'Vorlagen' },
-  { to: '/plan/geraete', label: 'Geräte' },
-  { to: '/plan/grenzwerte', label: 'Grenzwerte' },
-  { to: '/plan/ruhetage', label: 'Ruhetage' },
-  { to: '/plan/standorte', label: 'Standorte' },
-  { to: '/plan/bereiche', label: 'Bereiche' },
-  { to: '/plan/einstellungen', label: 'Einstellungen' },
-];
+  { to: '/plan/vorlagen', label: 'haccp.plan.tab.templates' },
+  { to: '/plan/geraete', label: 'haccp.plan.tab.equipment' },
+  { to: '/plan/grenzwerte', label: 'haccp.plan.tab.limits' },
+  { to: '/plan/ruhetage', label: 'haccp.plan.tab.closed' },
+  { to: '/plan/standorte', label: 'haccp.plan.tab.sites' },
+  { to: '/plan/bereiche', label: 'haccp.plan.tab.areas' },
+  { to: '/plan/einstellungen', label: 'haccp.plan.tab.settings' },
+] as const;
 
 /** Plan: what is checked when, on which unit, against which limit. Write access for Inhaber:in and Küchenleitung. */
 export function PlanPage({ me }: { me: Me }) {
-  useTitle('Plan');
+  const tx = useText();
+  useTitle(tx('haccp.plan.title'));
   const canWrite = me.permissions.plan === 'write';
   const nav = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
@@ -34,9 +36,9 @@ export function PlanPage({ me }: { me: Me }) {
   }, [pathname]);
   return (
     <div className="page plan">
-      <PageHead title="Plan" intro="Was wann wo geprüft wird: Vorlagen, Geräte, Grenzwerte, Ruhetage, Standorte und Bereiche." />
-      <nav ref={nav} className="subnav" aria-label="Plan">
-        {TABS.map((t) => <NavLink key={t.to} to={t.to}>{t.label}</NavLink>)}
+      <PageHead title={tx('haccp.plan.title')} intro={tx('haccp.plan.intro')} />
+      <nav ref={nav} className="subnav" aria-label={tx('haccp.plan.title')}>
+        {TABS.map((t) => <NavLink key={t.to} to={t.to}>{tx(t.label)}</NavLink>)}
       </nav>
       <Routes>
         <Route index element={<Navigate to="vorlagen" replace />} />

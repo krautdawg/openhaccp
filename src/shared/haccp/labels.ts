@@ -166,3 +166,152 @@ export const FIELD_TYPES = Object.keys(FIELD_TYPE) as [FieldType, ...FieldType[]
 
 /** The basis of the record duty itself, shown wherever the app talks about keeping records. */
 export const RECORD_DUTY = { basis: 'VO (EG) 852/2004 Art. 5 Abs. 4', sourceUrl: 'https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:02004R0852-20210324' } as const;
+
+/**
+ * English labels of the lists above (suite-landing-mcp-english, D15). Same keys; the type refuses a missing one.
+ * Law names stay as they are (IfSG, LMHV), a translation and not an adaptation to UK or US law.
+ */
+export const LABELS_EN = {
+  TEMPLATE_CATEGORY: {
+    chill: 'Chilled storage',
+    freeze: 'Frozen storage',
+    goods_in: 'Goods-in',
+    core_temp: 'Core temperature',
+    hot_holding: 'Hot holding',
+    cooling: 'Cooling',
+    raw_egg: 'Dishes with raw egg',
+    cleaning: 'Cleaning',
+    pests: 'Pest control',
+    frying_oil: 'Frying oil',
+    calibration: 'Thermometer check',
+    maintenance: 'Maintenance and repair',
+    water: 'Water',
+    retained_sample: 'Retained samples',
+    incident: 'Incident',
+    checklist: 'Checklist',
+    audit: 'Walk-round inspection',
+    other: 'Other',
+  },
+  EQUIPMENT_KIND: {
+    fridge: 'Fridge',
+    cold_room: 'Walk-in fridge',
+    freezer: 'Freezer',
+    freezer_cabinet: 'Chest freezer',
+    display_cabinet: 'Display cabinet',
+    hot_holding: 'Hot-holding unit',
+    oven: 'Oven',
+    fryer: 'Fryer',
+    blast_chiller: 'Blast chiller',
+    probe: 'Probe thermometer',
+    dishwasher: 'Dishwasher',
+    water_tank: 'Water tank',
+    ice_machine: 'Ice machine',
+    vehicle: 'Vehicle',
+    other: 'Other',
+  },
+  KITCHEN_ROLE: {
+    owner: 'Owner',
+    kitchen_lead: 'Head chef',
+    cook: 'Cook',
+    service: 'Front of house',
+    helper: 'Kitchen porter',
+    trainee: 'Apprentice',
+    driver: 'Driver',
+    other: 'Other',
+  },
+  BUSINESS_TYPE: {
+    restaurant: 'Restaurant or café',
+    imbiss: 'Takeaway',
+    food_truck: 'Food truck or market stall',
+    bakery: 'Bakery or patisserie',
+    butcher: 'Butcher',
+    catering: 'Contract catering',
+    farm_shop: 'Farm shop',
+  },
+  ALLERGEN: {
+    gluten: 'Cereals containing gluten',
+    crustaceans: 'Crustaceans',
+    eggs: 'Eggs',
+    fish: 'Fish',
+    peanuts: 'Peanuts',
+    soy: 'Soya',
+    milk: 'Milk',
+    nuts: 'Tree nuts',
+    celery: 'Celery',
+    mustard: 'Mustard',
+    sesame: 'Sesame',
+    sulphites: 'Sulphur dioxide and sulphites',
+    lupin: 'Lupin',
+    molluscs: 'Molluscs',
+  },
+  DUE_STATUS: { open: 'Open', done: 'Done', missed: 'Missed', skipped: 'Skipped' },
+  OUTCOME: { ok: 'OK', deviation: 'Deviation' },
+  VIA: { personal: 'Personal sign-in', station: 'Station', api: 'API', sensor: 'Sensor' },
+  CAPTURE_MODE: { online: 'online', offline: 'recorded offline', sensor: 'sensor' },
+  DUE_ORIGIN: { plan: 'Plan', follow_up: 'Follow-up check', one_off: 'One-off', sensor: 'Sensor alarm' },
+  FINDING_STATUS: { open: 'Open', done: 'Done' },
+  NOTIFICATION_KIND: {
+    deviation_alert: 'Report deviations at once',
+    due_reminder: 'Reminder before a window closes',
+    daily_report: 'Daily report',
+    escalation: 'Escalate open deviations and findings',
+    sensor_alarm: 'Sensor alarm',
+    document_expiry: 'Documents expiring',
+  },
+  DEVIATION_STATUS: { open: 'Open', closed: 'Closed' },
+  STAFF_RECORD_KIND: {
+    ifsg_certificate: 'IfSG certificate (health certificate)',
+    ifsg_instruction: 'IfSG instruction (health briefing)',
+    lmhv_training: 'Food hygiene training',
+    other_training: 'Other training',
+  },
+  HAZARD_KIND: { biological: 'Biological', chemical: 'Chemical', physical: 'Physical', allergen: 'Allergen' },
+  CLASSIFICATION: { PRP: 'Prerequisite programme (PRP)', oPRP: 'Operational prerequisite programme (oPRP)', CCP: 'Critical control point (CCP)' },
+  WEEKDAY: { 1: 'Monday', 2: 'Tuesday', 3: 'Wednesday', 4: 'Thursday', 5: 'Friday', 6: 'Saturday', 7: 'Sunday' },
+  WEEKDAY_SHORT: { 1: 'Mon', 2: 'Tue', 3: 'Wed', 4: 'Thu', 5: 'Fri', 6: 'Sat', 7: 'Sun' },
+  FIELD_TYPE: {
+    temperature: 'Temperature',
+    number: 'Number',
+    yes_no: 'Yes/No',
+    choice: 'Choice',
+    text: 'Text',
+    time: 'Time',
+    date: 'Date',
+    photo: 'Photo',
+    signature: 'Signature',
+    heading: 'Section',
+    info: 'Note',
+  },
+} satisfies {
+  TEMPLATE_CATEGORY: Record<TemplateCategory, string>;
+  EQUIPMENT_KIND: Record<EquipmentKind, string>;
+  KITCHEN_ROLE: Record<KitchenRoleKey, string>;
+  BUSINESS_TYPE: Record<BusinessType, string>;
+  ALLERGEN: Record<AllergenKey, string>;
+  DUE_STATUS: Record<DueStatusKey, string>;
+  OUTCOME: Record<Outcome, string>;
+  VIA: Record<keyof typeof VIA, string>;
+  CAPTURE_MODE: Record<CaptureMode, string>;
+  DUE_ORIGIN: Record<DueOriginKey, string>;
+  FINDING_STATUS: Record<keyof typeof FINDING_STATUS, string>;
+  NOTIFICATION_KIND: Record<NotificationKindKey, string>;
+  DEVIATION_STATUS: Record<keyof typeof DEVIATION_STATUS, string>;
+  STAFF_RECORD_KIND: Record<StaffRecordKind, string>;
+  HAZARD_KIND: Record<HazardKind, string>;
+  CLASSIFICATION: Record<Classification, string>;
+  WEEKDAY: Record<keyof typeof WEEKDAY, string>;
+  WEEKDAY_SHORT: Record<keyof typeof WEEKDAY_SHORT, string>;
+  FIELD_TYPE: Record<FieldType, string>;
+};
+
+const LABELS_DE = { TEMPLATE_CATEGORY, EQUIPMENT_KIND, KITCHEN_ROLE, BUSINESS_TYPE, ALLERGEN, DUE_STATUS, OUTCOME, VIA, CAPTURE_MODE, DUE_ORIGIN, FINDING_STATUS, NOTIFICATION_KIND, DEVIATION_STATUS, STAFF_RECORD_KIND, HAZARD_KIND, CLASSIFICATION, WEEKDAY, WEEKDAY_SHORT, FIELD_TYPE };
+export type LabelList = keyof typeof LABELS_EN;
+
+/** The label of a key of one of the lists above in a language: `label('en', 'TEMPLATE_CATEGORY', 'chill')`. */
+export function label<L extends LabelList>(lang: 'de' | 'en' | string, list: L, key: keyof (typeof LABELS_EN)[L]): string {
+  const map = (lang === 'en' ? LABELS_EN[list] : LABELS_DE[list]) as Record<PropertyKey, string>;
+  return map[key as PropertyKey] ?? (LABELS_DE[list] as Record<PropertyKey, string>)[key as PropertyKey] ?? String(key);
+}
+
+/** A whole list in a language, for selects and legends. */
+export const labels = <L extends LabelList>(lang: 'de' | 'en' | string, list: L): (typeof LABELS_EN)[L] => (lang === 'en' ? LABELS_EN[list] : (LABELS_DE[list] as unknown as (typeof LABELS_EN)[L]));

@@ -1,21 +1,24 @@
 import { useId } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { WEEKDAY, WEEKDAY_SHORT } from '../../../../shared/haccp/labels.ts';
+import { label, type WEEKDAY_SHORT } from '../../../../shared/haccp/labels.ts';
+import { formatDate } from '../../../../shared/haccp/format.ts';
+import type { UiLang } from '../../../../shared/lang.ts';
+import { useText, useUiLang, type TextKey } from '../../../lang/index.ts';
 import { DEFAULT_TOLERANCE_MINUTES, type Schedule } from '../../../../shared/haccp/schedule.ts';
 
-const KINDS: [Schedule['kind'], string][] = [
-  ['daily', 'Jeden Tag'],
-  ['times', 'Zu festen Uhrzeiten'],
-  ['weekdays', 'An bestimmten Wochentagen'],
-  ['weekly', 'Einmal pro Woche'],
-  ['monthly', 'Einmal pro Monat'],
-  ['every_n_days', 'Alle paar Tage'],
-  ['months', 'Alle paar Monate (z. B. vierteljährlich)'],
-  ['on_demand', 'Bei Bedarf (z. B. bei jeder Lieferung)'],
+const KINDS: [Schedule['kind'], TextKey][] = [
+  ['daily', 'haccp.sched.daily'],
+  ['times', 'haccp.sched.times'],
+  ['weekdays', 'haccp.sched.weekdays'],
+  ['weekly', 'haccp.sched.weekly'],
+  ['monthly', 'haccp.sched.monthly'],
+  ['every_n_days', 'haccp.sched.everyN'],
+  ['months', 'haccp.sched.months'],
+  ['on_demand', 'haccp.sched.onDemand'],
 ];
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 const EVERY_MONTHS = [2, 3, 6, 12] as const;
-const MONTH_WORD: Record<(typeof EVERY_MONTHS)[number], string> = { 2: 'alle 2 Monate', 3: 'alle 3 Monate (vierteljährlich)', 6: 'alle 6 Monate (halbjährlich)', 12: 'alle 12 Monate (jährlich)' };
+const MONTH_WORD: Record<(typeof EVERY_MONTHS)[number], TextKey> = { 2: 'haccp.sched.m2', 3: 'haccp.sched.m3', 6: 'haccp.sched.m6', 12: 'haccp.sched.m12' };
 
 const todayIso = () => new Date().toLocaleDateString('sv-SE');
 const thisMonth = () => todayIso().slice(0, 7);
@@ -51,18 +54,20 @@ export function nextDates(s: Schedule, today = todayIso()): string[] {
   return [];
 }
 
-const dayDe = (iso: string) => {
+const dayDe = (iso: string, lang: UiLang) => {
   const d = new Date(`${iso}T00:00:00Z`);
-  return `${WEEKDAY_SHORT[(((d.getUTCDay() + 6) % 7) + 1) as keyof typeof WEEKDAY_SHORT]}, ${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
+  return `${label(lang, 'WEEKDAY_SHORT', (((d.getUTCDay() + 6) % 7) + 1) as keyof typeof WEEKDAY_SHORT)}, ${formatDate(iso, lang)}`;
 };
 
 function Preview({ s }: { s: Schedule }) {
+  const tx = useText();
+  const { lang } = useUiLang();
   const dates = nextDates(s);
   return (
     <div className="plan-preview" aria-live="polite">
-      <span className="plan-preview-title">Die nächsten fünf Termine</span>
-      <ol>{dates.map((d) => <li key={d}>{dayDe(d)}</li>)}</ol>
-      <span className="hint">{s.kind === 'months' ? 'Erledigt werden kann sie bis Ende des Monats.' : 'Erledigt werden kann sie bis zum Tag vor dem nächsten Termin.'} Fällt ein Termin auf einen Ruhetag, rückt er auf den nächsten offenen Tag.</span>
+      <span className="plan-preview-title">{tx('haccp.sched.next5')}</span>
+      <ol>{dates.map((d) => <li key={d}>{dayDe(d, lang)}</li>)}</ol>
+      <span className="hint">{tx(s.kind === 'months' ? 'haccp.sched.untilMonthEnd' : 'haccp.sched.untilNext')} {tx('haccp.sched.closedShift')}</span>
     </div>
   );
 }
@@ -80,15 +85,16 @@ function initial(kind: Schedule['kind'], prev: Schedule): Schedule {
   }
 }
 
-function DayPicks({ days, onChange, label }: { days: number[]; onChange: (d: number[]) => void; label: string }) {
+function DayPicks({ days, onChange, label: legend }: { days: number[]; onChange: (d: number[]) => void; label: string }) {
+  const { lang } = useUiLang();
   return (
     <fieldset className="plan-days-pick">
-      <legend>{label}</legend>
+      <legend>{legend}</legend>
       <div className="plan-days">
         {DAYS.map((d) => (
-          <label key={d} className="plan-day plan-day-short" title={WEEKDAY[d]}>
+          <label key={d} className="plan-day plan-day-short" title={label(lang, 'WEEKDAY', d)}>
             <input type="checkbox" checked={days.includes(d)} onChange={(e) => onChange(e.target.checked ? [...days, d].sort() : days.filter((x) => x !== d))} />
-            <span aria-hidden>{WEEKDAY_SHORT[d]}</span><span className="sr-only">{WEEKDAY[d]}</span>
+            <span aria-hidden>{label(lang, 'WEEKDAY_SHORT', d)}</span><span className="sr-only">{label(lang, 'WEEKDAY', d)}</span>
           </label>
         ))}
       </div>
@@ -99,43 +105,46 @@ function DayPicks({ days, onChange, label }: { days: number[]; onChange: (d: num
 /** When a check falls due: one of the eight schedule kinds, with a preview of the next dates for the long intervals. */
 export function ScheduleEditor({ value, onChange }: { value: Schedule; onChange: (s: Schedule) => void }) {
   const id = useId();
+  const tx = useText();
+  const { lang } = useUiLang();
+  const dayOpt = (d: number) => tx(d > 28 ? 'haccp.sched.dayNShort' : 'haccp.sched.dayN', { n: d });
   return (
     <div className="plan-schedule">
       <div className="field">
-        <label htmlFor={`${id}-k`}>Wann</label>
+        <label htmlFor={`${id}-k`}>{tx('haccp.sched.when')}</label>
         <select id={`${id}-k`} className="select" value={value.kind} onChange={(e) => onChange(initial(e.target.value as Schedule['kind'], value))}>
-          {KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          {KINDS.map(([k, l]) => <option key={k} value={k}>{tx(l)}</option>)}
         </select>
       </div>
-      {value.kind === 'weekdays' && <DayPicks label="An diesen Tagen" days={value.days} onChange={(days) => onChange({ ...value, days })} />}
+      {value.kind === 'weekdays' && <DayPicks label={tx('haccp.sched.onDays')} days={value.days} onChange={(days) => onChange({ ...value, days })} />}
       {value.kind === 'weekly' && (
         <div className="field">
-          <label htmlFor={`${id}-w`}>Am liebsten am</label>
+          <label htmlFor={`${id}-w`}>{tx('haccp.sched.preferred')}</label>
           <select id={`${id}-w`} className="select" value={value.weekday} onChange={(e) => onChange({ ...value, weekday: Number(e.target.value) })}>
-            {DAYS.map((d) => <option key={d} value={d}>{WEEKDAY[d]}</option>)}
+            {DAYS.map((d) => <option key={d} value={d}>{label(lang, 'WEEKDAY', d)}</option>)}
           </select>
-          <span className="hint">Erledigt werden kann sie die ganze Woche.</span>
+          <span className="hint">{tx('haccp.sched.wholeWeek')}</span>
         </div>
       )}
       {value.kind === 'monthly' && (
         <div className="field">
-          <label htmlFor={`${id}-m`}>Am Tag</label>
+          <label htmlFor={`${id}-m`}>{tx('haccp.sched.onDay')}</label>
           <select id={`${id}-m`} className="select" value={value.day} onChange={(e) => onChange({ ...value, day: Number(e.target.value) })}>
-            {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{d}.{d > 28 ? ' (im kurzen Monat der letzte)' : ''}</option>)}
+            {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{dayOpt(d)}</option>)}
           </select>
-          <span className="hint">Erledigt werden kann sie den ganzen Monat.</span>
+          <span className="hint">{tx('haccp.sched.wholeMonth')}</span>
         </div>
       )}
       {value.kind === 'every_n_days' && (
         <>
           <div className="form-row">
             <div className="field">
-              <label htmlFor={`${id}-n`}>Alle wie viele Tage?</label>
+              <label htmlFor={`${id}-n`}>{tx('haccp.sched.howManyDays')}</label>
               <input id={`${id}-n`} className="input" type="number" inputMode="numeric" min={2} max={90} value={value.n} onChange={(e) => onChange({ ...value, n: Math.min(90, Math.max(2, Number(e.target.value) || 2)) })} />
-              <span className="hint">2 bis 90 Tage.</span>
+              <span className="hint">{tx('haccp.sched.daysRange')}</span>
             </div>
             <div className="field">
-              <label htmlFor={`${id}-a`}>Erstes Mal am</label>
+              <label htmlFor={`${id}-a`}>{tx('haccp.sched.firstOn')}</label>
               <input id={`${id}-a`} className="input" type="date" value={value.anchor} onChange={(e) => e.target.value && onChange({ ...value, anchor: e.target.value })} />
             </div>
           </div>
@@ -145,20 +154,20 @@ export function ScheduleEditor({ value, onChange }: { value: Schedule; onChange:
       {value.kind === 'months' && (
         <>
           <div className="field">
-            <label htmlFor={`${id}-e`}>Wie oft</label>
+            <label htmlFor={`${id}-e`}>{tx('haccp.sched.howOften')}</label>
             <select id={`${id}-e`} className="select" value={value.every} onChange={(e) => onChange({ ...value, every: Number(e.target.value) as (typeof EVERY_MONTHS)[number] })}>
-              {EVERY_MONTHS.map((m) => <option key={m} value={m}>{MONTH_WORD[m]}</option>)}
+              {EVERY_MONTHS.map((m) => <option key={m} value={m}>{tx(MONTH_WORD[m])}</option>)}
             </select>
           </div>
           <div className="form-row">
             <div className="field">
-              <label htmlFor={`${id}-md`}>Am Tag</label>
+              <label htmlFor={`${id}-md`}>{tx('haccp.sched.onDay')}</label>
               <select id={`${id}-md`} className="select" value={value.day} onChange={(e) => onChange({ ...value, day: Number(e.target.value) })}>
-                {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{d}.{d > 28 ? ' (im kurzen Monat der letzte)' : ''}</option>)}
+                {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{dayOpt(d)}</option>)}
               </select>
             </div>
             <div className="field">
-              <label htmlFor={`${id}-am`}>Ab Monat</label>
+              <label htmlFor={`${id}-am`}>{tx('haccp.sched.fromMonth')}</label>
               <input id={`${id}-am`} className="input" type="month" value={value.anchorMonth} onChange={(e) => e.target.value && onChange({ ...value, anchorMonth: e.target.value })} />
             </div>
           </div>
@@ -168,23 +177,23 @@ export function ScheduleEditor({ value, onChange }: { value: Schedule; onChange:
       {value.kind === 'times' && (
         <>
           <fieldset className="plan-times">
-            <legend>Uhrzeiten</legend>
+            <legend>{tx('haccp.sched.timesLegend')}</legend>
             {value.times.map((t, i) => (
               <div key={i} className="plan-option">
-                <input type="time" className="input" aria-label={`Uhrzeit ${i + 1}`} value={t} onChange={(e) => onChange({ ...value, times: value.times.map((x, j) => (j === i ? e.target.value : x)) })} />
-                {value.times.length > 1 && <button type="button" className="icon-btn plan-icon-48" aria-label={`Uhrzeit ${t} entfernen`} onClick={() => onChange({ ...value, times: value.times.filter((_, j) => j !== i) })}><Trash2 size={20} aria-hidden /></button>}
+                <input type="time" className="input" aria-label={tx('haccp.sched.timeN', { n: i + 1 })} value={t} onChange={(e) => onChange({ ...value, times: value.times.map((x, j) => (j === i ? e.target.value : x)) })} />
+                {value.times.length > 1 && <button type="button" className="icon-btn plan-icon-48" aria-label={tx('haccp.sched.removeTime', { time: t })} onClick={() => onChange({ ...value, times: value.times.filter((_, j) => j !== i) })}><Trash2 size={20} aria-hidden /></button>}
               </div>
             ))}
-            {value.times.length < 8 && <button type="button" className="btn" onClick={() => onChange({ ...value, times: [...value.times, '12:00'] })}><Plus size={16} aria-hidden />Uhrzeit</button>}
+            {value.times.length < 8 && <button type="button" className="btn" onClick={() => onChange({ ...value, times: [...value.times, '12:00'] })}><Plus size={16} aria-hidden />{tx('haccp.sched.addTime')}</button>}
           </fieldset>
           <div className="field">
-            <label htmlFor={`${id}-tol`}>Zeitfenster</label>
+            <label htmlFor={`${id}-tol`}>{tx('haccp.sched.window')}</label>
             <select id={`${id}-tol`} className="select" value={value.toleranceMinutes ?? DEFAULT_TOLERANCE_MINUTES} onChange={(e) => onChange({ ...value, toleranceMinutes: Number(e.target.value) })}>
-              {[30, 60, 120, 180, 240].map((m) => <option key={m} value={m}>{m < 60 ? `${m} Minuten` : `${m / 60} ${m === 60 ? 'Stunde' : 'Stunden'}`} ab der Uhrzeit</option>)}
+              {[30, 60, 120, 180, 240].map((m) => <option key={m} value={m}>{m < 60 ? tx('haccp.sched.windowMin', { n: m }) : m === 60 ? tx('haccp.sched.windowHour') : tx('haccp.sched.windowHours', { n: m / 60 })}</option>)}
             </select>
-            <span className="hint">Danach gilt die Messung als versäumt.</span>
+            <span className="hint">{tx('haccp.sched.windowHint')}</span>
           </div>
-          <DayPicks label="An diesen Tagen" days={value.days ?? [...DAYS]} onChange={(days) => onChange({ ...value, days: days.length === 7 ? undefined : days })} />
+          <DayPicks label={tx('haccp.sched.onDays')} days={value.days ?? [...DAYS]} onChange={(days) => onChange({ ...value, days: days.length === 7 ? undefined : days })} />
         </>
       )}
     </div>

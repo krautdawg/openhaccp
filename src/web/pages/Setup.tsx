@@ -6,9 +6,11 @@ import { AuthLayout } from '../components/AuthLayout.tsx';
 import { Field } from '../components/Field.tsx';
 import { api, ApiError } from '../lib/api.ts';
 import { useTitle } from '../lib/useTitle.ts';
+import { useText } from '../lang/index.ts';
 
 export function Setup() {
-  useTitle('Organisation einrichten');
+  const tx = useText();
+  useTitle(tx('setup.title'));
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [error, setError] = useState<ApiError>();
@@ -32,7 +34,7 @@ export function Setup() {
         navigate('/anmelden');
         return;
       }
-      setError(err instanceof ApiError ? err : new ApiError({ type: 'unknown', title: 'Das hat nicht geklappt. Bitte versuche es noch einmal.', status: 0 }));
+      setError(err instanceof ApiError ? err : new ApiError({ type: 'unknown', title: tx('setup.failed'), status: 0 }));
     } finally {
       setBusy(false);
     }
@@ -40,15 +42,15 @@ export function Setup() {
 
   return (
     <AuthLayout>
-      <h1>Organisation einrichten</h1>
-      <p>Lege Deine Organisation und Dein Admin-Konto an. Alles Weitere kannst Du danach in Ruhe einstellen.</p>
+      <h1>{tx('setup.title')}</h1>
+      <p>{tx('setup.intro')}</p>
       <form className="form" onSubmit={submit} noValidate>
         {error && !error.problem.errors && <div className="alert alert-error" role="alert">{error.problem.title}</div>}
-        <Field label="Name der Organisation" name="organizationName" placeholder="z. B. Musterorganisation Lindenhof" required error={error?.fieldError('organizationName')} />
-        <Field label="Dein Name" name="name" autoComplete="name" required error={error?.fieldError('name')} />
-        <Field label="E-Mail" name="email" type="email" autoComplete="username" required error={error?.fieldError('email')} />
-        <Field label="Passwort" name="password" type="password" autoComplete="new-password" hint="Mindestens 12 Zeichen. Ein Satz aus mehreren Wörtern ist ideal." required error={error?.fieldError('password')} />
-        <button className="btn btn-primary btn-block" aria-busy={busy} disabled={busy}>Organisation anlegen</button>
+        <Field label={tx('setup.orgName')} name="organizationName" placeholder={tx('setup.orgName.placeholder')} required error={error?.fieldError('organizationName')} />
+        <Field label={tx('setup.yourName')} name="name" autoComplete="name" required error={error?.fieldError('name')} />
+        <Field label={tx('auth.email')} name="email" type="email" autoComplete="username" required error={error?.fieldError('email')} />
+        <Field label={tx('auth.password')} name="password" type="password" autoComplete="new-password" hint={tx('setup.password.hint')} required error={error?.fieldError('password')} />
+        <button className="btn btn-primary btn-block" aria-busy={busy} disabled={busy}>{tx('setup.submit')}</button>
       </form>
     </AuthLayout>
   );

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { startAuthentication } from '@simplewebauthn/browser';
 import { api, ApiError, setStepUpHandler } from '../lib/api.ts';
 import { useMe } from '../lib/session.tsx';
+import { useText } from '../lang/index.ts';
 
 /**
  * Asks for a fresh TOTP code when the server wants a step-up, then lets the original request go through. A session
@@ -14,6 +15,7 @@ export function StepUpPrompt() {
   const [error, setError] = useState<string>();
   const dialog = useRef<HTMLDialogElement>(null);
   const me = useMe();
+  const tx = useText();
   // Without TOTP or a passkey, the provider sign-in is the only way to confirm.
   const hasOwnFactor = (me.data?.mfa.totp ?? true) || !!me.data?.mfa.passkey;
 
@@ -25,11 +27,12 @@ export function StepUpPrompt() {
     // Back from a failed confirmation at the identity provider.
     if (location.hash.startsWith('#bestaetigung=')) {
       history.replaceState(null, '', location.pathname + location.search);
-      setError('Die Bestätigung beim Organisations-Konto hat nicht geklappt. Versuch es noch einmal.');
+      setError(tx('shell.stepUp.oidcFailed'));
       setViaOidc(true);
       setPending(() => () => {});
     }
     return () => setStepUpHandler(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- registers once; a language switch does not re-register
   }, []);
   useEffect(() => {
     if (pending) dialog.current?.showModal();
@@ -48,7 +51,7 @@ export function StepUpPrompt() {
       await api('/auth/step-up', { method: 'POST', body: { code } });
       finish(true);
     } catch (err) {
-      setError(err instanceof ApiError ? (err.problem.errors?.[0]?.message ?? err.problem.title) : 'Das hat nicht geklappt.');
+      setError(err instanceof ApiError ? (err.problem.errors?.[0]?.message ?? err.problem.title) : tx('shell.failed'));
     }
   }
   async function withPasskey() {
@@ -59,36 +62,36 @@ export function StepUpPrompt() {
       await api('/auth/step-up/passkey/verify', { method: 'POST', body: { response } });
       finish(true);
     } catch (err) {
-      setError(err instanceof ApiError ? (err.problem.errors?.[0]?.message ?? err.problem.title) : 'Die Bestätigung per Passkey wurde abgebrochen.');
+      setError(err instanceof ApiError ? (err.problem.errors?.[0]?.message ?? err.problem.title) : tx('shell.stepUp.passkeyCancelled'));
     }
   }
 
   return (
     <dialog ref={dialog} className="stepup" aria-labelledby="stepup-title" onCancel={(e) => { e.preventDefault(); finish(false); }}>
       <form onSubmit={submit} noValidate className="form">
-        <h2 id="stepup-title">Kurz bestätigen</h2>
+        <h2 id="stepup-title">{tx('shell.stepUp.title')}</h2>
         {viaOidc && (
           <>
-            <p className="muted">Diese Aktion braucht eine frische Anmeldung beim Organisations-Konto. Danach kommst Du hierher zurück und führst die Aktion noch einmal aus.</p>
+            <p className="muted">{tx('shell.stepUp.oidcIntro')}</p>
             {!hasOwnFactor && error && <p className="error" role="alert">{error}</p>}
             <div className="actions-row" style={{ marginTop: 0 }}>
-              <a className="btn btn-primary" href={`/api/v1/auth/oidc/start?stepup=1&zurueck=${encodeURIComponent(location.pathname + location.search)}`}>Beim Organisations-Konto anmelden</a>
-              {!hasOwnFactor && <button type="button" className="btn btn-ghost" onClick={() => finish(false)}>Abbrechen</button>}
+              <a className="btn btn-primary" href={`/api/v1/auth/oidc/start?stepup=1&zurueck=${encodeURIComponent(location.pathname + location.search)}`}>{tx('shell.stepUp.oidcButton')}</a>
+              {!hasOwnFactor && <button type="button" className="btn btn-ghost" onClick={() => finish(false)}>{tx('shell.cancel')}</button>}
             </div>
           </>
         )}
         {(!viaOidc || hasOwnFactor) && (
           <>
-            <p className="muted">{viaOidc ? 'Oder mit Deinem eigenen zweiten Faktor:' : 'Diese Aktion braucht einen frischen Code aus Deiner Authenticator-App.'}</p>
+            <p className="muted">{viaOidc ? tx('shell.stepUp.orOwn') : tx('shell.stepUp.intro')}</p>
             <div className="field">
-              <label htmlFor="stepup-code">Code</label>
+              <label htmlFor="stepup-code">{tx('shell.stepUp.code')}</label>
               <input id="stepup-code" name="code" className="input" inputMode="numeric" autoComplete="one-time-code" autoFocus aria-invalid={!!error} aria-describedby={error ? 'stepup-error' : undefined} />
               {error && <span className="error" id="stepup-error">{error}</span>}
             </div>
             <div className="actions-row" style={{ marginTop: 0 }}>
-              <button className="btn btn-primary">Bestätigen</button>
-              <button type="button" className="btn" onClick={() => void withPasskey()}>Mit Passkey</button>
-              <button type="button" className="btn btn-ghost" onClick={() => finish(false)}>Abbrechen</button>
+              <button className="btn btn-primary">{tx('shell.stepUp.confirm')}</button>
+              <button type="button" className="btn" onClick={() => void withPasskey()}>{tx('shell.stepUp.passkey')}</button>
+              <button type="button" className="btn btn-ghost" onClick={() => finish(false)}>{tx('shell.cancel')}</button>
             </div>
           </>
         )}

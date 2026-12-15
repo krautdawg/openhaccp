@@ -5,10 +5,12 @@ import { AuthLayout } from '../components/AuthLayout.tsx';
 import { Field } from '../components/Field.tsx';
 import { api, ApiError } from '../lib/api.ts';
 import { useTitle } from '../lib/useTitle.ts';
+import { useText } from '../lang/index.ts';
 
 /** Target of the reset link; the token travels in the URL fragment, so it never reaches server logs or Referer headers. */
 export function ResetPassword() {
-  useTitle('Neues Passwort');
+  const tx = useText();
+  useTitle(tx('auth.newPassword'));
   const [error, setError] = useState<ApiError>();
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -32,23 +34,23 @@ export function ResetPassword() {
   if (done) {
     return (
       <AuthLayout>
-        <h1>Passwort geändert</h1>
-        <p>Alle bisherigen Anmeldungen sind beendet. Melde Dich jetzt mit dem neuen Passwort an; hast Du einen zweiten Faktor, fragt {BRAND.name} danach wie gewohnt nach dem Code.</p>
-        <Link className="btn btn-primary btn-block" to="/anmelden">Zur Anmeldung</Link>
+        <h1>{tx('auth.reset.done')}</h1>
+        <p>{tx('auth.reset.doneBody', { product: BRAND.name })}</p>
+        <Link className="btn btn-primary btn-block" to="/anmelden">{tx('auth.reset.toSignIn')}</Link>
       </AuthLayout>
     );
   }
 
   return (
     <AuthLayout>
-      <h1>Neues Passwort</h1>
-      <p>Leg ein neues Passwort für Deinen Zugang fest.</p>
+      <h1>{tx('auth.newPassword')}</h1>
+      <p>{tx('auth.reset.intro')}</p>
       <form className="form" onSubmit={submit} noValidate>
         {error && !error.problem.errors && <div className="alert alert-error" role="alert">{[error.problem.title, error.problem.detail].filter(Boolean).join(' ')}</div>}
-        <Field label="Neues Passwort" name="password" type="password" autoComplete="new-password" required hint="Mindestens 12 Zeichen." error={error?.fieldError('password')} />
-        <button className="btn btn-primary btn-block" aria-busy={busy} disabled={busy}>Passwort speichern</button>
+        <Field label={tx('auth.newPassword')} name="password" type="password" autoComplete="new-password" required hint={tx('auth.newPassword.hint')} error={error?.fieldError('password')} />
+        <button className="btn btn-primary btn-block" aria-busy={busy} disabled={busy}>{tx('auth.reset.submit')}</button>
       </form>
-      <p className="meta auth-or"><Link to="/anmelden">Zurück zur Anmeldung</Link></p>
+      <p className="meta auth-or"><Link to="/anmelden">{tx('auth.backToSignIn')}</Link></p>
     </AuthLayout>
   );
 }

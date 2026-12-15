@@ -1,9 +1,11 @@
 import { useId, useState } from 'react';
 import { euroInput, parseEuro } from '../lib/money.ts';
+import { useText } from '../lang/index.ts';
 
 /** Euro amount input that keeps cents as the value. Accepts "12,50" and "12.50". */
 export function MoneyField({ label, name, defaultCents, error, hint, onCents }: { label: string; name: string; defaultCents?: number; error?: string; hint?: string; onCents?: (cents: number | null) => void }) {
   const id = useId();
+  const tx = useText();
   const [text, setText] = useState(defaultCents !== undefined ? euroInput(defaultCents) : '');
   const cents = parseEuro(text);
   const invalid = text !== '' && cents === null;
@@ -17,7 +19,7 @@ export function MoneyField({ label, name, defaultCents, error, hint, onCents }: 
       {/* An unparseable amount is sent as NaN (JSON null), so the server rejects it instead of reading 0. */}
       <input type="hidden" name={name} value={cents ?? (text ? 'NaN' : '')} />
       {hint && !error && !invalid && <span className="hint">{hint}</span>}
-      {(invalid || error) && <span className="error" role="alert">{invalid ? 'Bitte einen Betrag wie 12,50 eingeben.' : error}</span>}
+      {(invalid || error) && <span className="error" role="alert">{invalid ? tx('shell.money.invalid') : error}</span>}
     </div>
   );
 }

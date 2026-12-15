@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { useText } from '../lang/index.ts';
 
 interface Props {
   title: string;
@@ -11,6 +12,7 @@ interface Props {
 
 /** Side sheet from the right: the list behind stays in place. Native <dialog> handles focus trap and Escape. */
 export function Sheet({ title, open, onClose, children, footer }: Props) {
+  const tx = useText();
   const ref = useRef<HTMLDialogElement>(null);
   // close() fires the same 'close' event as Escape; only a close by the user may call onClose (it often navigates).
   const closedByProp = useRef(false);
@@ -32,7 +34,7 @@ export function Sheet({ title, open, onClose, children, footer }: Props) {
       <div className="sheet-head">
         {/* Focus lands on the title, not the close button, so opening a sheet does not flash a focus ring. */}
         <h2 tabIndex={-1} autoFocus style={{ outline: 'none' }}>{title}</h2>
-        <button className="icon-btn" onClick={onClose} aria-label="Schließen"><X size={18} /></button>
+        <button className="icon-btn" onClick={onClose} aria-label={tx('shell.close')}><X size={18} /></button>
       </div>
       <div className="sheet-body">{children}</div>
       {footer && <div className="sheet-foot">{footer}</div>}

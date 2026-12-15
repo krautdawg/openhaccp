@@ -13,13 +13,17 @@ import { Sheet } from '../components/Sheet.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import { api, ApiError } from '../lib/api.ts';
 import { useTitle } from '../lib/useTitle.ts';
+import { useFormat } from '../lib/format.ts';
+import { useText, type TextKey } from '../lang/index.ts';
 
 type Status = 'active' | 'archived' | 'all';
-const STATUS: Record<Status, string> = { active: 'Aktiv', archived: 'Archiv', all: 'Alle' };
+const STATUS: Record<Status, TextKey> = { active: 'persons.status.active', archived: 'persons.status.archived', all: 'persons.status.all' };
 
 /** The persons list: search, status filter, selection for mail and letters, and the sheet of one person. */
 export function Persons({ me }: { me: Me }) {
-  useTitle('Personen');
+  const tx = useText();
+  const fmt = useFormat();
+  useTitle(tx('persons.title'));
   const navigate = useNavigate();
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
@@ -41,44 +45,44 @@ export function Persons({ me }: { me: Me }) {
 
   return (
     <div className="page">
-      <PageHead title="Personen" intro="Alle, über die Deine Organisation Daten führt." actions={canWrite && <button className="btn btn-primary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden /> Neue Person</button>} />
+      <PageHead title={tx('persons.title')} intro={tx('persons.intro')} actions={canWrite && <button className="btn btn-primary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden /> {tx('persons.new')}</button>} />
       <div className="toolbar">
         <label className="search">
           <Search size={16} aria-hidden />
-          <span className="sr-only">Suchen</span>
-          <input className="input" type="search" placeholder="Name, E-Mail oder Ort" defaultValue={q} onChange={(e) => set('q', e.target.value.trim())} />
+          <span className="sr-only">{tx('shell.search')}</span>
+          <input className="input" type="search" placeholder={tx('persons.search.placeholder')} defaultValue={q} onChange={(e) => set('q', e.target.value.trim())} />
         </label>
-        <div className="segmented" role="group" aria-label="Status">
-          {(Object.keys(STATUS) as Status[]).map((s) => <button key={s} aria-pressed={status === s} onClick={() => set('status', s === 'active' ? '' : s)}>{STATUS[s]}</button>)}
+        <div className="segmented" role="group" aria-label={tx('persons.status')}>
+          {(Object.keys(STATUS) as Status[]).map((s) => <button key={s} aria-pressed={status === s} onClick={() => set('status', s === 'active' ? '' : s)}>{tx(STATUS[s])}</button>)}
         </div>
         {canMail && selected.size > 0 && (
           <>
-            <button className="btn" onClick={() => navigate('/kommunikation', { state: { personIds: [...selected] } })}>E-Mail an {selected.size}</button>
-            <button className="btn" onClick={() => setWriting(true)}>Brief an {selected.size}</button>
+            <button className="btn" onClick={() => navigate('/kommunikation', { state: { personIds: [...selected] } })}>{tx('persons.mailTo', { count: selected.size })}</button>
+            <button className="btn" onClick={() => setWriting(true)}>{tx('persons.letterTo', { count: selected.size })}</button>
           </>
         )}
       </div>
       <div className="table-wrap">
         {list.data && items.length === 0 ? (
           <div className="empty-state">
-            <h3>{q ? 'Niemand gefunden.' : 'Noch keine Personen.'}</h3>
-            <p>{q ? 'Prüfe die Schreibweise oder such nach dem Ort.' : canWrite ? 'Leg die erste Person über „Neue Person“ an.' : 'Hier erscheinen Personen, sobald jemand sie anlegt.'}</p>
+            <h3>{q ? tx('persons.empty.search') : tx('persons.empty.none')}</h3>
+            <p>{q ? tx('persons.empty.searchHint') : canWrite ? tx('persons.empty.writeHint') : tx('persons.empty.readHint')}</p>
           </div>
         ) : (
-          <table className="table" aria-label="Personen">
+          <table className="table" aria-label={tx('persons.title')}>
             <thead>
               <tr>
-                {canMail && <th scope="col" style={{ width: '2rem' }}><span className="sr-only">Auswahl</span></th>}
-                <th scope="col">Name</th>
-                <th scope="col" className="hide-sm">E-Mail</th>
-                <th scope="col" className="hide-sm">Ort</th>
-                <th scope="col">Status</th>
+                {canMail && <th scope="col" style={{ width: '2rem' }}><span className="sr-only">{tx('persons.selection')}</span></th>}
+                <th scope="col">{tx('persons.name')}</th>
+                <th scope="col" className="hide-sm">{tx('persons.email')}</th>
+                <th scope="col" className="hide-sm">{tx('persons.city')}</th>
+                <th scope="col">{tx('persons.status')}</th>
               </tr>
             </thead>
             <tbody>
               {items.map((p) => (
                 <tr key={p.id} data-href tabIndex={0} aria-selected={p.id === id} onClick={() => navigate(`/personen/${p.id}${location.search}`)} onKeyDown={(e) => e.key === 'Enter' && navigate(`/personen/${p.id}${location.search}`)}>
-                  {canMail && <td onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`${displayName(p)} auswählen`} checked={selected.has(p.id)} onChange={() => toggle(p.id)} /></td>}
+                  {canMail && <td onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={tx('persons.select', { name: displayName(p) })} checked={selected.has(p.id)} onChange={() => toggle(p.id)} /></td>}
                   <td><span className="name">{displayName(p) || '–'}</span></td>
                   <td className="hide-sm">{p.email ?? ''}</td>
                   <td className="hide-sm">{[p.postalCode, p.city].filter(Boolean).join(' ')}</td>
@@ -89,10 +93,10 @@ export function Persons({ me }: { me: Me }) {
           </table>
         )}
       </div>
-      {list.data && <p className="meta">{list.data.total === 1 ? '1 Person' : `${list.data.total} Personen`}</p>}
+      {list.data && <p className="meta">{list.data.total === 1 ? tx('persons.count.one') : tx('persons.count.many', { count: fmt.num(list.data.total) })}</p>}
 
       {creating && <NewPerson onClose={() => setCreating(false)} onCreated={(pid) => { setCreating(false); navigate(`/personen/${pid}`); }} />}
-      <Sheet title="Brief schreiben" open={writing} onClose={() => setWriting(false)}>
+      <Sheet title={tx('persons.writeLetter')} open={writing} onClose={() => setWriting(false)}>
         {writing && <LetterForm personIds={[...selected]} onDone={() => setWriting(false)} />}
       </Sheet>
       <PersonSheet id={id ?? null} permissions={me.permissions} onClose={() => navigate(`/personen${location.search}`)} />
@@ -102,6 +106,7 @@ export function Persons({ me }: { me: Me }) {
 
 function NewPerson({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
   const qc = useQueryClient();
+  const tx = useText();
   const fields = useCustomFields().data?.filter((f) => !f.archived) ?? [];
   const [error, setError] = useState<ApiError>();
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -118,21 +123,21 @@ function NewPerson({ onClose, onCreated }: { onClose: () => void; onCreated: (id
     }
   }
   return (
-    <Sheet title="Neue Person" open onClose={onClose} footer={<><button type="button" className="btn btn-ghost" onClick={onClose}>Abbrechen</button><button className="btn btn-primary" form="new-person">Anlegen</button></>}>
+    <Sheet title={tx('persons.new')} open onClose={onClose} footer={<><button type="button" className="btn btn-ghost" onClick={onClose}>{tx('shell.cancel')}</button><button className="btn btn-primary" form="new-person">{tx('persons.create')}</button></>}>
       <form id="new-person" className="form" noValidate onSubmit={(e) => void submit(e)}>
         {error && !error.problem.errors && <div className="alert alert-error" role="alert">{error.problem.detail ?? error.problem.title}</div>}
         <div className="form-row">
-          <Field label="Vorname" name="firstName" autoFocus />
-          <Field label="Nachname" name="lastName" error={error?.fieldError('lastName')} />
+          <Field label={tx('persons.firstName')} name="firstName" autoFocus />
+          <Field label={tx('persons.lastName')} name="lastName" error={error?.fieldError('lastName')} />
         </div>
         <div className="form-row">
-          <Field label="E-Mail (optional)" name="email" type="email" error={error?.fieldError('email')} />
-          <Field label="Telefon (optional)" name="phone" type="tel" />
+          <Field label={tx('persons.emailOptional')} name="email" type="email" error={error?.fieldError('email')} />
+          <Field label={tx('persons.phoneOptional')} name="phone" type="tel" />
         </div>
-        <Field label="Straße und Hausnummer (optional)" name="street" />
+        <Field label={tx('persons.streetOptional')} name="street" />
         <div className="form-row">
-          <Field label="PLZ" name="postalCode" inputMode="numeric" error={error?.fieldError('postalCode')} />
-          <Field label="Ort" name="city" />
+          <Field label={tx('persons.postalCode')} name="postalCode" inputMode="numeric" error={error?.fieldError('postalCode')} />
+          <Field label={tx('persons.city')} name="city" />
         </div>
         <CustomInputs fields={fields} only="required" error={error} />
       </form>

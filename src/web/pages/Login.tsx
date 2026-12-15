@@ -8,7 +8,7 @@ import { Field } from '../components/Field.tsx';
 import { api, ApiError } from '../lib/api.ts';
 import { useInstanceConfig, useSetMe } from '../lib/session.tsx';
 import { useTitle } from '../lib/useTitle.ts';
-import { useText } from '../lang/index.ts';
+import { useText, type TextKey } from '../lang/index.ts';
 
 export function Login() {
   const tx = useText();
@@ -20,7 +20,7 @@ export function Login() {
   // Back from the organisation's identity provider: a ticket for the code step, or the reason it failed (in the fragment, not the URL).
   const hash = new URLSearchParams(window.location.hash.slice(1));
   const [ticket, setTicket] = useState<string | undefined>(hash.get('ticket') ?? undefined);
-  const [error, setError] = useState<string | undefined>(OIDC_ERRORS[hash.get('fehler') ?? '']);
+  const [error, setError] = useState<string | undefined>(() => { const f = hash.get('fehler'); return f && OIDC_ERRORS.includes(f) ? tx(`auth.oidcError.${f}` as TextKey) : undefined; });
   // "Passwort vergessen?": 'ask' shows the e-mail form, 'sent' the neutral confirmation.
   const [forgot, setForgot] = useState<'ask' | 'sent'>();
   // A pending consent's continuation id goes along through the identity provider.
@@ -46,7 +46,7 @@ export function Login() {
     } catch (err) {
       // An expired ticket means: start again with the password.
       if (err instanceof ApiError && err.problem.type.endsWith('/ticket-expired')) setTicket(undefined);
-      setError(err instanceof ApiError ? err.problem.title : 'Keine Verbindung zum Server.');
+      setError(err instanceof ApiError ? err.problem.title : tx('auth.noConnection'));
     } finally {
       setBusy(false);
     }
@@ -65,7 +65,7 @@ export function Login() {
     try {
       await signIn(login.email, login.password);
     } catch (err) {
-      setError(err instanceof ApiError ? err.problem.title : 'Keine Verbindung zum Server.');
+      setError(err instanceof ApiError ? err.problem.title : tx('auth.noConnection'));
     } finally {
       setBusy(false);
     }
@@ -79,7 +79,7 @@ export function Login() {
       await api('/auth/password/forgot', { method: 'POST', body: { email: new FormData(e.currentTarget).get('email') } });
       setForgot('sent');
     } catch (err) {
-      setError(err instanceof ApiError ? (err.problem.errors?.[0]?.message ?? err.problem.title) : 'Keine Verbindung zum Server.');
+      setError(err instanceof ApiError ? (err.problem.errors?.[0]?.message ?? err.problem.title) : tx('auth.noConnection'));
     } finally {
       setBusy(false);
     }
@@ -94,7 +94,7 @@ export function Login() {
       setMe(await api<Me>('/auth/passkey/verify', { method: 'POST', body: forTicket ? { ticket: forTicket, response } : { response } }));
     } catch (err) {
       if (err instanceof ApiError && err.problem.type.endsWith('/ticket-expired')) setTicket(undefined);
-      setError(err instanceof ApiError ? err.problem.title : 'Die Anmeldung mit Passkey wurde abgebrochen.');
+      setError(err instanceof ApiError ? err.problem.title : tx('auth.passkeyCancelled'));
     } finally {
       setBusy(false);
     }
@@ -103,20 +103,20 @@ export function Login() {
   if (forgot) {
     return (
       <AuthLayout>
-        <h1>Passwort vergessen</h1>
+        <h1>{tx('auth.forgot.title')}</h1>
         {forgot === 'sent' ? (
-          <p role="status">Wenn es zu dieser Adresse einen Zugang gibt, ist eine E-Mail mit einem Link unterwegs. Der Link gilt 60 Minuten. Schau auch im Spam-Ordner nach.</p>
+          <p role="status">{tx('auth.forgot.sent')}</p>
         ) : (
           <>
-            <p>Gib die E-Mail-Adresse Deines Zugangs ein. Wir schicken Dir einen Link, mit dem Du ein neues Passwort festlegst.</p>
+            <p>{tx('auth.forgot.intro')}</p>
             <form className="form" onSubmit={requestReset} noValidate>
               {error && <div className="alert alert-error" role="alert">{error}</div>}
-              <Field label="E-Mail" name="email" type="email" autoComplete="username" required autoFocus />
-              <button className="btn btn-primary btn-block" aria-busy={busy} disabled={busy}>Link schicken</button>
+              <Field label={tx('auth.email')} name="email" type="email" autoComplete="username" required autoFocus />
+              <button className="btn btn-primary btn-block" aria-busy={busy} disabled={busy}>{tx('auth.forgot.send')}</button>
             </form>
           </>
         )}
-        <button type="button" className="btn btn-ghost btn-block" onClick={() => { setForgot(undefined); setError(undefined); }}>Zurück zur Anmeldung</button>
+        <button type="button" className="btn btn-ghost btn-block" onClick={() => { setForgot(undefined); setError(undefined); }}>{tx('auth.backToSignIn')}</button>
       </AuthLayout>
     );
   }
@@ -124,14 +124,14 @@ export function Login() {
   if (ticket) {
     return (
       <AuthLayout>
-        <h1>Bestätigen</h1>
-        <p>Bestätige mit Deinem Passkey oder gib den Code aus Deiner Authenticator-App ein. Ohne Handy geht auch einer Deiner Wiederherstellungscodes.</p>
+        <h1>{tx('auth.confirm.title')}</h1>
+        <p>{tx('auth.confirm.intro')}</p>
         <form className="form" onSubmit={submit} noValidate>
           {error && <div className="alert alert-error" role="alert">{error}</div>}
-          <Field label="Code" name="code" inputMode="numeric" autoComplete="one-time-code" autoFocus required />
-          <button className="btn btn-primary btn-block" aria-busy={busy} disabled={busy}>Anmelden</button>
-          <button type="button" className="btn btn-block" disabled={busy} onClick={() => void loginWithPasskey(ticket)}>Mit Passkey bestätigen</button>
-          <button type="button" className="btn btn-ghost btn-block" onClick={() => { setTicket(undefined); setError(undefined); }}>Zurück</button>
+          <Field label={tx('auth.code')} name="code" inputMode="numeric" autoComplete="one-time-code" autoFocus required />
+          <button className="btn btn-primary btn-block" aria-busy={busy} disabled={busy}>{tx('auth.signIn.button')}</button>
+          <button type="button" className="btn btn-block" disabled={busy} onClick={() => void loginWithPasskey(ticket)}>{tx('auth.confirm.passkey')}</button>
+          <button type="button" className="btn btn-ghost btn-block" onClick={() => { setTicket(undefined); setError(undefined); }}>{tx('auth.back')}</button>
         </form>
       </AuthLayout>
     );
@@ -143,17 +143,17 @@ export function Login() {
       {demo ? (
         <>
           <p>
-            Das ist die öffentliche Demo: ein erfundener Imbiss mit zwei Zugängen.{' '}
-            {cfg?.demoResetHours ? `Sie fängt ${cfg.demoResetHours === 1 ? 'jede Stunde' : `alle ${cfg.demoResetHours} Stunden`} von vorn an.` : 'Gib keine echten Daten ein.'}
+            {tx('auth.demo.intro')}{' '}
+            {cfg?.demoResetHours ? (cfg.demoResetHours === 1 ? tx('auth.demo.resetHourly') : tx('auth.demo.resetHours', { hours: cfg.demoResetHours })) : tx('auth.demo.noRealData')}
           </p>
           <ul className="demo-ways">
             {demo.map((d) => (
               <li key={d.email}>
                 <button type="button" className="demo-way" disabled={busy} onClick={() => void demoSignIn(d)}>
                   <span>
-                    <span className="demo-way-title">Als {d.role} anmelden</span>
+                    <span className="demo-way-title">{tx('auth.demo.signInAs', { role: d.role })}</span>
                     <span className="demo-way-meta">{d.hint}</span>
-                    <span className="demo-way-login"><span>{d.email}</span><span>Passwort {d.password}</span></span>
+                    <span className="demo-way-login"><span>{d.email}</span><span>{tx('auth.demo.password', { password: d.password })}</span></span>
                   </span>
                   <ChevronRight size={18} aria-hidden />
                 </button>
@@ -162,27 +162,23 @@ export function Login() {
           </ul>
         </>
       ) : (
-        <p>Schön, dass Du da bist.</p>
+        <p>{tx('auth.welcomeBack')}</p>
       )}
       <form className="form" onSubmit={submit} noValidate>
         {error && <div className="alert alert-error" role="alert">{error}</div>}
-        <Field label="E-Mail" name="email" type="email" autoComplete="username" required />
-        <Field label="Passwort" name="password" type="password" autoComplete="current-password" required />
-        <button className="btn btn-primary btn-block" aria-busy={busy} disabled={busy}>Anmelden</button>
-        {!demo && <button type="button" className="btn btn-ghost btn-block" onClick={() => { setForgot('ask'); setError(undefined); }}>Passwort vergessen?</button>}
+        <Field label={tx('auth.email')} name="email" type="email" autoComplete="username" required />
+        <Field label={tx('auth.password')} name="password" type="password" autoComplete="current-password" required />
+        <button className="btn btn-primary btn-block" aria-busy={busy} disabled={busy}>{tx('auth.signIn.button')}</button>
+        {!demo && <button type="button" className="btn btn-ghost btn-block" onClick={() => { setForgot('ask'); setError(undefined); }}>{tx('auth.forgot.link')}</button>}
       </form>
-      <p className="meta auth-or">oder</p>
-      <button type="button" className="btn btn-block" disabled={busy} onClick={() => void loginWithPasskey()}>Mit Passkey anmelden</button>
+      <p className="meta auth-or">{tx('auth.or')}</p>
+      <button type="button" className="btn btn-block" disabled={busy} onClick={() => void loginWithPasskey()}>{tx('auth.passkey')}</button>
       {oidc.data?.enabled && (
-        <a className="btn btn-block" style={{ marginTop: 'var(--s-3)' }} href={`/api/v1/auth/oidc/start${weiter ? `?weiter=${encodeURIComponent(weiter)}` : ''}`}>Mit {oidc.data.label} anmelden</a>
+        <a className="btn btn-block" style={{ marginTop: 'var(--s-3)' }} href={`/api/v1/auth/oidc/start${weiter ? `?weiter=${encodeURIComponent(weiter)}` : ''}`}>{tx('auth.oidc', { label: oidc.data.label })}</a>
       )}
     </AuthLayout>
   );
 }
 
-const OIDC_ERRORS: Record<string, string> = {
-  abgelaufen: 'Die Anmeldung hat zu lange gedauert. Bitte versuch es noch einmal.',
-  'nicht-eingerichtet': 'Die Anmeldung über das Organisations-Konto ist nicht mehr eingerichtet.',
-  anbieter: 'Der Anbieter hat die Anmeldung nicht bestätigt.',
-  unbekannt: 'Zu diesem Konto gibt es hier keinen Zugang (oder die E-Mail-Adresse ist beim Anbieter nicht bestätigt). Bitte die Organisation um eine Einladung.',
-};
+/** Reasons the identity provider sign-in failed (`#fehler=` in the fragment); texts under auth.oidcError.<reason>. */
+const OIDC_ERRORS = ['abgelaufen', 'nicht-eingerichtet', 'anbieter', 'unbekannt'];

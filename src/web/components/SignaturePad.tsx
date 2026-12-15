@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
+import { useText } from '../lang/index.ts';
 
 /**
  * Signature field on a canvas: finger, stylus or mouse via pointer events. Reports a PNG data URL (transparent
@@ -6,6 +7,7 @@ import { useEffect, useId, useRef } from 'react';
  */
 export function SignaturePad({ label, required, error, onChange }: { label: string; required?: boolean; error?: string; onChange: (png: string | null) => void }) {
   const id = useId();
+  const tx = useText();
   const canvas = useRef<HTMLCanvasElement>(null);
   const last = useRef<{ x: number; y: number } | null>(null);
 
@@ -49,7 +51,7 @@ export function SignaturePad({ label, required, error, onChange }: { label: stri
 
   return (
     <div className="field">
-      <span className="label" id={`${id}-label`}>{label}{required ? '' : ' (freiwillig)'}</span>
+      <span className="label" id={`${id}-label`}>{label}{required ? '' : ` ${tx('shell.voluntary')}`}</span>
       <div className="sig-pad" data-invalid={error ? true : undefined}>
         <canvas
           ref={canvas}
@@ -67,8 +69,8 @@ export function SignaturePad({ label, required, error, onChange }: { label: stri
         />
       </div>
       <div className="sig-actions">
-        <span id={`${id}-hint`} className="hint">Unterschreib mit Finger, Stift oder Maus über der Linie. Mit der Tastatur geht das nicht; frag dann nach einem Formular auf Papier.</span>
-        <button type="button" className="btn btn-ghost" onClick={clear}>Unterschrift löschen</button>
+        <span id={`${id}-hint`} className="hint">{tx('shell.signature.hint')}</span>
+        <button type="button" className="btn btn-ghost" onClick={clear}>{tx('shell.signature.clear')}</button>
       </div>
       {error && <span id={`${id}-error`} className="error" role="alert">{error}</span>}
     </div>

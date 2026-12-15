@@ -1,10 +1,13 @@
 import { ClipboardCheck, FileDown, FolderOpen, ListTodo, type LucideIcon, ScrollText, Settings, ShieldCheck, Thermometer, TriangleAlert, Truck, Users, Wheat } from 'lucide-react';
 import type { OverviewCounts } from '../../shared/auth.ts';
+import type { TextKey } from '../lang/index.ts';
 
 export interface NavItem {
-  label: string;
+  /** Catalog key of the label (shown in the interface language). */
+  label: TextKey;
   path: string;
   icon: LucideIcon;
+  /** Extra search words for the command palette, German and English (never shown). */
   keywords?: string;
   /** Module the user needs at least read access to; undefined = everyone. */
   module?: string;
@@ -17,25 +20,25 @@ export interface NavItem {
 }
 
 /** Label of the labelled rail group; a product names it after its domain. */
-export const NAV_GROUPS = { main: 'Betrieb' } as const;
+export const NAV_GROUPS: Record<'main', TextKey> = { main: 'nav.group.main' };
 
 /**
  * Main navigation. Lanes fill the pages behind these paths; the command palette reads the same list.
  * Kommunikation, Aufgaben and Personen keep their code and routes but leave the navigation (Team is the staff view).
  */
 export const nav: NavItem[] = [
-  { label: 'Heute', path: '/', icon: ClipboardCheck, keywords: 'start jetzt fällig kontrolle erfassen messen temperatur', module: 'checks', group: 'top', tab: true, station: true },
-  { label: 'Protokoll', path: '/protokoll', icon: ScrollText, keywords: 'einträge verlauf nachweis lücken kette', module: 'checks', group: 'top', tab: true },
-  { label: 'Abweichungen', path: '/abweichungen', icon: TriangleAlert, keywords: 'maßnahme korrektur nachkontrolle grenzwert überschritten', module: 'deviations', group: 'top', tab: true },
-  { label: 'Plan', path: '/plan', icon: ListTodo, keywords: 'vorlagen geräte grenzwerte ruhetage zeitplan kontrollplan standorte bereiche', module: 'plan', group: 'main' },
-  { label: 'Sensoren', path: '/sensoren', icon: Thermometer, keywords: 'fühler messwerte alarm temperatur logger schnittstelle token', module: 'plan', group: 'main' },
-  { label: 'Team', path: '/team', icon: Users, keywords: 'mitarbeitende belehrung ifsg schulung pin personal', module: 'staff', group: 'main' },
-  { label: 'Allergene', path: '/allergene', icon: Wheat, keywords: 'gerichte speisekarte allergenblatt kennzeichnung', module: 'allergens', group: 'main', station: true },
-  { label: 'Lieferanten', path: '/lieferanten', icon: Truck, keywords: 'wareneingang lieferung händler', module: 'suppliers', group: 'main' },
-  { label: 'HACCP-Konzept', path: '/haccp-konzept', icon: ShieldCheck, keywords: 'gefahrenanalyse ccp prozessschritte konzept', module: 'haccp', group: 'main' },
-  { label: 'Export', path: '/export', icon: FileDown, keywords: 'pdf csv lebensmittelkontrolle prüfer link ausdruck', module: 'exports', group: 'main' },
-  { label: 'Dokumente', path: '/dokumente', icon: FolderOpen, keywords: 'dateien ordner lieferschein sicherheitsdatenblatt bericht files', module: 'documents', group: 'main' },
-  { label: 'Einstellungen', path: '/einstellungen', icon: Settings, keywords: 'organisation stammdaten zugänge rollen api settings', group: 'foot' },
+  { label: 'nav.today', path: '/', icon: ClipboardCheck, keywords: 'today due check record measure temperature start jetzt fällig kontrolle erfassen messen temperatur', module: 'checks', group: 'top', tab: true, station: true },
+  { label: 'nav.record', path: '/protokoll', icon: ScrollText, keywords: 'record log entries history gaps einträge verlauf nachweis lücken kette', module: 'checks', group: 'top', tab: true },
+  { label: 'nav.deviations', path: '/abweichungen', icon: TriangleAlert, keywords: 'deviations corrective action follow-up limit exceeded maßnahme korrektur nachkontrolle grenzwert überschritten', module: 'deviations', group: 'top', tab: true },
+  { label: 'nav.plan', path: '/plan', icon: ListTodo, keywords: 'plan templates equipment limits closed days schedule sites areas vorlagen geräte grenzwerte ruhetage zeitplan kontrollplan standorte bereiche', module: 'plan', group: 'main' },
+  { label: 'nav.sensors', path: '/sensoren', icon: Thermometer, keywords: 'sensors probes readings alarm logger fühler messwerte alarm temperatur logger schnittstelle token', module: 'plan', group: 'main' },
+  { label: 'nav.team', path: '/team', icon: Users, keywords: 'team staff training instruction mitarbeitende belehrung ifsg schulung pin personal', module: 'staff', group: 'main' },
+  { label: 'nav.allergens', path: '/allergene', icon: Wheat, keywords: 'allergens dishes menu labelling gerichte speisekarte allergenblatt kennzeichnung', module: 'allergens', group: 'main', station: true },
+  { label: 'nav.suppliers', path: '/lieferanten', icon: Truck, keywords: 'suppliers goods receipt delivery wareneingang lieferung händler', module: 'suppliers', group: 'main' },
+  { label: 'nav.concept', path: '/haccp-konzept', icon: ShieldCheck, keywords: 'concept hazard analysis process steps gefahrenanalyse ccp prozessschritte konzept', module: 'haccp', group: 'main' },
+  { label: 'nav.export', path: '/export', icon: FileDown, keywords: 'export inspection inspector printout pdf csv lebensmittelkontrolle prüfer link ausdruck', module: 'exports', group: 'main' },
+  { label: 'nav.documents', path: '/dokumente', icon: FolderOpen, keywords: 'documents folders delivery note report dateien ordner lieferschein sicherheitsdatenblatt bericht files', module: 'documents', group: 'main' },
+  { label: 'nav.settings', path: '/einstellungen', icon: Settings, keywords: 'settings organisation accounts roles organisation stammdaten zugänge rollen api settings', group: 'foot' },
 ];
 
 /** The entries a user sees: modules with read access; a station account only the station entries. */

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '../lib/api.ts';
+import { useText } from '../lang/index.ts';
 
 interface Props {
   label: string;
@@ -14,6 +15,7 @@ interface Props {
 
 /** Click (or Enter) the value to edit it in place; Enter saves, Escape cancels. No modal. */
 export function InlineEdit({ label, value, onSave, type = 'text', display, field }: Props) {
+  const tx = useText();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value ?? '');
   const [error, setError] = useState<string>();
@@ -23,8 +25,8 @@ export function InlineEdit({ label, value, onSave, type = 'text', display, field
     return (
       <div className="inline-edit">
         <button type="button" className="value" onClick={() => { setDraft(value ?? ''); setError(undefined); setEditing(true); }}>
-          {value ? (display ? display(value) : value) : <span className="placeholder">hinzufügen</span>}
-          <span className="sr-only">, {label} bearbeiten</span>
+          {value ? (display ? display(value) : value) : <span className="placeholder">{tx('shell.add')}</span>}
+          <span className="sr-only">{tx('shell.editField', { label })}</span>
         </button>
       </div>
     );
@@ -58,8 +60,8 @@ export function InlineEdit({ label, value, onSave, type = 'text', display, field
       ) : (
         <input className="input" type={type} {...common} onChange={(e) => setDraft(e.target.value)} style={{ flex: '1 1 160px' }} />
       )}
-      <button className="btn btn-primary" aria-busy={busy}>Speichern</button>
-      <button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>Abbrechen</button>
+      <button className="btn btn-primary" aria-busy={busy}>{tx('shell.save')}</button>
+      <button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>{tx('shell.cancel')}</button>
       {error && <span className="error" role="alert" style={{ flexBasis: '100%' }}>{error}</span>}
     </form>
   );

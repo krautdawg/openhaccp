@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CornerDownLeft } from 'lucide-react';
 import { matches, searchProviders, type Command } from '../lib/commands.ts';
+import { useText } from '../lang/index.ts';
 
 interface Props {
   open: boolean;
@@ -11,6 +12,7 @@ interface Props {
 
 /** Ctrl/Cmd+K: jump anywhere and run any action without leaving the keyboard. */
 export function CommandPalette({ open, onClose, commands, go }: Props) {
+  const tx = useText();
   const ref = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -53,15 +55,15 @@ export function CommandPalette({ open, onClose, commands, go }: Props) {
   }
 
   return (
-    <dialog ref={ref} className="palette" aria-label="Befehle und Suche" onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+    <dialog ref={ref} className="palette" aria-label={tx('shell.palette.label')} onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
       <input
         autoFocus
         role="combobox"
-        aria-label="Befehl oder Suche"
+        aria-label={tx('shell.palette.input')}
         aria-expanded="true"
         aria-controls="palette-list"
         aria-activedescendant={results[current] ? `cmd-${results[current].id}` : undefined}
-        placeholder="Wohin? Was tun? Name suchen …"
+        placeholder={tx('shell.palette.placeholder')}
         value={query}
         onChange={(e) => { setQuery(e.target.value); setActive(0); }}
         onKeyDown={(e) => {
@@ -78,12 +80,12 @@ export function CommandPalette({ open, onClose, commands, go }: Props) {
             {c.hint && <span className="meta">{c.hint}</span>}
           </li>
         ))}
-        {results.length === 0 && <li className="empty" role="presentation">Nichts gefunden für „{query}“.</li>}
+        {results.length === 0 && <li className="empty" role="presentation">{tx('shell.palette.empty', { query })}</li>}
       </ul>
       <div className="palette-foot">
-        <span><kbd>↑</kbd> <kbd>↓</kbd> auswählen</span>
-        <span><CornerDownLeft size={12} aria-hidden /> ausführen</span>
-        <span><kbd>Esc</kbd> schließen</span>
+        <span><kbd>↑</kbd> <kbd>↓</kbd> {tx('shell.palette.select')}</span>
+        <span><CornerDownLeft size={12} aria-hidden /> {tx('shell.palette.run')}</span>
+        <span><kbd>Esc</kbd> {tx('shell.palette.close')}</span>
       </div>
     </dialog>
   );

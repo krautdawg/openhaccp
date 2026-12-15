@@ -6,11 +6,13 @@ import { Field } from '../components/Field.tsx';
 import { api, ApiError } from '../lib/api.ts';
 import { useSetMe } from '../lib/session.tsx';
 import { useTitle } from '../lib/useTitle.ts';
+import { useText } from '../lang/index.ts';
 import { appPath } from '../../shared/appBase.ts';
 
 /** The token travels in the URL fragment, so it never reaches server logs or Referer headers. */
 export function AcceptInvite() {
-  useTitle('Einladung annehmen');
+  const tx = useText();
+  useTitle(tx('auth.invite.title'));
   const setMe = useSetMe();
   const navigate = useNavigate();
   const [error, setError] = useState<ApiError>();
@@ -30,12 +32,12 @@ export function AcceptInvite() {
 
   return (
     <AuthLayout>
-      <h1>Willkommen</h1>
-      <p>Du wurdest eingeladen. Leg Dein Passwort fest, dann geht es los.</p>
+      <h1>{tx('auth.invite.heading')}</h1>
+      <p>{tx('auth.invite.intro')}</p>
       <form className="form" onSubmit={submit} noValidate>
         {error && !error.problem.errors && <div className="alert alert-error" role="alert">{error.problem.title}</div>}
-        <Field label="Neues Passwort" name="password" type="password" autoComplete="new-password" required hint="Mindestens 12 Zeichen." error={error?.fieldError('password')} />
-        <button className="btn btn-primary btn-block">Passwort setzen und anmelden</button>
+        <Field label={tx('auth.newPassword')} name="password" type="password" autoComplete="new-password" required hint={tx('auth.newPassword.hint')} error={error?.fieldError('password')} />
+        <button className="btn btn-primary btn-block">{tx('auth.invite.submit')}</button>
       </form>
     </AuthLayout>
   );

@@ -1,7 +1,7 @@
 import { useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { ChevronRight, FileText, Folder as FolderIcon, Lock, Upload } from 'lucide-react';
+import { CalendarCheck, CalendarClock, CalendarX, ChevronRight, FileText, Folder as FolderIcon, Lock, Upload } from 'lucide-react';
 import type { Me } from '../../shared/auth.ts';
 import { RETENTION_LABEL, type FileDto, type Folder } from '../../shared/documents.ts';
 import { Field } from '../components/Field.tsx';
@@ -10,9 +10,22 @@ import { PageHead } from '../components/PageHead.tsx';
 import { Sheet } from '../components/Sheet.tsx';
 import { api, ApiError, uploadAll, uploadFile } from '../lib/api.ts';
 import { bytes } from '../lib/format.ts';
+import { todayLocal } from '../lib/hooks.ts';
 import { useTitle } from '../lib/useTitle.ts';
 
 const date = (iso: string) => new Date(iso).toLocaleDateString('de-DE');
+const dayDe = (d: string) => d.split('-').reverse().join('.');
+
+/** Validity of a document as icon and words: "gültig bis …", "läuft in n Tagen ab", "abgelaufen". */
+function Validity({ until }: { until: string }) {
+  const days = Math.round((Date.parse(`${until}T00:00:00Z`) - Date.parse(`${todayLocal()}T00:00:00Z`)) / 86_400_000);
+  const [Icon, text, color] =
+    days < 0 ? [CalendarX, `abgelaufen am ${dayDe(until)}`, 'var(--danger)']
+    : days === 0 ? [CalendarClock, 'läuft heute ab', 'var(--warn)']
+    : days <= 30 ? [CalendarClock, `läuft in ${days} ${days === 1 ? 'Tag' : 'Tagen'} ab`, 'var(--warn)']
+    : [CalendarCheck, `gültig bis ${dayDe(until)}`, 'var(--ink-3)'];
+  return <span className="validity" style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--s-1)', fontSize: 'var(--text-xs)', fontWeight: days <= 30 ? 700 : 400, color }}><Icon size={14} strokeWidth={2.5} aria-hidden />{text}</span>;
+}
 
 export function Documents({ me }: { me: Me }) {
   useTitle('Dokumente');
@@ -94,7 +107,7 @@ export function Documents({ me }: { me: Me }) {
               ))}
               {files.data?.map((f) => (
                 <tr key={f.id} data-href tabIndex={0} aria-selected={f.id === fileId} onClick={() => navigate(`/dokumente/${f.id}${folderId ? `?ordner=${folderId}` : ''}`)} onKeyDown={(e) => e.key === 'Enter' && navigate(`/dokumente/${f.id}${folderId ? `?ordner=${folderId}` : ''}`)}>
-                  <td><span className="file-name"><FileText size={16} aria-hidden /> <span className="name">{f.name}</span>{f.version > 1 && <span className="meta">v{f.version}</span>}{f.legalHold && <Lock size={12} aria-label="Löschsperre" />}</span></td>
+                  <td><span className="file-name"><FileText size={16} aria-hidden /> <span className="name">{f.name}</span>{f.version > 1 && <span className="meta">v{f.version}</span>}{f.legalHold && <Lock size={12} aria-label="Löschsperre" />}</span>{f.validUntil && <div><Validity until={f.validUntil} /></div>}</td>
                   <td className="hide-sm">{f.retentionClass === 'document' ? '' : RETENTION_LABEL[f.retentionClass].split(' (')[0]}</td>
                   <td className="num hide-sm">{bytes(f.sizeBytes)}</td>
                   <td className="num">{date(f.createdAt)}</td>
@@ -233,6 +246,16 @@ export function FileSheet({ id, folders, canWrite, canHold, onClose, onOpen }: {
                   </select>
                 ) : RETENTION_LABEL[f.retentionClass]}
                 {f.retainUntil && <div className="meta">Löschen frühestens nach dem {f.retainUntil.split('-').reverse().join('.')}</div>}
+              </dd>
+              <dt>Gültig bis</dt>
+              <dd>
+                {canWrite ? (
+                  <span style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--s-2)', alignItems: 'center' }}>
+                    <input type="date" className="input" style={{ width: 'auto' }} aria-label="Gültig bis" value={f.validUntil ?? ''} onChange={(e) => e.target.value && void patch({ validUntil: e.target.value })} />
+                    {f.validUntil && <button type="button" className="btn btn-ghost" onClick={() => void patch({ validUntil: null })}>Entfernen</button>}
+                  </span>
+                ) : f.validUntil ? dayDe(f.validUntil) : 'unbegrenzt'}
+                <div className="meta">{f.validUntil ? <Validity until={f.validUntil} /> : 'Für Berichte und Nachweise mit Ablaufdatum: Du bekommst 30 Tage vorher und am Ablauftag eine E-Mail.'}</div>
               </dd>
               <dt>Löschsperre</dt>
               <dd>{canHold ? <label className="check"><input type="checkbox" checked={f.legalHold} onChange={(e) => void patch({ legalHold: e.target.checked })} /> {f.legalHold ? 'aktiv' : 'keine'}</label> : f.legalHold ? 'aktiv' : 'keine'}</dd>

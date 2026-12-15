@@ -149,6 +149,8 @@ export const de = {
   'area.complete': 'Bereich abschließen',
   'area.complete.confirm': '{count} Kontrollen in „{area}“ mit „alles in Ordnung“ erfassen?',
   'area.complete.done': '{count} Kontrollen erledigt.',
+  'area.complete.confirm.one': '1 Kontrolle in „{area}“ mit „alles in Ordnung“ erfassen?',
+  'area.complete.done.one': '1 Kontrolle erledigt.',
   'area.complete.skipped': 'Offen geblieben: {count} (brauchen einen Messwert oder mehr Angaben).',
   'area.none': 'Ohne Bereich',
   'area.complete.title': 'Bereich abschließen: {area}',

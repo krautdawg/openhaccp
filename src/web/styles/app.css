@@ -226,6 +226,7 @@ kbd {
 .alert-ok { background: var(--ok-soft); color: var(--ok); }
 .alert-warn { background: var(--warn-soft); color: var(--warn); }
 .alert strong { color: var(--ink); }
+.alert > svg { flex: none; }
 
 /* ---------- Sections and data ---------- */
 .section { margin-top: var(--s-7); }

@@ -30,6 +30,7 @@
   font-weight: 700; font-size: var(--text-sm); white-space: nowrap; font-variant-numeric: tabular-nums;
   color: var(--open); background: var(--open-soft);
 }
+.kit-pill > svg { flex: none; }
 .kit-pill[data-s='ok'], .kit-pill[data-s='done'] { color: var(--ok); background: var(--ok-soft); }
 .kit-pill[data-s='deviation'] { color: var(--danger); background: var(--danger-soft); }
 .kit-pill[data-s='overdue'] { color: var(--warn); background: var(--warn-soft); }
@@ -46,19 +47,19 @@
   padding: var(--s-3) var(--s-4) calc(var(--s-4) + var(--perf) / 2);
   border: 0; border-top: var(--clip) solid var(--ink-2); border-radius: 0;
   background: var(--paper); color: var(--ink);
-  font: inherit; text-align: left; cursor: pointer;
+  font: inherit; text-align: start; cursor: pointer;
   -webkit-mask: var(--perf-mask); mask: var(--perf-mask);
   transition: background var(--t-fast) var(--ease);
 }
 .kit-tile:hover { background: var(--surface); }
 /* The mask clips anything outside the ticket, so the focus ring sits inside it. */
 .kit-tile:focus-visible { outline-offset: -5px; }
-.kit-tile-time { font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: 700; font-size: var(--text-2xl); line-height: 1; font-variant-numeric: tabular-nums; }
+.kit-tile-time { justify-self: start; font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: 700; font-size: var(--text-2xl); line-height: 1; font-variant-numeric: tabular-nums; }
 .kit-tile-title { font-weight: 700; font-size: var(--text-lg); line-height: 1.25; margin-top: var(--s-1); }
 .kit-tile-place { color: var(--ink-2); font-size: var(--text-sm); }
 .kit-tile-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); margin-top: var(--s-3); }
 .kit-tile-result { font-weight: 700; font-variant-numeric: tabular-nums; }
-.kit-tile-go { margin-left: auto; color: var(--ink-3); }
+.kit-tile-go { margin-inline-start: auto; color: var(--ink-3); }
 .kit-tile[data-s='overdue'] { border-top-color: var(--warn); }
 .kit-tile[data-s='deviation'] { border-top-color: var(--danger); }
 .kit-tile[data-s='done'], .kit-tile[data-s='ok'] { border-top-color: var(--ok); }

@@ -130,6 +130,8 @@ export const ar: Catalog = {
   'area.complete': 'إنهاء المنطقة',
   'area.complete.confirm': 'تسجيل {count} فحوص في «{area}» على أنها «كل شيء سليم»؟',
   'area.complete.done': 'تمّ {count} فحوص.',
+  'area.complete.confirm.one': 'تسجيل فحص واحد في «{area}» على أنه «كل شيء سليم»؟',
+  'area.complete.done.one': 'تمّ فحص واحد.',
   'area.complete.skipped': 'بقي مفتوحًا: {count} (يحتاج قيمة أو معلومات أكثر).',
   'area.none': 'بلا منطقة',
 

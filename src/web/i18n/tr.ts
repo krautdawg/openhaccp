@@ -127,6 +127,8 @@ export const tr: Catalog = {
   'area.complete': 'Bölümü bitir',
   'area.complete.confirm': '“{area}” içindeki {count} kontrol “her şey yolunda” olarak girilsin mi?',
   'area.complete.done': '{count} kontrol yapıldı.',
+  'area.complete.confirm.one': '“{area}” içindeki 1 kontrol “her şey yolunda” olarak girilsin mi?',
+  'area.complete.done.one': '1 kontrol yapıldı.',
   'area.complete.skipped': 'Açık kaldı: {count} (ölçüm değeri ya da daha fazla bilgi gerekli).',
   'area.none': 'Bölümsüz',
 

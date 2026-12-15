@@ -127,6 +127,8 @@ export const ro: Catalog = {
   'area.complete': 'Închide zona',
   'area.complete.confirm': 'Înregistrezi {count} controale din „{area}” cu „totul în regulă”?',
   'area.complete.done': '{count} controale făcute.',
+  'area.complete.confirm.one': 'Înregistrezi 1 control din „{area}” cu „totul în regulă”?',
+  'area.complete.done.one': '1 control făcut.',
   'area.complete.skipped': 'Au rămas deschise: {count} (au nevoie de o valoare sau de mai multe date).',
   'area.none': 'Fără zonă',
 

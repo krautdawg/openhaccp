@@ -127,6 +127,8 @@ export const pl: Catalog = {
   'area.complete': 'Zamknij strefę',
   'area.complete.confirm': 'Wpisać {count} kontroli w „{area}” jako „wszystko w porządku”?',
   'area.complete.done': 'Zrobiono {count} kontroli.',
+  'area.complete.confirm.one': 'Wpisać 1 kontrolę w „{area}” jako „wszystko w porządku”?',
+  'area.complete.done.one': 'Zrobiono 1 kontrolę.',
   'area.complete.skipped': 'Zostało otwarte: {count} (potrzebny pomiar albo więcej danych).',
   'area.none': 'Bez strefy',
 

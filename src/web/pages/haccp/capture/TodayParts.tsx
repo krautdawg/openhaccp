@@ -118,7 +118,7 @@ export function AreaSheet({ area, station, onClose, onDone }: { area: { id: stri
     setProblem(null);
     try {
       const r = await api<{ recorded: unknown[]; skipped: unknown[] }>(`/checks/areas/${area.id}/complete`, { method: 'POST', body: { performer } });
-      onDone([t('area.complete.done', { count: r.recorded.length }), r.skipped.length ? t('area.complete.skipped', { count: r.skipped.length }) : ''].filter(Boolean).join(' '));
+      onDone([t(r.recorded.length === 1 ? 'area.complete.done.one' : 'area.complete.done', { count: r.recorded.length }), r.skipped.length ? t('area.complete.skipped', { count: r.skipped.length }) : ''].filter(Boolean).join(' '));
     } catch (err) {
       const p = problemText(err, t, lang);
       setProblem({ text: p.text, locked: p.code === 'pin-locked' || p.code === 'pin-missing' });
@@ -132,7 +132,7 @@ export function AreaSheet({ area, station, onClose, onDone }: { area: { id: stri
         <PerformerStep busy={busy} problem={problem} onPin={(p) => void go(p)} />
       ) : (
         <div className="cap">
-          <p className="cap-area-q">{t('area.complete.confirm', { count: area.completable, area: area.name })}</p>
+          <p className="cap-area-q">{t(area.completable === 1 ? 'area.complete.confirm.one' : 'area.complete.confirm', { count: area.completable, area: area.name })}</p>
           <p className="hint">{t('area.complete.hint')}</p>
           {problem && <p className="alert alert-error" role="alert">{problem.text}</p>}
           <div className="cap-save">

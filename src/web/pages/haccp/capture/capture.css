@@ -154,8 +154,10 @@ div.cap-tile:hover { background: var(--paper); }
 .cap-oneoff { justify-self: start; min-height: var(--control-h); gap: var(--s-2); }
 
 .cap-sync { display: grid; gap: var(--s-2); margin-bottom: var(--s-5); }
-.cap-sync .alert { display: flex; gap: var(--s-2); align-items: baseline; }
+.cap-sync .alert { display: flex; gap: var(--s-2); align-items: flex-start; }
+.cap-sync .alert svg { flex: none; margin-top: 2px; }
 .cap-sync-line { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; font-weight: 700; }
+.cap-sync-line .hint { font-weight: 400; }
 .cap-conflicts h2 { font-size: var(--text-xl); }
 .cap-new-btn small { display: block; font-weight: 400; }
 
@@ -180,8 +182,11 @@ div.cap-tile:hover { background: var(--paper); }
 .cap-round-action label { display: flex; gap: var(--s-2); align-items: center; font-weight: 700; color: var(--danger); }
 .cap-langs label { font-size: var(--text-lg); }
 
-@media (max-width: 860px) {
+/* Phones: one ticket per row. Tablets (the wall tablet) keep two, so a shift sees more at a glance. */
+@media (max-width: 599px) {
   .cap-rail { grid-template-columns: 1fr; gap: var(--s-2); }
+}
+@media (max-width: 860px) {
   .cap-names { grid-template-columns: 1fr; }
 }
 

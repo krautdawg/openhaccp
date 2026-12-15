@@ -127,6 +127,8 @@ export const uk: Catalog = {
   'area.complete': 'Завершити зону',
   'area.complete.confirm': 'Внести {count} перевірок у «{area}» як «усе гаразд»?',
   'area.complete.done': 'Зроблено перевірок: {count}.',
+  'area.complete.confirm.one': 'Внести 1 перевірку у «{area}» як «усе гаразд»?',
+  'area.complete.done.one': 'Зроблено 1 перевірку.',
   'area.complete.skipped': 'Лишилось відкритими: {count} (потрібне значення або більше даних).',
   'area.none': 'Без зони',
 

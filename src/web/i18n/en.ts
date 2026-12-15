@@ -127,6 +127,8 @@ export const en: Catalog = {
   'area.complete': 'Finish area',
   'area.complete.confirm': 'Record {count} checks in “{area}” as “all OK”?',
   'area.complete.done': '{count} checks done.',
+  'area.complete.confirm.one': 'Record 1 check in “{area}” as “all OK”?',
+  'area.complete.done.one': '1 check done.',
   'area.complete.skipped': 'Still open: {count} (need a value or more details).',
   'area.none': 'No area',
 

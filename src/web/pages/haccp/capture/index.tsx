@@ -262,11 +262,11 @@ function Progress({ dues, t }: { dues: DueView[]; t: T }) {
   // By deadline: timed checks first, then the day, the week, the month.
   const sorted = [...dues].sort((a, b) => a.windowEnd.localeCompare(b.windowEnd) || a.windowStart.localeCompare(b.windowStart));
   const settled = dues.filter((d) => d.status !== 'open').length;
-  const [before, after] = t('today.progress', { done: '\u0000', total: '\u0001' }).split('\u0000');
-  const [mid, end] = (after ?? '').split('\u0001');
+  // The numbers are bold wherever the language puts them (Turkish names the total first).
+  const parts = t('today.progress').split(/(\{done\}|\{total\})/);
   return (
     <section className="kit-day cap-day" aria-label={t('today.progress.label')}>
-      <p className="kit-day-count">{before}<strong>{settled}</strong>{mid}<strong>{dues.length}</strong>{end}</p>
+      <p className="kit-day-count">{parts.map((p, i) => (p === '{done}' ? <strong key={i}>{settled}</strong> : p === '{total}' ? <strong key={i}>{dues.length}</strong> : p))}</p>
       <ol className="kit-day-rail" dir="ltr">
         {sorted.map((d) => {
           const s = statusOf(d, t);

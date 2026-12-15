@@ -589,19 +589,20 @@ input[type='range'] { accent-color: var(--accent); }
 @media (min-width: 768px) { .subnav-wrap { flex-wrap: wrap; overflow-x: visible; row-gap: 0; } }
 @media (max-width: 767px) { .subnav-wrap { mask-image: linear-gradient(to right, black calc(100% - 40px), transparent); padding-right: var(--s-6); } }
 
-/* Demo start (DEMO_MODE): the way in is a row led by a court line. */
+/* Demo accounts on the sign-in (DEMO_MODE): one row per account, the whole row signs in. */
 .auth-card:has(.demo-ways) { max-width: 480px; }
 .demo-ways { list-style: none; margin: 0 0 var(--s-6); padding: 0; border-top: 1px solid var(--line); }
 .demo-ways li { border-bottom: 1px solid var(--line); }
-.demo-way { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 64px; padding: var(--s-3) var(--s-2); margin: 0 calc(-1 * var(--s-2)); border-radius: var(--radius); color: var(--ink); text-decoration: none; }
+.demo-way { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); width: calc(100% + 2 * var(--s-2)); min-height: 64px; padding: var(--s-3) var(--s-2); margin: 0 calc(-1 * var(--s-2)); border: 0; border-radius: var(--radius); background: none; color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
 .demo-way:hover { background: var(--surface-sunk); }
-.demo-way > span { display: grid; gap: 2px; }
-.demo-way-title { font-weight: 600; font-size: var(--text-md); display: flex; align-items: center; gap: var(--s-2); }
-.demo-way-meta { color: var(--ink-2); font-size: var(--text-sm); padding-left: 22px; }
+.demo-way:disabled { cursor: progress; }
+.demo-way > span { display: grid; gap: 2px; min-width: 0; }
+.demo-way-title { font-weight: 600; font-size: var(--text-md); }
+.demo-way-meta { color: var(--ink-2); font-size: var(--text-sm); }
+.demo-way-login { margin-top: var(--s-1); display: flex; flex-wrap: wrap; column-gap: var(--s-4); font-size: var(--text-sm); user-select: text; }
+.demo-way-login span { white-space: nowrap; }
 .demo-way svg { color: var(--ink-3); flex: none; }
 .demo-way:hover svg { color: var(--ink); }
-.demo-note { margin-top: var(--s-6); padding-top: var(--s-4); border-top: 1px solid var(--line); font-size: var(--text-sm); color: var(--ink-2); }
-.demo-note a { color: var(--ink); }
 
 
 /* --- redesign-shell-overview --- */

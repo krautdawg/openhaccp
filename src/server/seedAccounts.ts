@@ -22,6 +22,14 @@ export async function ensureStaffPerson(tx: Db, organizationId: string, email: s
   return true;
 }
 
+/** Creates an account with the role Mitarbeiter:in, linked to `personId` when given. */
+export async function createStaffUser(tx: Db, organizationId: string, a: Account, personId: string | null = null) {
+  const role = await tx.selectFrom('role').select('id').where('organization_id', '=', organizationId).where('builtin_key', '=', 'staff').executeTakeFirstOrThrow();
+  const user = await tx.insertInto('app_user').values({ organization_id: organizationId, email: a.email, name: a.name, password_hash: await hashPassword(a.password), person_id: personId }).returning('id').executeTakeFirstOrThrow();
+  await tx.insertInto('role_grant').values({ organization_id: organizationId, user_id: user.id, role_id: role.id }).execute();
+  await audit(tx, organizationId, null, { action: 'user.created', entityType: 'app_user', entityId: user.id });
+}
+
 /**
  * Creates the first organisation with an admin (Inhaber:in, setup finished) and a staff user (Mitarbeiter:in), for test
  * and staging installs. Both get a linked person in the team, so both can record checks. Idempotent: an existing
@@ -52,10 +60,7 @@ export async function seedAccounts(db: Db, v: { organizationName: string; admin:
     if (v.user) {
       if (await exists(v.user.email)) done.push(`Zugang ${v.user.email} gibt es schon (unverändert)`);
       else {
-        const role = await tx.selectFrom('role').select('id').where('organization_id', '=', org.id).where('builtin_key', '=', 'staff').executeTakeFirstOrThrow();
-        const user = await tx.insertInto('app_user').values({ organization_id: org.id, email: v.user.email, name: v.user.name, password_hash: await hashPassword(v.user.password) }).returning('id').executeTakeFirstOrThrow();
-        await tx.insertInto('role_grant').values({ organization_id: org.id, user_id: user.id, role_id: role.id }).execute();
-        await audit(tx, org.id, null, { action: 'user.created', entityType: 'app_user', entityId: user.id });
+        await createStaffUser(tx, org.id, v.user);
         done.push(`Zugang ${v.user.email} (Mitarbeiter:in) angelegt`);
       }
       if (await ensureStaffPerson(tx, org.id, v.user.email, 'cook')) done.push(`Zugang ${v.user.email} mit einer Person im Team verknüpft`);

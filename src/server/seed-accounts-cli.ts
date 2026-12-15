@@ -12,6 +12,7 @@ import { accountsFromEnv, seedAccounts } from './seedAccounts.ts';
 const db = createDb(config.databaseUrl);
 try {
   if (config.multiTenant) throw new Error('Mit MULTI_TENANT legt der Betreiber Organisationen an (Operator-API).');
+  if (config.demoMode) throw new Error('Mit DEMO_MODE lädt der Server die Demo selbst.');
   const accounts = accountsFromEnv(process.env);
   await migrate(config.databaseUrl);
   for (const line of await seedAccounts(db, accounts)) console.log(line);

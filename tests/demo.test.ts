@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { config } from '../src/server/config.ts';
+import { DEMO_LOGIN, DEMO_STAFF_LOGIN } from '../src/server/demo/login.ts';
 import { seedDemo, seedDemoContent, wipe } from '../src/server/demo/seed.ts';
 import { seedDemoWave2 } from '../src/server/demo/wave2.ts';
 import { verifyChain } from '../src/server/haccp/chain.ts';
@@ -20,6 +21,14 @@ describe('demo mode', () => {
     await expect(seedDemo(ctx.db)).rejects.toThrow(/schon geladen/);
     await seedDemo(ctx.db, { reset: true });
     expect(await ctx.db.selectFrom('organization').select('id').execute()).toHaveLength(1);
+    // Both public accounts sign in after a reset; the second one is the cook.
+    for (const [login, role] of [[DEMO_LOGIN, 'Inhaber:in'], [DEMO_STAFF_LOGIN, 'Mitarbeiter:in']] as const) {
+      const me = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: login });
+      expect(me.statusCode).toBe(200);
+      expect(me.json().roles).toEqual([role]);
+    }
+    const cook = await ctx.db.selectFrom('app_user as u').innerJoin('person as p', 'p.id', 'u.person_id').select('p.kitchen_role').where('u.email', '=', DEMO_STAFF_LOGIN.email).executeTakeFirstOrThrow();
+    expect(cook.kitchen_role).toBe('cook');
 
     await reset(ctx.db);
     await setupOrganization(ctx.app);
@@ -100,13 +109,14 @@ describe('demo mode', () => {
     }
   });
 
-  it('tells the web app about the demo (start page, reset interval) only in demo mode', async () => {
+  it('tells the web app about the demo (both accounts, reset interval) only in demo mode', async () => {
     const off = (await ctx.app.inject({ url: '/api/v1/config' })).json();
-    expect(off).toEqual({ demo: false, demoLogin: null, demoResetHours: null });
+    expect(off).toEqual({ demo: false, demoLogins: null, demoResetHours: null });
     config.demoMode = true;
     try {
       const on = (await ctx.app.inject({ url: '/api/v1/config' })).json();
       expect(on.demo).toBe(true);
+      expect(on.demoLogins.map((l: { role: string }) => l.role)).toEqual(['Inhaber:in', 'Mitarbeiter:in']);
       expect(on.demoResetHours).toBe(config.demoResetHours);
     } finally {
       config.demoMode = false;

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { startAuthentication } from '@simplewebauthn/browser';
+import { ChevronRight } from 'lucide-react';
 import type { Me } from '../../shared/auth.ts';
 import { AuthLayout } from '../components/AuthLayout.tsx';
 import { Field } from '../components/Field.tsx';
@@ -12,6 +13,7 @@ export function Login() {
   useTitle('Anmelden');
   const setMe = useSetMe();
   const { data: cfg } = useInstanceConfig();
+  const demo = cfg?.demoLogins;
   const [busy, setBusy] = useState(false);
   // Back from the organisation's identity provider: a ticket for the code step, or the reason it failed (in the fragment, not the URL).
   const hash = new URLSearchParams(window.location.hash.slice(1));
@@ -38,15 +40,29 @@ export function Login() {
         setMe(await api<Me>('/auth/login/totp', { method: 'POST', body: { ticket, code: String(form.get('code') ?? '').trim().toLowerCase() } }));
         return;
       }
-      const r = await api<Me | { totpRequired: true; ticket: string }>('/auth/login', { method: 'POST', body: { email: form.get('email'), password: form.get('password') } });
-      if ('totpRequired' in r) {
-        setTicket(r.ticket);
-        return;
-      }
-      setMe(r);
+      await signIn(form.get('email'), form.get('password'));
     } catch (err) {
       // An expired ticket means: start again with the password.
       if (err instanceof ApiError && err.problem.type.endsWith('/ticket-expired')) setTicket(undefined);
+      setError(err instanceof ApiError ? err.problem.title : 'Keine Verbindung zum Server.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function signIn(email: unknown, password: unknown) {
+    const r = await api<Me | { totpRequired: true; ticket: string }>('/auth/login', { method: 'POST', body: { email, password } });
+    if ('totpRequired' in r) setTicket(r.ticket);
+    else setMe(r);
+  }
+
+  /** One tap on a demo account signs in with its public credentials. */
+  async function demoSignIn(login: { email: string; password: string }) {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await signIn(login.email, login.password);
+    } catch (err) {
       setError(err instanceof ApiError ? err.problem.title : 'Keine Verbindung zum Server.');
     } finally {
       setBusy(false);
@@ -122,18 +138,36 @@ export function Login() {
   return (
     <AuthLayout>
       <h1>Anmelden</h1>
-      <p>Schön, dass Du da bist.</p>
-      {cfg?.demoLogin && (
-        <div className="alert alert-warn" style={{ marginBottom: 'var(--s-5)' }}>
-          Demo-Zugang: <strong>{cfg.demoLogin.email}</strong> mit Passwort <strong>{cfg.demoLogin.password}</strong>. Alle Daten sind erfunden und werden regelmäßig zurückgesetzt.
-        </div>
+      {demo ? (
+        <>
+          <p>
+            Das ist die öffentliche Demo: ein erfundener Imbiss mit zwei Zugängen.{' '}
+            {cfg?.demoResetHours ? `Sie fängt ${cfg.demoResetHours === 1 ? 'jede Stunde' : `alle ${cfg.demoResetHours} Stunden`} von vorn an.` : 'Gib keine echten Daten ein.'}
+          </p>
+          <ul className="demo-ways">
+            {demo.map((d) => (
+              <li key={d.email}>
+                <button type="button" className="demo-way" disabled={busy} onClick={() => void demoSignIn(d)}>
+                  <span>
+                    <span className="demo-way-title">Als {d.role} anmelden</span>
+                    <span className="demo-way-meta">{d.hint}</span>
+                    <span className="demo-way-login"><span>{d.email}</span><span>Passwort {d.password}</span></span>
+                  </span>
+                  <ChevronRight size={18} aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p>Schön, dass Du da bist.</p>
       )}
-      <form key={cfg?.demoLogin ? 'demo' : 'plain'} className="form" onSubmit={submit} noValidate>
+      <form className="form" onSubmit={submit} noValidate>
         {error && <div className="alert alert-error" role="alert">{error}</div>}
-        <Field label="E-Mail" name="email" type="email" autoComplete="username" required defaultValue={cfg?.demoLogin?.email} />
-        <Field label="Passwort" name="password" type="password" autoComplete="current-password" required defaultValue={cfg?.demoLogin?.password} />
+        <Field label="E-Mail" name="email" type="email" autoComplete="username" required />
+        <Field label="Passwort" name="password" type="password" autoComplete="current-password" required />
         <button className="btn btn-primary btn-block" aria-busy={busy} disabled={busy}>Anmelden</button>
-        {!cfg?.demoLogin && <button type="button" className="btn btn-ghost btn-block" onClick={() => { setForgot('ask'); setError(undefined); }}>Passwort vergessen?</button>}
+        {!demo && <button type="button" className="btn btn-ghost btn-block" onClick={() => { setForgot('ask'); setError(undefined); }}>Passwort vergessen?</button>}
       </form>
       <p className="meta auth-or">oder</p>
       <button type="button" className="btn btn-block" disabled={busy} onClick={() => void loginWithPasskey()}>Mit Passkey anmelden</button>

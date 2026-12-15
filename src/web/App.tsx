@@ -7,7 +7,6 @@ import { useInstanceConfig, useMe } from './lib/session.tsx';
 import './lib/search.ts';
 import { AcceptInvite } from './pages/AcceptInvite.tsx';
 import { Communication } from './pages/Communication.tsx';
-import { DemoStart } from './pages/DemoStart.tsx';
 import { Design } from './pages/Design.tsx';
 import { Documents } from './pages/Documents.tsx';
 import { Login } from './pages/Login.tsx';
@@ -81,9 +80,7 @@ function AdminApp() {
   if (!me.data) {
     return (
       <Routes>
-        {/* The public demo greets visitors at / with its way in; anywhere else / goes to the sign-in. Only this
-            route waits for /config: sign-in and invitation never depend on it. */}
-        <Route path="/" element={cfg.isPending ? null : cfg.data?.demo ? <DemoStart resetHours={cfg.data.demoResetHours} /> : <Navigate to="/anmelden" replace />} />
+        <Route path="/" element={<Navigate to="/anmelden" replace />} />
         <Route path="/anmelden" element={<Login />} />
         <Route path="/einladung" element={<AcceptInvite />} />
         <Route path="/passwort-neu" element={<ResetPassword />} />

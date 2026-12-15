@@ -23,6 +23,9 @@ services:
       TEST_PASSWORD: ${TEST_PASSWORD:-}
       # true: the seeded organisation also gets the demo kitchen with 14 days of entries (only while it has no equipment)
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
+      # true: public demo with its own two accounts (shown on the sign-in page), reset every DEMO_RESET_HOURS
+      DEMO_MODE: ${DEMO_MODE:-false}
+      DEMO_RESET_HOURS: ${DEMO_RESET_HOURS:-24}
     volumes: [files:/data]
     depends_on:
       db: { condition: service_healthy }

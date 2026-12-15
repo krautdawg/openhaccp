@@ -37,7 +37,7 @@ export function blankFormDoc(d: BlankFormData): TableDoc {
   const basis = [...new Set([d.template.legalBasis, ...d.units.flatMap((u) => u.basis)])];
 
   const cover: TableSection = {
-    heading: `Papierformular: ${d.template.name}`,
+    heading: 'So füllst Du es aus',
     note: BLANK_FORM_HINT,
     columns: [{ key: 'k', label: 'Angabe', width: 0.2 }, { key: 'v', label: 'Inhalt' }],
     rows: [
@@ -60,8 +60,8 @@ export function blankFormDoc(d: BlankFormData): TableDoc {
   ];
   const sections: TableSection[] = [cover];
   for (const day of d.days) {
-    // The second line gives room to write by hand.
-    const rows = day.closed ? [] : day.slots.flatMap((s) => d.units.map((u) => ({ slot: `${SLOT_WORD[s] ?? s}\n`, eq: u.name, limit: u.limit })));
+    // The second line gives room to write by hand; a trailing newline alone does not count, so it holds a no-break space.
+    const rows = day.closed ? [] : day.slots.flatMap((s) => d.units.map((u) => ({ slot: `${SLOT_WORD[s] ?? s}\n\u00a0`, eq: u.name, limit: u.limit })));
     sections.push({ heading: `${WEEKDAY[isoWeekdayOf(day.day) as keyof typeof WEEKDAY]}, ${formatDate(day.day)}`, columns, rows, empty: day.closed ? 'Ruhetag: keine Kontrolle fällig.' : 'An diesem Tag ist kein Termin geplant.' });
   }
   return {

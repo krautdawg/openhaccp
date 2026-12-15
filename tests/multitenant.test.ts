@@ -1,4 +1,5 @@
 import { mkdtemp } from 'node:fs/promises';
+import { BRAND } from '../src/shared/brand.ts';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
@@ -88,7 +89,7 @@ describe('managed hosting (several organisations)', () => {
 
     const zip = await operator('GET', `/tenants/${a.id}/export.zip`);
     expect(zip.statusCode).toBe(200);
-    expect(zip.headers['content-disposition']).toContain('openapp-kunde-a.example.org.zip');
+    expect(zip.headers['content-disposition']).toContain(`${BRAND.shortName.toLowerCase()}-kunde-a.example.org.zip`);
     expect(zip.rawPayload.subarray(0, 2).toString()).toBe('PK');
 
     expect((await operator('DELETE', `/tenants/${a.id}`, { confirmHostname: 'kunde-b.example.org' })).statusCode).toBe(400);

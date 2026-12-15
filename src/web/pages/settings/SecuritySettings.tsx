@@ -100,7 +100,7 @@ export function SecuritySettings({ me }: { me: Me }) {
         {setup ? (
           <div className="inline-form" style={{ maxWidth: 560 }}>
             <div style={{ display: 'flex', gap: 'var(--s-4)', flexWrap: 'wrap', alignItems: 'flex-start' }}>
-              <img src={toSvgDataURL(generate(setup.uri), { on: '#14202e', off: '#ffffff', padX: 2, padY: 2 })} width={168} height={168} alt="QR-Code zum Einscannen mit der Authenticator-App" style={{ border: '1px solid var(--line)', imageRendering: 'pixelated' }} />
+              <img src={toSvgDataURL(generate(setup.uri), { on: token('--ink'), off: token('--surface'), padX: 2, padY: 2 })} width={168} height={168} alt="QR-Code zum Einscannen mit der Authenticator-App" style={{ border: '1px solid var(--line)', imageRendering: 'pixelated' }} />
               <div style={{ flex: 1, minWidth: 220 }}>
                 <p>1. QR-Code mit der App scannen. Geht das nicht, gib diesen Schlüssel von Hand ein:</p>
                 <code className="token-once" style={{ display: 'block', wordBreak: 'break-all' }}>{setup.secret.replace(/(.{4})/g, '$1 ').trim()}</code>
@@ -257,3 +257,6 @@ function OidcSettings() {
     </section>
   );
 }
+
+/** A colour token's value: the QR code is a data URL and cannot read CSS variables itself. */
+const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();

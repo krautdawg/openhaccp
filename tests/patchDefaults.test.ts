@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { patchBodies } from '../src/server/app.ts';
+import { BRAND } from '../src/shared/brand.ts';
 import { client, reset, setupOrganization, testApp } from './helpers.ts';
 
 const ctx = await testApp();
@@ -51,7 +52,7 @@ describe('PATCH changes only what the client sends', () => {
     for (const [path, r] of Object.entries(made)) {
       expect(r.body.id, `${path} ${JSON.stringify(r.body)}`).toBeTruthy();
       const res = await admin.patch(`/${path}/${r.body.id}`, {});
-      if (res.status !== 400 || res.body.type !== 'https://openapp.example/problems/nothing-to-change') failed[path] = res.status;
+      if (res.status !== 400 || res.body.type !== `${BRAND.problemBase}nothing-to-change`) failed[path] = res.status;
     }
     expect(failed).toEqual({});
     // Unknown fields are stripped by the schema, so the body is empty after validation too.

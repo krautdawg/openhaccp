@@ -5,20 +5,20 @@
  */
 export const BRAND = {
   /** Full product name, e.g. in page titles and e-mail signatures. */
-  name: 'OpenApp',
+  name: 'OpenHACCP',
   /** Short name where space is tight (navigation rail, app title). */
-  shortName: 'OpenApp',
+  shortName: 'OpenHACCP',
   /** One line about the product, for the sign-in page and the OpenAPI description. */
-  tagline: 'Verwaltung für Deine Organisation',
+  tagline: 'HACCP-Eigenkontrolle für Deine Küche, sauber dokumentiert',
   /** Served from src/web/public/. */
   logo: '/logo.svg',
   favicon: '/favicon.svg',
   /** Browser UI colour (address bar on phones); keep it in step with --rail in tokens.css. */
-  themeColor: '#12355b',
+  themeColor: '#0f4c55',
   /** Default sender when neither MAIL_FROM nor the organisation's own sender is set. */
-  mailFrom: 'OpenApp <noreply@example.org>',
+  mailFrom: 'OpenHACCP <noreply@ki-katapult.de>',
   /** Base of RFC 9457 problem type URIs. */
-  problemBase: 'https://openapp.example/problems/',
+  problemBase: 'https://haccp.ki-katapult.de/problems/',
   /** Source code link (AGPL: users of a network service may ask for the source). Point it at the product's own repository. */
-  sourceUrl: 'https://github.com/KI-Klub-Werder-e-V/openverein',
+  sourceUrl: 'https://github.com/krautdawg/openhaccp',
 } as const;

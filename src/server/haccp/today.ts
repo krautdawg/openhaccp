@@ -4,7 +4,7 @@ import { notFound } from '../http/problem.ts';
 import { isStation, type Actor } from '../policy.ts';
 import type { ResolvedLimit } from '../../shared/haccp/fields.ts';
 import { templateDefinition } from '../../shared/haccp/fields.ts';
-import { addDays, areaCompletable, ensureDue, localDay, orgTimeZone } from './due.ts';
+import { addDays, areaCompletionValues, ensureDue, localDay, orgTimeZone } from './due.ts';
 import { formParts } from './forms.ts';
 import { currentProfiles } from './limits.ts';
 
@@ -136,7 +136,7 @@ export async function todayFor(db: Db, actor: Actor, day?: string, siteId?: stri
       if (!defs.has(r.template_id)) {
         const v = await db.selectFrom('check_template as t').innerJoin('check_template_version as v', (j) => j.onRef('v.template_id', '=', 't.id').onRef('v.version', '=', 't.current_version')).select('v.definition').where('t.id', '=', r.template_id).executeTakeFirstOrThrow();
         const parsed = templateDefinition.safeParse(v.definition);
-        defs.set(r.template_id, parsed.success && areaCompletable(parsed.data));
+        defs.set(r.template_id, parsed.success && areaCompletionValues(parsed.data) !== null);
       }
       if (defs.get(r.template_id)) completable.set(r.area_id!, (completable.get(r.area_id!) ?? 0) + 1);
     }

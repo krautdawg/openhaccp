@@ -20,7 +20,7 @@ import {
   todayView,
   uploadedFile,
 } from '../../../shared/haccp/checks.ts';
-import { evaluation, isValueField, templateDefinition } from '../../../shared/haccp/fields.ts';
+import { evaluation, templateDefinition } from '../../../shared/haccp/fields.ts';
 import { isLang } from '../../../shared/haccp/i18n.ts';
 import { initialsOf } from '../../../shared/haccp/format.ts';
 import { audit } from '../../audit.ts';
@@ -35,7 +35,7 @@ import { evaluate, normaliseValues } from '../../haccp/evaluate.ts';
 import { captureFormFor, formParts } from '../../haccp/forms.ts';
 import { loadEntry } from '../../haccp/query.ts';
 import { dueViewById, siteChoice, todayFor } from '../../haccp/today.ts';
-import { areaCompletable, createOneOffDue, localDay, orgTimeZone, postponeDue } from '../../haccp/due.ts';
+import { areaCompletionValues, createOneOffDue, localDay, orgTimeZone, postponeDue } from '../../haccp/due.ts';
 import type { Db } from '../../db.ts';
 import { can, isStation, requirePermission, type Actor } from '../../policy.ts';
 
@@ -179,16 +179,15 @@ export const checkRoutes: FastifyPluginAsyncZod = async (app) => {
       .where((w) => w.or([w('q.area_id', '=', area.id), w.and([w('q.area_id', 'is', null), w('t.area_id', '=', area.id)])]))
       .orderBy('d.window_start')
       .execute();
-    const eligible: { id: string; templateId: string; equipmentId: string | null; values: Record<string, boolean> }[] = [];
+    const eligible: { id: string; templateId: string; equipmentId: string | null; values: Record<string, true> }[] = [];
     const skipped: { dueId: string; reason: string }[] = [];
     for (const r of rows) {
       const def = templateDefinition.safeParse(r.definition);
-      if (!def.success || !areaCompletable(def.data)) {
+      const values = def.success ? areaCompletionValues(def.data) : null;
+      if (!values) {
         skipped.push({ dueId: r.id, reason: 'Braucht einen Messwert oder weitere Angaben.' });
         continue;
       }
-      const values: Record<string, boolean> = {};
-      for (const f of def.data.fields) if (isValueField(f) && f.type === 'yes_no' && f.expected !== undefined) values[f.key] = f.expected;
       eligible.push({ id: r.id, templateId: r.template_id, equipmentId: r.equipment_id, values });
     }
     const recorded = await db.transaction().execute(async (tx) => {

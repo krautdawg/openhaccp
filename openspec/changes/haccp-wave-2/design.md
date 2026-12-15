@@ -406,7 +406,7 @@ type Schedule = …haccp-core
 | `entries.ts` | `recordEntry` input gains `siteId?`, `note?`, `capture?`, `correctiveAction.photoFileId`; site resolution `due.site_id → equipment.site_id → input.siteId → default site`; refuses deviation without photo when `photoOnDeviation` (422 `photo-required`); creates findings for audit templates; option `{ fromSync: { skewMs, deviceId, queuedAt } }`: future check on `performedAt − skewMs`, a `done`/`skipped` due records without due (`capture.dueConflict`), an entry without due for a scheduled template is matched to the open or missed due of the same template, unit and site whose window contains `performedAt` (`capture.matchedDue = true`) |
 | `sensorEntries.ts` (new) | `recordSensorEntry(tx, source, reading, dueId)`: via `sensor`, no performer, `recorded_by_label = 'Fühler <name>'`, values `{ [field_key]: value }`, refuses (returns null) unless the evaluation is `ok` |
 | `findings.ts` (new) | `createFindings(tx, entry, definition, evaluation)` |
-| `due.ts` | sites, `every_n_days`, `months`, `origin`; `postponeDue(tx, actor, dueId, reason)`; `createOneOffDue(tx, actor, input)`; `createSensorDue(tx, source, note)`; `areaCompletable(definition)` |
+| `due.ts` | sites, `every_n_days`, `months`, `origin`; `postponeDue(tx, actor, dueId, reason)`; `createOneOffDue(tx, actor, input)`; `createSensorDue(tx, source, note)`; `areaCompletionValues(definition)` |
 | `forms.ts` (new, extracted from `checks.ts` of haccp-core) | `captureFormFor(db, org, templateId, equipmentId, lang)` with resolved limits and `texts` |
 | `today.ts` (new, extracted from `checks.ts`) | `todayFor(db, actor, day, siteId)` used by Heute and the offline bundle |
 | `query.ts` | `entriesInRange` gains `siteId`, `areaId`, `capture` marks, `note`; `haccpCounts` gains `openFindings`, `overdueFindings`, `sensorAlarms` |
@@ -415,8 +415,9 @@ Postponable categories (`labels.ts` `POSTPONABLE_CATEGORIES`): `cleaning`, `pest
 `checklist`, `audit`, `other`. Never: temperature, goods-in, cooking, cooling, raw egg, frying oil, water, samples,
 incident.
 
-`areaCompletable(def)` is true when every value field is `yes_no` with `expected` set, there are no rules, no
-`photo`/`signature` fields, no `findings`, and `photoOnDeviation` is not set.
+`areaCompletionValues(def)` returns the values to record, or null: every `yes_no` field with `expected: true` gets
+`true`, optional fields of any other kind stay empty; a required field of any other kind, rules, `findings` or
+`photoOnDeviation` block it, and so does a template without a yes-expected `yes_no` field.
 
 ### Packs (`src/server/packs/common.ts`, W0)
 

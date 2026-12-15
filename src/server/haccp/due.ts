@@ -236,10 +236,19 @@ export async function regenerateDue(db: Db, organizationId: string, filter: { te
 
 // ---------- Work on single dues (wave 2) ----------
 
-/** Templates whose dues "Bereich abschließen" may complete: only yes/no fields with an expected answer, nothing else to judge. */
-export function areaCompletable(def: TemplateDefinition) {
-  const valueFields = def.fields.filter(isValueField);
-  return valueFields.length > 0 && valueFields.every((f) => f.type === 'yes_no' && f.expected !== undefined) && def.rules.length === 0 && !def.findings && !def.photoOnDeviation;
+/**
+ * The values "Bereich abschließen" records for a template, or null when it may not complete it: every yes/no field whose
+ * expected answer is yes gets yes; optional fields of any other kind stay empty; a required field of any other kind, a
+ * rule, a findings list or photo-on-deviation blocks it, and so does a template without such a yes/no field.
+ */
+export function areaCompletionValues(def: TemplateDefinition): Record<string, true> | null {
+  if (def.rules.length > 0 || def.findings || def.photoOnDeviation) return null;
+  const values: Record<string, true> = {};
+  for (const f of def.fields.filter(isValueField)) {
+    if (f.type === 'yes_no' && f.expected === true) values[f.key] = true;
+    else if (f.required) return null;
+  }
+  return Object.keys(values).length > 0 ? values : null;
 }
 
 const TIME_SLOT = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;

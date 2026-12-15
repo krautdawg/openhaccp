@@ -30,8 +30,8 @@ Das System MUSS (SHALL) Benutzer:innen mit Schreibrecht auf `plan` oder `deviati
 - **THEN** zeigt Heute am Donnerstag diese Kachel mit Notiz und Fenster bis 12:00
 
 ### Requirement: Bereich mit einem Tipp abschließen
-Das System MUSS (SHALL) alle offenen Fälligkeiten des Tages in einem Bereich mit einer Aktion erledigen lassen, wenn deren Vorlagen nur Ja/Nein-Felder mit erwarteter Antwort haben, ohne Dauerregel, Foto, Unterschrift, Mängelliste oder Foto-Pflicht. Für jede solche Fälligkeit MUSS ein eigener Eintrag mit den erwarteten Antworten, der ausführenden Person (an der Station mit PIN) und der Hash-Kette entstehen, alle in einer Transaktion, protokolliert als `due.area_completed`. Fälligkeiten mit Messwert oder anderen Feldern MÜSSEN offen bleiben und als nicht abschließbar gemeldet werden.
+Das System MUSS (SHALL) alle offenen Fälligkeiten des Tages in einem Bereich mit einer Aktion erledigen lassen, wenn jedes Pflichtfeld ihrer Vorlage ein Ja/Nein-Feld mit der erwarteten Antwort „Ja“ ist und die Vorlage mindestens ein solches Feld, aber keine Dauerregel, Mängelliste oder Foto-Pflicht hat. Für jede solche Fälligkeit MUSS ein eigener Eintrag entstehen, in dem jedes Ja/Nein-Feld mit erwarteter Antwort „Ja“ mit „Ja“ beantwortet ist und optionale Felder anderer Art (etwa eine Bemerkung) leer bleiben, mit der ausführenden Person (an der Station mit PIN) und in der Hash-Kette, alle in einer Transaktion, protokolliert als `due.area_completed`. Fälligkeiten mit einem anderen Pflichtfeld, etwa einem Messwert, MÜSSEN offen bleiben und als nicht abschließbar gemeldet werden.
 
 #### Scenario: Reinigung Spülküche
-- **WHEN** im Bereich „Spülküche“ vier Reinigungsfälligkeiten mit Ja/Nein und eine Spülmaschinentemperatur offen sind und jemand „Bereich abschließen“ tippt
-- **THEN** sind die vier Reinigungen mit je einem Eintrag erledigt, und die Spülmaschinentemperatur bleibt offen
+- **WHEN** im Bereich „Spülküche“ vier Reinigungsfälligkeiten mit Ja/Nein-Punkten und einer optionalen Bemerkung und eine Spülmaschinentemperatur offen sind und jemand „Bereich abschließen“ tippt
+- **THEN** sind die vier Reinigungen mit je einem Eintrag mit „Ja“ und leerer Bemerkung erledigt, und die Spülmaschinentemperatur bleibt offen

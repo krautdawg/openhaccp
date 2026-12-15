@@ -92,14 +92,15 @@ describe('one-off due', () => {
 describe('area completion', () => {
   it('records one entry per yes/no due of the area and leaves the temperature dues open', async () => {
     const floor = await daily('Boden Kühlraum', 'cleaning', [yesNo('done', 'Boden gewischt')], k.areas.coldRoom);
-    const shelves = await daily('Regale Kühlraum', 'cleaning', [yesNo('wiped', 'Regale ausgewischt'), yesNo('sorted', 'Ware nach Datum sortiert')], k.areas.coldRoom);
+    const shelves = await daily('Regale Kühlraum', 'cleaning', [yesNo('wiped', 'Regale ausgewischt'), yesNo('sorted', 'Ware nach Datum sortiert'), { key: 'note', type: 'text', label: 'Bemerkung', maxLength: 300 }], k.areas.coldRoom);
+    await daily('Kühlraumtür', 'cleaning', [yesNo('door', 'Tür dicht'), { key: 'gap', type: 'number', label: 'Spalt', unit: 'mm', required: true }], k.areas.coldRoom);
     const before = (await k.as('staff').get('/checks/today')).body;
     expect(before.areas[0].completable).toBe(2);
 
     const res = await k.as('staff').post(`/checks/areas/${k.areas.coldRoom}/complete`, {});
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body.recorded).toHaveLength(2);
-    expect(res.body.skipped).toHaveLength(2); // the two chill dues of the fridges in the area
+    expect(res.body.skipped).toHaveLength(3); // the two chill dues of the fridges in the area and the door with a required number
     const entries = await ctx.db.selectFrom('check_entry').select(['template_id', 'values', 'outcome', 'performed_by_person_id']).where('organization_id', '=', k.org).execute();
     expect(entries.map((e) => e.template_id).sort()).toEqual([floor, shelves].sort());
     expect(entries.find((e) => e.template_id === shelves)).toMatchObject({ values: { wiped: true, sorted: true }, outcome: 'ok', performed_by_person_id: k.persons.staff });

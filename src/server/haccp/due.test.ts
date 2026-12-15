@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, isClosed, isoWeekdayOf, slotsFor, zonedInstant, type ClosedDays } from './due.ts';
+import { addDays, areaCompletionValues, isClosed, isoWeekdayOf, slotsFor, zonedInstant, type ClosedDays } from './due.ts';
+import { templateDefinition } from '../../shared/haccp/fields.ts';
 
 const TZ = 'Europe/Berlin';
 const open: ClosedDays = { weekdays: new Set(), ranges: [] };
@@ -34,5 +35,22 @@ describe('due slots', () => {
   });
   it('makes no slots for on-demand templates', () => {
     expect(slotsFor({ kind: 'on_demand' }, '2026-12-15', TZ, open)).toEqual([]);
+  });
+});
+
+describe('area completion values', () => {
+  const def = (fields: unknown[], extra: Record<string, unknown> = {}) => templateDefinition.parse({ schema: 1, fields, legalBasis: 'VO (EG) 852/2004', sourceUrl: 'https://example.org/852', ...extra });
+  const yes = (key: string, extra: Record<string, unknown> = {}) => ({ key, type: 'yes_no', label: key, expected: true, ...extra });
+  it('answers yes and leaves an optional note empty', () => {
+    expect(areaCompletionValues(def([yes('surfaces'), yes('floor', { required: true }), { key: 'note', type: 'text', label: 'Bemerkung' }]))).toEqual({ surfaces: true, floor: true });
+  });
+  it('is blocked by a required field that is no yes-expected yes/no field', () => {
+    expect(areaCompletionValues(def([yes('door'), { key: 'temp', type: 'temperature', label: 'Temperatur', required: true }]))).toBeNull();
+    expect(areaCompletionValues(def([yes('door'), { key: 'stock', type: 'yes_no', label: 'Leer', expected: false, required: true }]))).toBeNull();
+    expect(areaCompletionValues(def([{ key: 'note', type: 'text', label: 'Bemerkung' }]))).toBeNull();
+  });
+  it('is blocked by findings and photo on deviation', () => {
+    expect(areaCompletionValues(def([yes('door')], { photoOnDeviation: true }))).toBeNull();
+    expect(areaCompletionValues(def([yes('door')], { findings: true }))).toBeNull();
   });
 });

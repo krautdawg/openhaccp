@@ -1,6 +1,7 @@
 import { ClipboardCheck, FileDown, FolderOpen, ListTodo, type LucideIcon, ScrollText, Settings, ShieldCheck, Thermometer, TriangleAlert, Truck, Users, Wheat } from 'lucide-react';
 import type { OverviewCounts } from '../../shared/auth.ts';
 import type { TextKey } from '../lang/index.ts';
+import { webExtension } from '../extensions.ts';
 
 export interface NavItem {
   /** Catalog key of the label (shown in the interface language). */
@@ -39,6 +40,8 @@ export const nav: NavItem[] = [
   { label: 'nav.export', path: '/export', icon: FileDown, keywords: 'export inspection inspector printout pdf csv lebensmittelkontrolle prüfer link ausdruck', module: 'exports', group: 'main' },
   { label: 'nav.documents', path: '/dokumente', icon: FolderOpen, keywords: 'documents folders delivery note report dateien ordner lieferschein sicherheitsdatenblatt bericht files', module: 'documents', group: 'main' },
   { label: 'nav.settings', path: '/einstellungen', icon: Settings, keywords: 'settings organisation accounts roles organisation stammdaten zugänge rollen api settings', group: 'foot' },
+  // A fork's entries (extensions.ts); none upstream.
+  ...webExtension.nav,
 ];
 
 /** The entries a user sees: modules with read access; a station account only the station entries. */

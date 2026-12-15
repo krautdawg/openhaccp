@@ -6,6 +6,7 @@ import { agents } from './catalog/agents.ts';
 import { core } from './catalog/core.ts';
 import { product } from './catalog/product.ts';
 import { shell } from './catalog/shell.ts';
+import { webExtension } from '../extensions.ts';
 
 /**
  * Interface language of the whole app (decision D15, design.md of suite-landing-mcp-english §4). Product-neutral
@@ -14,13 +15,15 @@ import { shell } from './catalog/shell.ts';
  */
 
 const DE = { ...core.de, ...shell.de, ...product.de, ...agents.de };
-const EN: Record<string, string> = { ...core.en, ...shell.en, ...product.en, ...agents.en };
+const EN: Record<string, string> = { ...core.en, ...shell.en, ...product.en, ...agents.en, ...webExtension.texts.en };
+// A fork's texts (extensions.ts) are looked up but not typed: its keys are cast to TextKey.
+const DE_ALL: Record<string, string> = { ...DE, ...webExtension.texts.de };
 export type TextKey = keyof typeof DE;
 export type Tx = (key: TextKey, vars?: Record<string, string | number>) => string;
 
 /** The text of a key in a language; `{name}` placeholders are filled from vars. */
 export function text(lang: UiLang, key: TextKey, vars?: Record<string, string | number>) {
-  const t = (lang === 'en' ? EN[key] : undefined) ?? DE[key] ?? key;
+  const t = (lang === 'en' ? EN[key] : undefined) ?? DE_ALL[key] ?? key;
   return vars ? t.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : t;
 }
 

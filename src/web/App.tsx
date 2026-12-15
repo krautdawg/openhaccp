@@ -45,6 +45,7 @@ import { StationsSettingsPage } from './pages/haccp/stations/index.tsx';
 import { UiLangProvider } from './lang/index.ts';
 import { Agents } from './pages/settings/Agents.tsx';
 import { Connect } from './pages/agents/Connect.tsx';
+import { webExtension } from './extensions.ts';
 
 export function App() {
   const me = useMe();
@@ -98,6 +99,7 @@ function AdminApp() {
       </Routes>
     );
   }
+  const user = me.data;
   return (
     <Routes>
       <Route element={<Shell me={me.data} demo={!!cfg.data?.demo || me.data.organization.isDemo} />}>
@@ -120,6 +122,8 @@ function AdminApp() {
         <Route path="/personen/:id?" element={<Persons me={me.data} />} />
         <Route path="/kommunikation/:id?" element={<Communication me={me.data} />} />
         <Route path="/dokumente/:id?" element={<Documents me={me.data} />} />
+        {/* A fork's pages (extensions.ts); none upstream. */}
+        {webExtension.routes.map((r) => <Route key={r.path} path={r.path} element={<r.component me={user} />} />)}
         {/* Kit reference for builders and reviewers: admins only, linked from the settings, not in the navigation. */}
         <Route path="/design" element={<Design me={me.data} />} />
         <Route path="/einstellungen" element={<SettingsLayout me={me.data} />}>

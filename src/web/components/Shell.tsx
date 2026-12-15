@@ -15,6 +15,7 @@ import { Sheet } from './Sheet.tsx';
 import { LangSwitch } from './LangSwitch.tsx';
 import { LegalFooter } from './LegalFooter.tsx';
 import { useText } from '../lang/index.ts';
+import { webExtension } from '../extensions.ts';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 /** Remembered per device: whoever folds the rail away on a small laptop wants it folded on the next visit too. */
@@ -140,6 +141,7 @@ export function Shell({ me, demo }: { me: Me; demo: boolean }) {
             <strong>Demo</strong> {tx('shell.demoBanner')}
           </div>
         )}
+        {webExtension.banners.map((Banner, i) => <Banner key={i} me={me} />)}
         <main id="main" tabIndex={-1}>
           <Outlet />
         </main>

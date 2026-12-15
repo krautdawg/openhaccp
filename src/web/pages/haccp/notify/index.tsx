@@ -12,7 +12,7 @@ export function NotifySettingsPage({ me }: { me: Me }) {
     <section aria-labelledby="notify-h">
       <h2 id="notify-h">Benachrichtigungen per E-Mail</h2>
       <EmptyState icon={BellRing} title="Kommt in Kürze">
-        {`Du bekommst bald eine E-Mail an ${me.email}, wenn eine Abweichung erfasst wird, eine Kontrolle bald fällig ist oder ein Fühler Alarm gibt, dazu auf Wunsch einen Tagesbericht. Hier schaltest Du jede Art einzeln ein und aus.`}
+        {`Du bekommst bald eine E-Mail an ${me.email}, wenn eine Abweichung erfasst wird, eine Kontrolle bald fällig ist oder ein Fühler Alarm gibt, dazu auf Wunsch einen Tagesbericht. Hier schaltest Du dann jede Art einzeln ein und aus.`}
       </EmptyState>
     </section>
   );

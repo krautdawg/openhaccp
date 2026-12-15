@@ -25,7 +25,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json">
       {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
-        {"@type":"Question","name":"What does OpenHACCP cost?","acceptedAnswer":{"@type":"Answer","text":"The app is open source (AGPL-3.0) and free if you run it on your own server. A hosted version is planned: €12 per site per month, net, plus 19 % German VAT (€14.28 gross), for businesses only. It cannot be booked yet."}},
+        <!--interest-->{"@type":"Question","name":"What does OpenHACCP cost?","acceptedAnswer":{"@type":"Answer","text":"The app is open source (AGPL-3.0) and free if you run it on your own server. A hosted version is planned: €12 per site per month, net, plus 19 % German VAT (€14.28 gross), for businesses only. It cannot be booked yet."}},<!--/interest-->
+        <!--signup-->{"@type":"Question","name":"What does OpenHACCP cost?","acceptedAnswer":{"@type":"Answer","text":"The app is open source (AGPL-3.0) and free if you run it on your own server. The hosted version costs €12 per site per month, net, plus 19 % German VAT (€14.28 gross), for businesses only. Try it free for 14 days without payment details; after that, cancel any month."}},<!--/signup-->
         {"@type":"Question","name":"Which law does it follow?","acceptedAnswer":{"@type":"Answer","text":"EU and German food hygiene law, named as it is: Regulation (EC) No 852/2004, the German LMHV, Tier-LMHV and IfSG, and the guidance of the German Federal Institute for Risk Assessment (BfR). The English version is a translation, not an adaptation to UK or US rules."}},
         {"@type":"Question","name":"What happens without a connection?","acceptedAnswer":{"@type":"Answer","text":"OpenHACCP installs as an app on a phone or tablet. If the network drops, your team keeps recording. Entries wait encrypted on the device, go out with the next connection, and are marked as recorded offline."}},
         {"@type":"Question","name":"My staff speak different languages. Does that work?","acceptedAnswer":{"@type":"Answer","text":"Checks can be recorded in seven languages: German, English, Turkish, Polish, Romanian, Ukrainian and Arabic, set per person or per wall tablet. Native speakers have not reviewed the translations yet."}},
@@ -132,15 +133,18 @@
           </div>
           <div class="lp-railed"><div class="lp-hang">
             <div class="lp-ticket lp-price">
-              <p class="lp-status"><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>Not available to book yet</p>
+              <!--interest--><p class="lp-status"><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>Not available to book yet</p><!--/interest-->
               <p class="lp-price-head"><span class="lp-amount">€12</span> per site per month</p>
-              <p><strong>Planned price: €12 per site per month, net, plus 19 % German VAT (€14.28 gross).</strong> All functions, unlimited staff and devices.</p>
-              <p>Not available to book yet. Price and scope are planned and non-binding; only the offer at launch is binding.</p>
+              <!--interest--><p><strong>Planned price: €12 per site per month, net, plus 19 % German VAT (€14.28 gross).</strong> All functions, unlimited staff and devices.</p><!--/interest-->
+              <!--signup--><p><strong>Price: €12 per site per month, net, plus 19 % German VAT (€14.28 gross).</strong> All functions, unlimited staff and devices.</p><!--/signup-->
+              <!--interest--><p>Not available to book yet. Price and scope are planned and non-binding; only the offer at launch is binding.</p><!--/interest-->
               <p>Offered to businesses, legal entities and public institutions only (Unternehmer within the meaning of § 14 BGB). No sales to consumers.</p>
               <p>As of December 2026.</p>
-              <p class="lp-price-ask">Tell us what kind of kitchen you run and how many sites. We will get back to you when it starts.</p>
+              <!--interest--><p class="lp-price-ask">Tell us what kind of kitchen you run and how many sites. We will get back to you when it starts.</p>
               <a class="lp-mail" href="%CONTACT_URL%?subject=Interested%20in%20hosted%20OpenHACCP&amp;body=Hello%2C%20I%20am%20interested%20in%20the%20hosted%20version%20of%20OpenHACCP.%0A%0AType%20of%20business%3A%20%E2%80%A6%0ANumber%20of%20sites%3A%20%E2%80%A6%0A%0APlease%20let%20me%20know%20when%20it%20can%20be%20booked."><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>Register your interest</a>
-              %INTEREST_NOTE%
+              %INTEREST_NOTE%<!--/interest-->
+              <!--signup--><p class="lp-price-ask">Try it free for 14 days, no payment details. After that €12 per site per month, cancel any month.</p>
+              <a class="lp-mail" href="%HOSTED_SIGNUP_URL%"><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>Start the 14-day trial</a><!--/signup-->
             </div>
           </div></div>
         </div>
@@ -180,7 +184,8 @@
         <div class="lp-wrap">
           <div class="lp-head"><h2 id="questions">Short answers</h2></div>
           <div class="lp-faq">
-            <details><summary>What does OpenHACCP cost?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>The app is open source (AGPL-3.0) and free if you run it on your own server. A hosted version is planned: €12 per site per month, net, plus 19 % German VAT (€14.28 gross), for businesses only. It cannot be booked yet.</p></details>
+            <!--interest--><details><summary>What does OpenHACCP cost?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>The app is open source (AGPL-3.0) and free if you run it on your own server. A hosted version is planned: €12 per site per month, net, plus 19 % German VAT (€14.28 gross), for businesses only. It cannot be booked yet.</p></details><!--/interest-->
+            <!--signup--><details><summary>What does OpenHACCP cost?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>The app is open source (AGPL-3.0) and free if you run it on your own server. The hosted version costs €12 per site per month, net, plus 19 % German VAT (€14.28 gross), for businesses only. Try it free for 14 days without payment details; after that, cancel any month.</p></details><!--/signup-->
             <details><summary>Which law does it follow?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>EU and German food hygiene law, named as it is: Regulation (EC) No 852/2004, the German LMHV, Tier-LMHV and IfSG, and the guidance of the German Federal Institute for Risk Assessment (BfR). The English version is a translation, not an adaptation to UK or US rules.</p></details>
             <details><summary>What happens without a connection?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>OpenHACCP installs as an app on a phone or tablet. If the network drops, your team keeps recording. Entries wait encrypted on the device, go out with the next connection, and are marked as recorded offline.</p></details>
             <details><summary>My staff speak different languages. Does that work?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>Checks can be recorded in seven languages: German, English, Turkish, Polish, Romanian, Ukrainian and Arabic, set per person or per wall tablet. Native speakers have not reviewed the translations yet.</p></details>

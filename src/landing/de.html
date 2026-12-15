@@ -25,7 +25,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json">
       {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
-        {"@type":"Question","name":"Was kostet OpenHACCP?","acceptedAnswer":{"@type":"Answer","text":"Die App ist Open Source (AGPL-3.0) und kostet nichts, wenn Du sie auf Deinem eigenen Server betreibst. Eine gehostete Version ist geplant: 12 € pro Standort und Monat, netto zzgl. 19 % MwSt. (14,28 € brutto), nur für Unternehmer. Sie ist noch nicht buchbar."}},
+        <!--interest-->{"@type":"Question","name":"Was kostet OpenHACCP?","acceptedAnswer":{"@type":"Answer","text":"Die App ist Open Source (AGPL-3.0) und kostet nichts, wenn Du sie auf Deinem eigenen Server betreibst. Eine gehostete Version ist geplant: 12 € pro Standort und Monat, netto zzgl. 19 % MwSt. (14,28 € brutto), nur für Unternehmer. Sie ist noch nicht buchbar."}},<!--/interest-->
+        <!--signup-->{"@type":"Question","name":"Was kostet OpenHACCP?","acceptedAnswer":{"@type":"Answer","text":"Die App ist Open Source (AGPL-3.0) und kostet nichts, wenn Du sie auf Deinem eigenen Server betreibst. Die gehostete Version kostet 12 € pro Standort und Monat, netto zzgl. 19 % MwSt. (14,28 € brutto), nur für Unternehmer. 14 Tage kostenlos testen, ohne Zahlungsdaten; danach monatlich kündbar."}},<!--/signup-->
         {"@type":"Question","name":"Was passiert ohne Netz?","acceptedAnswer":{"@type":"Answer","text":"OpenHACCP lässt sich als App auf das Handy oder Tablet legen. Fällt das Netz aus, erfasst Ihr weiter. Die Einträge warten verschlüsselt auf dem Gerät, gehen beim nächsten Netz raus und sind im Protokoll als „offline erfasst“ markiert."}},
         {"@type":"Question","name":"Mein Team spricht wenig Deutsch. Geht das?","acceptedAnswer":{"@type":"Answer","text":"Beim Erfassen gibt es sieben Sprachen: Deutsch, Englisch, Türkisch, Polnisch, Rumänisch, Ukrainisch und Arabisch, einstellbar je Person oder je Wandtablet. Die Übersetzungen sind noch nicht von Muttersprachler:innen geprüft."}},
         {"@type":"Question","name":"Was bekommt die Lebensmittelkontrolle?","acceptedAnswer":{"@type":"Answer","text":"Ein Kontroll-PDF für den Zeitraum, den Du wählst: jeder Eintrag mit Zeit, Kürzel, Grenzwert, Ergebnis und Sofortmaßnahme, Korrekturen mit altem Wert und Grund. Oder einen zeitlich begrenzten Prüf-Link, der ohne Konto funktioniert."}},
@@ -132,15 +133,18 @@
           </div>
           <div class="lp-railed"><div class="lp-hang">
             <div class="lp-ticket lp-price">
-              <p class="lp-status"><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>Noch nicht buchbar</p>
+              <!--interest--><p class="lp-status"><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>Noch nicht buchbar</p><!--/interest-->
               <p class="lp-price-head"><span class="lp-amount">12 €</span> pro Standort und Monat</p>
-              <p><strong>Geplanter Preis: 12 € pro Standort und Monat, netto zzgl. 19 % MwSt. (14,28 € brutto).</strong> Alle Funktionen, beliebig viele Mitarbeitende und Geräte.</p>
-              <p>Noch nicht buchbar. Preis und Leistungsumfang sind geplant und unverbindlich; verbindlich wird erst das Angebot zum Start.</p>
+              <!--interest--><p><strong>Geplanter Preis: 12 € pro Standort und Monat, netto zzgl. 19 % MwSt. (14,28 € brutto).</strong> Alle Funktionen, beliebig viele Mitarbeitende und Geräte.</p><!--/interest-->
+              <!--signup--><p><strong>Preis: 12 € pro Standort und Monat, netto zzgl. 19 % MwSt. (14,28 € brutto).</strong> Alle Funktionen, beliebig viele Mitarbeitende und Geräte.</p><!--/signup-->
+              <!--interest--><p>Noch nicht buchbar. Preis und Leistungsumfang sind geplant und unverbindlich; verbindlich wird erst das Angebot zum Start.</p><!--/interest-->
               <p>Angebot nur für Unternehmer (§ 14 BGB), juristische Personen und öffentliche Einrichtungen. Kein Verkauf an Verbraucher (§ 13 BGB).</p>
               <p>Stand: Dezember 2026.</p>
-              <p class="lp-price-ask">Schreib uns, welche Küche Du hast und wie viele Standorte. Wir melden uns, sobald es losgeht.</p>
+              <!--interest--><p class="lp-price-ask">Schreib uns, welche Küche Du hast und wie viele Standorte. Wir melden uns, sobald es losgeht.</p>
               <a class="lp-mail" href="%CONTACT_URL%?subject=Interesse%20an%20OpenHACCP%20gehostet&amp;body=Hallo%2C%20ich%20interessiere%20mich%20f%C3%BCr%20die%20gehostete%20Version%20von%20OpenHACCP.%0A%0AArt%20des%20Betriebs%3A%20%E2%80%A6%0AZahl%20der%20Standorte%3A%20%E2%80%A6%0A%0ABitte%20gebt%20mir%20Bescheid%2C%20sobald%20sie%20buchbar%20ist."><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>Interesse melden</a>
-              %INTEREST_NOTE%
+              %INTEREST_NOTE%<!--/interest-->
+              <!--signup--><p class="lp-price-ask">14 Tage kostenlos testen, ohne Zahlungsdaten. Danach 12 € pro Standort und Monat, monatlich kündbar.</p>
+              <a class="lp-mail" href="%HOSTED_SIGNUP_URL%"><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>14 Tage testen</a><!--/signup-->
             </div>
           </div></div>
         </div>
@@ -180,7 +184,8 @@
         <div class="lp-wrap">
           <div class="lp-head"><h2 id="fragen">Kurze Fragen</h2></div>
           <div class="lp-faq">
-            <details><summary>Was kostet OpenHACCP?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>Die App ist Open Source (AGPL-3.0) und kostet nichts, wenn Du sie auf Deinem eigenen Server betreibst. Eine gehostete Version ist geplant: 12 € pro Standort und Monat, netto zzgl. 19 % MwSt. (14,28 € brutto), nur für Unternehmer. Sie ist noch nicht buchbar.</p></details>
+            <!--interest--><details><summary>Was kostet OpenHACCP?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>Die App ist Open Source (AGPL-3.0) und kostet nichts, wenn Du sie auf Deinem eigenen Server betreibst. Eine gehostete Version ist geplant: 12 € pro Standort und Monat, netto zzgl. 19 % MwSt. (14,28 € brutto), nur für Unternehmer. Sie ist noch nicht buchbar.</p></details><!--/interest-->
+            <!--signup--><details><summary>Was kostet OpenHACCP?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>Die App ist Open Source (AGPL-3.0) und kostet nichts, wenn Du sie auf Deinem eigenen Server betreibst. Die gehostete Version kostet 12 € pro Standort und Monat, netto zzgl. 19 % MwSt. (14,28 € brutto), nur für Unternehmer. 14 Tage kostenlos testen, ohne Zahlungsdaten; danach monatlich kündbar.</p></details><!--/signup-->
             <details><summary>Was passiert ohne Netz?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>OpenHACCP lässt sich als App auf das Handy oder Tablet legen. Fällt das Netz aus, erfasst Ihr weiter. Die Einträge warten verschlüsselt auf dem Gerät, gehen beim nächsten Netz raus und sind im Protokoll als „offline erfasst“ markiert.</p></details>
             <details><summary>Mein Team spricht wenig Deutsch. Geht das?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>Beim Erfassen gibt es sieben Sprachen: Deutsch, Englisch, Türkisch, Polnisch, Rumänisch, Ukrainisch und Arabisch, einstellbar je Person oder je Wandtablet. Die Übersetzungen sind noch nicht von Muttersprachler:innen geprüft.</p></details>
             <details><summary>Was bekommt die Lebensmittelkontrolle?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>Ein Kontroll-PDF für den Zeitraum, den Du wählst: jeder Eintrag mit Zeit, Kürzel, Grenzwert, Ergebnis und Sofortmaßnahme, Korrekturen mit altem Wert und Grund. Oder einen zeitlich begrenzten Prüf-Link, der ohne Konto funktioniert.</p></details>

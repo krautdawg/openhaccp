@@ -2,6 +2,8 @@ import { BRAND } from '../../shared/brand.ts';
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
 import { msgIf } from '../lang/index.ts';
+import { PROBLEM_TEXTS } from '../lang/catalog/problems.ts';
+import type { UiLang } from '../../shared/lang.ts';
 
 /** RFC 9457 problem details. `type` URIs are stable identifiers, titles are German. */
 export class Problem extends Error {
@@ -48,17 +50,43 @@ export const CONSTRAINT_MESSAGES: Record<string, string> = {
   ledger_period_locked: 'Dieser Zeitraum ist abgeschlossen (GoBD). Buchungen und Zahlungen mit diesem Datum sind gesperrt.',
 };
 
+const EXACT = new Map(PROBLEM_TEXTS);
+const escapeRe = (s: string) => s.replace(/[.*+?^$()|[\]\\]/g, '\\$&');
+// Texts with {placeholders}: the German as a pattern, the parts it captured are filled into the English.
+const PATTERNS = PROBLEM_TEXTS.filter(([de]) => /\{\w+\}/.test(de)).map(([de, en]) => {
+  const names = [...de.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!);
+  const re = new RegExp(`^${de.split(/\{\w+\}/).map(escapeRe).join('(.+?)')}$`, 's');
+  return { re, names, en };
+});
+
+/** A German problem text in the language asked for; texts not in the list stay German (user data, unknown). */
+export function problemText(lang: UiLang, text: string): string {
+  if (lang === 'de') return text;
+  const exact = EXACT.get(text);
+  if (exact !== undefined) return exact;
+  for (const p of PATTERNS) {
+    const m = p.re.exec(text);
+    if (!m) continue;
+    const vars = Object.fromEntries(p.names.map((n, i) => [n, EXACT.get(m[i + 1]!) ?? m[i + 1]!]));
+    return p.en.replace(/\{(\w+)\}/g, (all, n: string) => vars[n] ?? all);
+  }
+  return text;
+}
+
 export function sendProblem(reply: FastifyReply, p: Problem, instance?: string) {
-  // English requests get the catalog text of this problem code where there is one (suite-landing-mcp-english §4);
-  // a code whose German title varies needs its own catalog entry per variant, else the German stays.
+  // English requests get the catalog text of this problem code where there is one (suite-landing-mcp-english §4),
+  // else the translation of the German text from catalog/problems.ts. Type URIs and field keys never change.
   const lang = reply.request?.uiLang ?? 'de';
-  const title = (lang === 'en' && msgIf('en', `problem.${p.type}.title`)) || p.message;
-  const detail = (lang === 'en' && p.detail !== undefined && msgIf('en', `problem.${p.type}.detail`)) || p.detail;
+  const title = (lang === 'en' && msgIf('en', `problem.${p.type}.title`)) || problemText(lang, p.message);
+  const detail = (lang === 'en' && p.detail !== undefined && msgIf('en', `problem.${p.type}.detail`)) || (p.detail === undefined ? undefined : problemText(lang, p.detail));
+  const extra = lang === 'en' && Array.isArray(p.extra?.errors)
+    ? { ...p.extra, errors: (p.extra.errors as { message?: unknown }[]).map((e) => (typeof e?.message === 'string' ? { ...e, message: problemText(lang, e.message) } : e)) }
+    : p.extra;
   return reply
     .status(p.status)
     .type('application/problem+json')
     .header('content-language', lang)
-    .send({ type: base + p.type, title, status: p.status, detail, instance, ...p.extra });
+    .send({ type: base + p.type, title, status: p.status, detail, instance, ...extra });
 }
 
 export function errorHandler(err: FastifyError, req: FastifyRequest, reply: FastifyReply) {

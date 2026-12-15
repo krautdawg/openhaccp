@@ -39,6 +39,9 @@ export const CONSTRAINT_MESSAGES: Record<string, string> = {
   donation_receipt_item_live: 'Für diese Spende gibt es schon eine gültige Zuwendungsbestätigung.',
   donation_receipt_frozen: 'Ausgestellte Zuwendungsbestätigungen werden nicht geändert, nur einmal storniert.',
   receipt_frozen: 'Der Beleg ist bezahlt und gebucht. Korrigiere mit Storno der Zahlung.',
+  equipment_name_key: 'Ein Gerät mit diesem Namen gibt es schon.',
+  supplier_name_key: 'Einen Lieferanten mit diesem Namen gibt es schon.',
+  dish_name_key: 'Ein Gericht mit diesem Namen gibt es schon.',
   ledger_period_locked: 'Dieser Zeitraum ist abgeschlossen (GoBD). Buchungen und Zahlungen mit diesem Datum sind gesperrt.',
 };
 

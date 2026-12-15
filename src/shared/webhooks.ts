@@ -5,5 +5,7 @@ export const WEBHOOK_TOPICS = {
   file: 'Dokumente',
   check: 'Kontrollen',
   deviation: 'Abweichungen',
+  dish: 'Allergene',
+  haccp_concept: 'HACCP-Konzept',
 } as const;
 export type WebhookTopic = keyof typeof WEBHOOK_TOPICS;

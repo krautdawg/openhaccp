@@ -24,6 +24,11 @@ describe('due slots', () => {
     expect(slotsFor({ kind: 'weekly', weekday: 1 }, '2026-12-16', TZ, closedMonday)[0]!.dueOn).toBe('2026-12-15');
     expect(slotsFor({ kind: 'daily' }, '2026-12-14', TZ, closedMonday)).toEqual([]);
   });
+  it('counts a weekly closed day only from the day it was added', () => {
+    const since: ClosedDays = { weekdays: new Set([1]), weekdaySince: new Map([[1, '2026-12-14']]), ranges: [] };
+    expect(isClosed('2026-12-07', since)).toBe(false);
+    expect(isClosed('2026-12-14', since)).toBe(true);
+  });
   it('clamps a monthly day to the end of the month', () => {
     expect(slotsFor({ kind: 'monthly', day: 31 }, '2027-02-10', TZ, open)[0]!.dueOn).toBe('2027-02-28');
   });

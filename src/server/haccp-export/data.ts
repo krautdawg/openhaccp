@@ -1,7 +1,7 @@
 import { sql } from 'kysely';
 import type { Db } from '../db.ts';
 import { verifyChain, type ChainVerification } from '../haccp/chain.ts';
-import { addDays, orgDay, orgTimeZone, zonedInstant } from '../haccp/due.ts';
+import { addDays, localDay, orgDay, orgTimeZone, zonedInstant } from '../haccp/due.ts';
 import { entriesInRange, type RangeEntry } from '../haccp/query.ts';
 import { kindStates, type KindState } from '../haccp/staffDue.ts';
 import type { EvaluationCheck, Field, TemplateDefinition } from '../../shared/haccp/fields.ts';
@@ -196,10 +196,10 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
     });
 
   // Closed days that touch the range, in words: "jeden Montag", "24.12.2026 bis 26.12.2026 (Betriebsferien)".
-  const closedRows = await db.selectFrom('closed_day').select(['kind', 'weekday', 'date_from', 'date_to', 'reason']).where('organization_id', '=', organizationId).orderBy('weekday').orderBy('date_from').execute();
+  const closedRows = await db.selectFrom('closed_day').select(['kind', 'weekday', 'date_from', 'date_to', 'reason', 'created_at']).where('organization_id', '=', organizationId).orderBy('weekday').orderBy('date_from').execute();
   const closedDays = closedRows
     .filter((c) => c.kind === 'weekly' || (c.date_to! >= scope.from && c.date_from! <= scope.to))
-    .map((c) => (c.kind === 'weekly' ? `jeden ${WEEKDAY[c.weekday as keyof typeof WEEKDAY]}` : `${formatDate(c.date_from!)}${c.date_to !== c.date_from ? ` bis ${formatDate(c.date_to!)}` : ''}`) + (c.reason ? ` (${c.reason})` : ''));
+    .map((c) => (c.kind === 'weekly' ? `jeden ${WEEKDAY[c.weekday as keyof typeof WEEKDAY]} seit ${formatDate(localDay(c.created_at, tz))}` : `${formatDate(c.date_from!)}${c.date_to !== c.date_from ? ` bis ${formatDate(c.date_to!)}` : ''}`) + (c.reason ? ` (${c.reason})` : ''));
 
   let staff: { name: string; records: KindState[] }[] | null = null;
   if (scope.includeStaff) {

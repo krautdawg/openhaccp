@@ -4,7 +4,7 @@ import { signIn } from './helpers.ts';
 
 const ROUTES = [
   '/', '/uebersicht', '/aufgaben', '/personen', '/kommunikation', '/dokumente',
-  '/protokoll', '/abweichungen', '/plan', '/team', '/lieferanten', '/allergene', '/haccp-konzept', '/export', '/einrichtung',
+  '/protokoll', '/abweichungen', '/plan', '/plan/vorlagen/neu', '/plan/geraete', '/plan/grenzwerte', '/plan/ruhetage', '/plan/einstellungen', '/team', '/lieferanten', '/allergene', '/haccp-konzept', '/export', '/einrichtung',
   '/einstellungen', '/einstellungen/email', '/einstellungen/datenschutz', '/einstellungen/export',
   '/einstellungen/felder', '/einstellungen/sicherheit', '/einstellungen/zugaenge', '/einstellungen/rollen', '/einstellungen/api', '/einstellungen/webhooks', '/einstellungen/protokoll', '/design',
 ];

@@ -44,9 +44,14 @@ const wallOf = (at: Date, timeZone: string) => new Intl.DateTimeFormat('sv-SE', 
 
 export interface ClosedDays {
   weekdays: Set<number>;
+  /** First local day a weekly closed day counts (the day it was added), so it never turns past gaps into Ruhetage. */
+  weekdaySince?: Map<number, string>;
   ranges: { from: string; to: string }[];
 }
-export const isClosed = (day: string, c: ClosedDays) => c.weekdays.has(isoWeekdayOf(day)) || c.ranges.some((r) => day >= r.from && day <= r.to);
+export const isClosed = (day: string, c: ClosedDays) => {
+  const w = isoWeekdayOf(day);
+  return (c.weekdays.has(w) && (c.weekdaySince?.get(w) ?? '') <= day) || c.ranges.some((r) => day >= r.from && day <= r.to);
+};
 
 export interface Slot {
   dueOn: string;
@@ -106,9 +111,12 @@ export function isLate(a: { windowEnd: Date | null; recordedAt: Date; performedA
 // ---------- Database ----------
 
 export async function loadClosedDays(db: Db, organizationId: string): Promise<ClosedDays> {
-  const rows = await db.selectFrom('closed_day').select(['kind', 'weekday', 'date_from', 'date_to']).where('organization_id', '=', organizationId).execute();
+  const rows = await db.selectFrom('closed_day').select(['kind', 'weekday', 'date_from', 'date_to', 'created_at']).where('organization_id', '=', organizationId).execute();
+  const weekly = rows.filter((r) => r.kind === 'weekly');
+  const tz = weekly.length ? await orgTimeZone(db, organizationId) : 'Europe/Berlin';
   return {
-    weekdays: new Set(rows.filter((r) => r.kind === 'weekly').map((r) => r.weekday!)),
+    weekdays: new Set(weekly.map((r) => r.weekday!)),
+    weekdaySince: new Map(weekly.map((r) => [r.weekday!, localDay(r.created_at, tz)])),
     ranges: rows.filter((r) => r.kind === 'dates').map((r) => ({ from: r.date_from!, to: r.date_to! })),
   };
 }

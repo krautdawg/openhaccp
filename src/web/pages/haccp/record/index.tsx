@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ScrollText, ShieldAlert, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import type { Me } from '../../../../shared/auth.ts';
@@ -13,6 +13,8 @@ import { useTitle } from '../../../lib/useTitle.ts';
 import { Coverage } from './Coverage.tsx';
 import { dayHead, dayOf, EntryMarks, timeOf, valuesLine } from './entry.tsx';
 import { EntrySheet } from './EntrySheet.tsx';
+import { CaptureSheet } from '../capture/CaptureSheet.tsx';
+import '../capture/capture.css';
 import './record.css';
 
 type Filters = { templates: { id: string; name: string }[]; equipment: { id: string; name: string }[]; persons: { id: string; name: string }[] };
@@ -21,7 +23,8 @@ const FILTER_KEYS = ['from', 'to', 'templateId', 'equipmentId', 'personId', 'out
 /** Protokoll: every entry, newest first, grouped by day; filters in the URL; the entry sheet at /protokoll/:id. */
 export function RecordPage({ me }: { me: Me }) {
   useTitle('Protokoll');
-  void me;
+  const qc = useQueryClient();
+  const [correcting, setCorrecting] = useState<Entry | null>(null);
   const navigate = useNavigate();
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
@@ -113,7 +116,21 @@ export function RecordPage({ me }: { me: Me }) {
           )}
         </>
       )}
-      <EntrySheet id={id ?? null} onClose={() => navigate(`/protokoll${location.search}`)} onOpen={open} />
+      <EntrySheet id={correcting ? null : id ?? null} onClose={() => navigate(`/protokoll${location.search}`)} onOpen={open} onCorrect={me.permissions.checks === 'write' ? setCorrecting : undefined} />
+      {correcting && (
+        <CaptureSheet
+          target={{ kind: 'correct', entryId: correcting.id, templateId: correcting.templateId, equipmentId: correcting.equipmentId, title: `${correcting.templateName}${correcting.equipmentName ? `: ${correcting.equipmentName}` : ''}` }}
+          station={me.station}
+          canWrite
+          onClose={() => setCorrecting(null)}
+          onSaved={() => {
+            setCorrecting(null);
+            void qc.invalidateQueries({ queryKey: ['record-entries'] });
+            void qc.invalidateQueries({ queryKey: ['record-entry'] });
+            void qc.invalidateQueries({ queryKey: ['record-chain'] });
+          }}
+        />
+      )}
     </div>
   );
 }

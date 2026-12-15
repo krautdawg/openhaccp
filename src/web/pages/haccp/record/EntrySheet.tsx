@@ -14,7 +14,7 @@ type Detail = z.infer<typeof entryDetail>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** One entry: values with the applied limits and their legal source, both times, who, correction chain, deviation. */
-export function EntrySheet({ id, onClose, onOpen }: { id: string | null; onClose: () => void; onOpen: (id: string) => void }) {
+export function EntrySheet({ id, onClose, onOpen, onCorrect }: { id: string | null; onClose: () => void; onOpen: (id: string) => void; onCorrect?: (e: Entry) => void }) {
   const q = useQuery({ queryKey: ['record-entry', id], queryFn: () => api<Detail>(`/record/entries/${id}`), enabled: !!id });
   const d = q.data;
   const title = d ? `${d.entry.templateName}${d.entry.equipmentName ? `: ${d.entry.equipmentName}` : ''}` : 'Eintrag';
@@ -22,12 +22,12 @@ export function EntrySheet({ id, onClose, onOpen }: { id: string | null; onClose
     <Sheet title={title} open={!!id} onClose={onClose}>
       {q.isError && <div className="alert alert-error" role="alert">{q.error instanceof ApiError && q.error.problem.status === 404 ? 'Diesen Eintrag gibt es nicht.' : 'Der Eintrag lässt sich gerade nicht laden.'}</div>}
       {q.isPending && id && <div className="skeleton" style={{ height: 120 }} aria-label="Lädt" />}
-      {d && <Body d={d} onOpen={onOpen} />}
+      {d && <Body d={d} onOpen={onOpen} onCorrect={onCorrect} />}
     </Sheet>
   );
 }
 
-function Body({ d, onOpen }: { d: Detail; onOpen: (id: string) => void }) {
+function Body({ d, onOpen, onCorrect }: { d: Detail; onOpen: (id: string) => void; onCorrect?: (e: Entry) => void }) {
   const e = d.entry;
   const fields = d.templateVersion.definition.fields;
   const judged = new Set(e.evaluation.checks.map((c) => c.field));
@@ -83,6 +83,7 @@ function Body({ d, onOpen }: { d: Detail; onOpen: (id: string) => void }) {
           </dl>
         )}
         {e.correctiveAction && <p style={{ marginTop: 'var(--s-3)' }}><strong>Sofortmaßnahme:</strong> {e.correctiveAction.text}</p>}
+        {onCorrect && !e.correctedByEntryId && <button type="button" className="btn" style={{ marginTop: 'var(--s-3)' }} onClick={() => onCorrect(e)}>Korrigieren</button>}
       </section>
 
       <section className="sheet-section" aria-labelledby="es-who">

@@ -1,0 +1,17 @@
+{
+  "name": "openhaccp",
+  "owner": {
+    "name": "OpenHACCP",
+    "url": "https://github.com/krautdawg/openhaccp"
+  },
+  "metadata": {
+    "description": "OpenHACCP, open-source HACCP self-check records for small food businesses: connect Claude Code to your kitchen."
+  },
+  "plugins": [
+    {
+      "name": "openhaccp",
+      "source": "./plugins/openhaccp",
+      "description": "Connects Claude Code to an OpenHACCP kitchen (MCP with OAuth): daily status, checks by dictation with the corrective action, inspection prep, weekly review, setup from a trade pack."
+    }
+  ]
+}

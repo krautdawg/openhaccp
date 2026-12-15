@@ -1,0 +1,21 @@
+{
+  "name": "openhaccp",
+  "version": "0.1.0",
+  "description": "Connects Claude Code to an OpenHACCP kitchen over MCP (OAuth sign-in, no token in any file) and teaches the agent five jobs: daily status, checks by dictation, inspection prep, weekly review, setup from a trade pack.",
+  "author": {
+    "name": "OpenHACCP",
+    "url": "https://github.com/krautdawg/openhaccp"
+  },
+  "homepage": "https://github.com/krautdawg/openhaccp#claude-plugin",
+  "repository": "https://github.com/krautdawg/openhaccp",
+  "license": "AGPL-3.0-only",
+  "privacyPolicyUrl": "https://github.com/krautdawg/openhaccp/blob/main/plugins/openhaccp/README.md#datenschutz",
+  "userConfig": {
+    "instance_url": {
+      "type": "string",
+      "title": "Adresse Deiner OpenHACCP-Installation",
+      "description": "Die Adresse, unter der Dein Betrieb OpenHACCP nutzt, z. B. https://haccp.example.org (ohne /mcp und ohne /app). Zum Ausprobieren: https://haccp.saas-killer.de (öffentliche Demo, keine echten Daten eingeben).",
+      "required": true
+    }
+  }
+}

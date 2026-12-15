@@ -32,6 +32,17 @@ OpenHACCP hat einen MCP-Server unter `/mcp`. Claude und andere Assistenten verbi
 claude mcp add --transport http openhaccp https://haccp.saas-killer.de/mcp
 ```
 
+## Claude-Plugin
+
+Für Claude Code gibt es das Plugin `openhaccp` (Version 0.1.0) in diesem Repository. Es verbindet Claude über `/mcp` mit Deiner Installation und bringt fünf Aufgaben mit: Tagesstand, Kontrolle per Diktat mit Sofortmaßnahme, Vorbereitung auf die Lebensmittelkontrolle, Wochenrückblick und Einrichtung aus einem Vorlagenpaket.
+
+```
+/plugin marketplace add krautdawg/openhaccp
+/plugin install openhaccp@openhaccp
+```
+
+Gib auf Nachfrage die Adresse Deiner Installation ein (zum Ausprobieren die Demo `https://haccp.saas-killer.de`), dann `/mcp` → `openhaccp` → anmelden und „Lesen und erfassen“ oder „Nur lesen“ erlauben. Ändern mit `/plugin configure openhaccp@openhaccp`, trennen unter Einstellungen → Agenten. Der Agent erfasst nur Werte, die Du gerade selbst gemessen hast, und trägt nichts nach. Einzelheiten, Datenschutz und English: [plugins/openhaccp/README.md](plugins/openhaccp/README.md).
+
 ## Selbst betreiben
 
 ```sh

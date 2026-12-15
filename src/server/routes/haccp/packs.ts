@@ -1,7 +1,10 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { onboardingStatus, packDetail, packInstall, packInstallResult, packList } from '../../../shared/haccp/packs.ts';
-import { scheduleText } from '../../../shared/haccp/schedule.ts';
+import type { UiLang } from '../../../shared/lang.ts';
+import { scheduleTextIn } from '../../haccp-export/lang.ts';
+import { msgIf } from '../../lang/index.ts';
+import { PACK_DICTIONARIES } from '../../packs/i18n/index.ts';
 import { audit } from '../../audit.ts';
 import { requireActor } from '../../auth/session.ts';
 import type { Db } from '../../db.ts';
@@ -16,7 +19,16 @@ import { requirePermission } from '../../policy.ts';
 const tags = ['packs'];
 const keyParam = z.object({ key: z.string().regex(/^[a-z_]{2,40}$/) });
 
-const summary = (p: Pack) => ({ key: p.key, version: p.version, label: p.label, description: p.description, templateNames: p.templates.map((t) => t.name), equipmentSuggestions: p.equipmentSuggestions });
+/** A pack text in the interface language: the trade packs' own dictionary, else the German (shared with capture). */
+const packText = (lang: UiLang, s: string) => (lang === 'de' ? s : (PACK_DICTIONARIES[lang][s] ?? s));
+const summary = (p: Pack, lang: UiLang) => ({
+  key: p.key,
+  version: p.version,
+  label: msgIf(lang, `pack.${p.key}.label`) ?? p.label,
+  description: msgIf(lang, `pack.${p.key}.description`) ?? p.description,
+  templateNames: p.templates.map((t) => packText(lang, t.name)),
+  equipmentSuggestions: p.equipmentSuggestions,
+});
 
 /** Where the wizard stands: each step counts as done once its data exists, so the wizard can be left and resumed. */
 export async function onboarding(db: Db, org: string) {
@@ -40,7 +52,7 @@ export const packRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.get('/packs', { schema: { tags, summary: 'Vorlagenpakete je Betriebsart', response: { 200: packList } } }, async (req) => {
     requirePermission(requireActor(req), 'plan', 'read');
-    return PACKS.map(summary);
+    return PACKS.map((p) => summary(p, req.uiLang));
   });
 
   app.get('/packs/:key', { schema: { tags, summary: 'Ein Vorlagenpaket mit Vorlagen und weiterführenden Quellen', params: keyParam, response: { 200: packDetail } } }, async (req) => {
@@ -48,8 +60,8 @@ export const packRoutes: FastifyPluginAsyncZod = async (app) => {
     const p = packByKey(req.params.key);
     if (!p) throw notFound('Paket');
     return {
-      ...summary(p),
-      templates: p.templates.map((t) => ({ key: t.key, name: t.name, category: t.category, scope: t.scope, scheduleText: scheduleText(t.schedule), legalBasis: t.definition.legalBasis, sourceUrl: t.definition.sourceUrl })),
+      ...summary(p, req.uiLang),
+      templates: p.templates.map((t) => ({ key: t.key, name: packText(req.uiLang, t.name), category: t.category, scope: t.scope, scheduleText: scheduleTextIn(req.uiLang, t.schedule), legalBasis: t.definition.legalBasis, sourceUrl: t.definition.sourceUrl })),
       furtherReading: p.furtherReading,
     };
   });

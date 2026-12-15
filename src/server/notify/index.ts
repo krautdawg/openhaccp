@@ -1,7 +1,9 @@
 import { timingSafeEqual } from 'node:crypto';
 import { sql } from 'kysely';
 import { BRAND } from '../../shared/brand.ts';
-import { formatDate, formatTemp, initialsOf } from '../../shared/haccp/format.ts';
+import { formatDate, initialsOf } from '../../shared/haccp/format.ts';
+import type { UiLang } from '../../shared/lang.ts';
+import { formatTempIn, labelIn, textsIn } from '../haccp-export/lang.ts';
 import { STAFF_RECORD_KIND, type NotificationKindKey } from '../../shared/haccp/labels.ts';
 import { textToHtml } from '../../shared/mail.ts';
 
@@ -29,6 +31,8 @@ export interface Recipient {
   id: string;
   email: string;
   name: string;
+  /** The account's interface language; German when none is stored. */
+  lang: UiLang;
   grants: Grant[];
   prefs: Map<string, boolean>;
 }
@@ -45,7 +49,7 @@ export const wants = (r: Recipient, kind: NotificationKindKey) => kindAllowed(r.
 export async function recipients(db: Db, org: string): Promise<Recipient[]> {
   const users = await db
     .selectFrom('app_user')
-    .select(['id', 'email', 'name'])
+    .select(['id', 'email', 'name', 'ui_language'])
     .where('organization_id', '=', org)
     .where('status', '=', 'active')
     .where((w) => w.or([w('password_hash', 'is not', null), w('invite_token_hash', 'is', null)]))
@@ -62,17 +66,24 @@ export async function recipients(db: Db, org: string): Promise<Recipient[]> {
       id: u.id,
       email: u.email,
       name: u.name,
+      lang: u.ui_language ?? 'de',
       grants: grants.filter((g) => g.user_id === u.id).map((g) => ({ roleId: g.id, roleName: g.name, builtinKey: g.builtin_key, permissions: g.permissions, restricted: g.restricted_fields })),
       prefs: new Map(prefs.filter((p) => p.user_id === u.id).map((p) => [p.kind, p.enabled])),
     }))
     .filter((r) => r.email && r.grants.length && !isStation({ kind: 'user', grants: r.grants }));
 }
 
-async function queue(db: Db, org: string, to: Recipient[], kind: NotificationKindKey, key: string, subject: string, body: string) {
+/** Queues one mail per recipient, written in each recipient's language. */
+async function queue(db: Db, org: string, to: Recipient[], kind: NotificationKindKey, key: string, text: (lang: UiLang) => { subject: string; body: string }) {
   if (!to.length) return 0;
+  const byLang = new Map<UiLang, { subject: string; body: string }>();
+  for (const u of to) if (!byLang.has(u.lang)) byLang.set(u.lang, text(u.lang));
   const r = await db
     .insertInto('notification')
-    .values(to.map((u) => ({ organization_id: org, user_id: u.id, kind, dedupe_key: key.slice(0, 200), subject: subject.slice(0, 200), body: body.slice(0, 20000) })))
+    .values(to.map((u) => {
+      const m = byLang.get(u.lang)!;
+      return { organization_id: org, user_id: u.id, kind, dedupe_key: key.slice(0, 200), subject: m.subject.slice(0, 200), body: m.body.slice(0, 20000) };
+    }))
     .onConflict((oc) => oc.columns(['organization_id', 'user_id', 'kind', 'dedupe_key']).doNothing())
     .executeTakeFirst();
   return Number(r.numInsertedOrUpdatedRows ?? 0);
@@ -125,17 +136,14 @@ async function deviationAlerts(db: Db, org: OrgRow, rs: Recipient[], now: Date, 
     .execute();
   let n = 0;
   for (const d of devs) {
-    const body = [
-      `Um ${timeOf(d.detected_at, org.time_zone)} Uhr wurde eine Abweichung erfasst.`,
-      '',
-      `Kontrolle: ${where(d.template, d.unit)}`,
-      `Befund: ${d.summary}`,
-      `Sofortmaßnahme: ${d.corrective_action?.text ?? '–'}`,
-      `Erfasst von: ${initials(d)}`,
-      '',
-      `Ansehen und abschließen: ${base}/abweichungen/${d.id}`,
-    ].join('\n');
-    n += await queue(db, org.id, to, 'deviation_alert', `deviation:${d.id}`, `Abweichung: ${where(d.template, d.unit)}`, body);
+    const what = where(d.template, d.unit);
+    n += await queue(db, org.id, to, 'deviation_alert', `deviation:${d.id}`, (lang) => {
+      const t = textsIn(lang);
+      return {
+        subject: t('notify.deviation.subject', { what }),
+        body: t('notify.deviation.body', { time: timeOf(d.detected_at, org.time_zone), what, summary: d.summary, action: d.corrective_action?.text ?? '–', initials: initials(d), link: `${base}/abweichungen/${d.id}` }),
+      };
+    });
   }
   return n;
 }
@@ -159,17 +167,17 @@ export async function alarmNotices(db: Db, orgId: string, now = new Date()) {
   let n = 0;
   for (const a of alarms) {
     const minutes = Math.max(0, Math.round((now.getTime() - a.since.getTime()) / 60_000));
-    const span = minutes < 120 ? `${minutes} Minuten` : `${Math.floor(minutes / 60)} Stunden`;
-    const subject = a.kind === 'silent' ? `Fühler ${a.name} sendet seit ${span} nicht` : `Fühler ${a.name}: ${a.unit} außerhalb der Grenze`;
-    const body = (a.kind === 'silent'
-      ? [`Der Fühler ${a.name} (${a.unit}) hat seit ${timeOf(a.since, org.time_zone)} Uhr keinen Wert geschickt.`, 'Prüf Batterie, Empfang und Gateway. Bis dahin misst Ihr von Hand.']
-      : [
-          `Der Fühler ${a.name} (${a.unit}) meldet seit ${timeOf(a.since, org.time_zone)} Uhr Werte außerhalb des Grenzbereichs.`,
-          `Extremwert: ${a.peak_value === null ? '–' : formatTemp(a.peak_value)}`,
-          'Auf Heute steht jetzt eine Kontrolle „von Hand messen“. Die Handmessung entscheidet über eine Abweichung.',
-        ]
-    ).concat(['', `Zum Fühler: ${base}/sensoren/${a.sourceId}`]).join('\n');
-    n += await queue(db, orgId, to, 'sensor_alarm', `alarm:${a.id}`, subject, body);
+    const time = timeOf(a.since, org.time_zone);
+    n += await queue(db, orgId, to, 'sensor_alarm', `alarm:${a.id}`, (lang) => {
+      const t = textsIn(lang);
+      const span = minutes < 120 ? t('notify.span.minutes', { n: minutes }) : t('notify.span.hours', { n: Math.floor(minutes / 60) });
+      const v = { name: a.name, unit: a.unit, time, span, peak: a.peak_value === null ? '–' : formatTempIn(lang, a.peak_value) };
+      const silent = a.kind === 'silent';
+      return {
+        subject: t(silent ? 'notify.silent.subject' : 'notify.limit.subject', v),
+        body: `${t(silent ? 'notify.silent.body' : 'notify.limit.body', v)}\n\n${t('notify.sensor.link', { link: `${base}/sensoren/${a.sourceId}` })}`,
+      };
+    });
   }
   return n;
 }
@@ -200,9 +208,13 @@ async function reminders(db: Db, org: OrgRow, rs: Recipient[], now: Date, base: 
   let n = 0;
   for (const [k, list] of groups) {
     const end = timeOf(list[0]!.window_end, org.time_zone);
-    const subject = list.length === 1 ? `Bis ${end} Uhr noch offen: ${where(list[0]!.template, list[0]!.unit)}` : `Bis ${end} Uhr noch offen: ${list.length} Kontrollen`;
-    const body = [`Am Standort ${list[0]!.site} sind bis ${end} Uhr noch offen:`, '', ...list.map((d) => `- ${where(d.template, d.unit)}`), '', `Jetzt erfassen: ${base}/`].join('\n');
-    n += await queue(db, org.id, to, 'due_reminder', `reminder:${k}`, subject, body);
+    n += await queue(db, org.id, to, 'due_reminder', `reminder:${k}`, (lang) => {
+      const t = textsIn(lang);
+      return {
+        subject: list.length === 1 ? t('notify.reminder.subject.one', { time: end, what: where(list[0]!.template, list[0]!.unit) }) : t('notify.reminder.subject.many', { time: end, n: list.length }),
+        body: [t('notify.reminder.body', { site: list[0]!.site, time: end }), '', ...list.map((d) => `- ${where(d.template, d.unit)}`), '', t('notify.reminder.link', { link: `${base}/` })].join('\n'),
+      };
+    });
   }
   return n;
 }
@@ -223,21 +235,30 @@ async function escalations(db: Db, org: OrgRow, rs: Recipient[], now: Date, toda
   let n = 0;
   for (const d of devs) {
     const age = hoursSince(d.detected_at, now);
-    const body = [`Diese Abweichung ist seit ${age} Stunden offen:`, '', d.summary, '', `Bitte Maßnahme prüfen und abschließen: ${base}/abweichungen/${d.id}`].join('\n');
-    n += await queue(db, org.id, stage1, 'escalation', `esc1:${d.id}`, `Seit ${age} Stunden offen: ${where(d.template, d.unit)}`, body);
-    if (age >= 2 * h) n += await queue(db, org.id, stage2, 'escalation', `esc2:${d.id}`, `Stufe 2 – seit ${age} Stunden offen: ${where(d.template, d.unit)}`, body);
+    const what = where(d.template, d.unit);
+    const mail = (stage: 'notify.escalation.subject' | 'notify.escalation.subject2') => (lang: UiLang) => {
+      const t = textsIn(lang);
+      return { subject: t(stage, { hours: age, what }), body: [t('notify.escalation.body', { hours: age }), '', d.summary, '', t('notify.escalation.link', { link: `${base}/abweichungen/${d.id}` })].join('\n') };
+    };
+    n += await queue(db, org.id, stage1, 'escalation', `esc1:${d.id}`, mail('notify.escalation.subject'));
+    if (age >= 2 * h) n += await queue(db, org.id, stage2, 'escalation', `esc2:${d.id}`, mail('notify.escalation.subject2'));
   }
   const findings = await db.selectFrom('finding').select(['id', 'title', 'due_on', 'responsible']).where('organization_id', '=', org.id).where('status', '=', 'open').where('due_on', '<', today).execute();
   for (const f of findings) {
     const overdueSince = zonedInstant(addDays(f.due_on!, 1), '00:00', org.time_zone);
-    const body = [`Die Frist für diesen Mangel aus der Betriebsbegehung war der ${formatDate(f.due_on!)}:`, '', f.title, ...(f.responsible ? [`Zuständig: ${f.responsible}`] : []), '', `Zum Mangel: ${base}/abweichungen/${f.id}?ansicht=maengel`].join('\n');
-    n += await queue(db, org.id, stage1, 'escalation', `esc1:${f.id}`, `Mangel überfällig: ${f.title}`, body);
-    if (now.getTime() - overdueSince.getTime() >= h * 3_600_000) n += await queue(db, org.id, stage2, 'escalation', `esc2:${f.id}`, `Stufe 2 – Mangel überfällig: ${f.title}`, body);
+    const mail = (stage: 'notify.finding.subject' | 'notify.finding.subject2') => (lang: UiLang) => {
+      const t = textsIn(lang);
+      return {
+        subject: t(stage, { title: f.title }),
+        body: [t('notify.finding.body', { date: formatDate(f.due_on!) }), '', f.title, ...(f.responsible ? [t('notify.finding.responsible', { name: f.responsible })] : []), '', t('notify.finding.link', { link: `${base}/abweichungen/${f.id}?ansicht=maengel` })].join('\n'),
+      };
+    };
+    n += await queue(db, org.id, stage1, 'escalation', `esc1:${f.id}`, mail('notify.finding.subject'));
+    if (now.getTime() - overdueSince.getTime() >= h * 3_600_000) n += await queue(db, org.id, stage2, 'escalation', `esc2:${f.id}`, mail('notify.finding.subject2'));
   }
   return n;
 }
 
-const STATUS_WORD = { done: 'erledigt', missed: 'versäumt', skipped: 'übersprungen', open: 'offen' } as const;
 
 /** The daily report body; sections for staff records and documents only for readers of those modules. */
 export async function dailyReport(db: Db, org: OrgRow, now: Date, today: string, base: string) {
@@ -283,11 +304,17 @@ export async function dailyReport(db: Db, org: OrgRow, now: Date, today: string,
   const settings = await db.selectFrom('haccp_settings').select(['ifsg_instruction_months', 'lmhv_refresh_months']).where('organization_id', '=', org.id).executeTakeFirst();
   const staff = await db.selectFrom('person').select(['id', 'initials', 'first_name', 'last_name']).where('organization_id', '=', org.id).where('is_staff', '=', true).where('staff_active', '=', true).where('status', '=', 'active').where('anonymised_at', 'is', null).execute();
   const records = staff.length ? await db.selectFrom('staff_record').select(['person_id', 'kind', 'done_on', 'next_due_on', 'exempt']).where('organization_id', '=', org.id).execute() : [];
-  const staffLines = staff.flatMap((p) =>
-    kindStates(records.filter((r) => r.person_id === p.id), settings ?? { ifsg_instruction_months: 24, lmhv_refresh_months: null }, today, 14)
-      .filter((k) => k.state !== 'ok')
-      .map((k) => `- ${initials(p)}: ${STAFF_RECORD_KIND[k.kind]} ${k.state === 'missing' ? 'fehlt' : `fällig am ${formatDate(k.nextDueOn!)}`}`),
-  );
+  const staffLines = (lang: UiLang) => {
+    const t = textsIn(lang);
+    return staff.flatMap((p) =>
+      kindStates(records.filter((r) => r.person_id === p.id), settings ?? { ifsg_instruction_months: 24, lmhv_refresh_months: null }, today, 14)
+        .filter((k) => k.state !== 'ok')
+        .map((k) => {
+          const v = { initials: initials(p), kind: labelIn(lang, 'staffRecord', STAFF_RECORD_KIND, k.kind), date: k.nextDueOn ? formatDate(k.nextDueOn) : '' };
+          return `- ${t(k.state === 'missing' ? 'notify.report.staffMissing' : 'notify.report.staffDue', v)}`;
+        }),
+    );
+  };
 
   const openDevs = devs.filter((d) => d.status === 'open');
   const openAlarms = alarms.filter((a) => a.status === 'open');
@@ -295,37 +322,39 @@ export async function dailyReport(db: Db, org: OrgRow, now: Date, today: string,
   for (const s of sites) if (!isClosed(today, await loadClosedDays(db, org.id, s.id))) allClosed = false;
   if (allClosed && !dues.length && !openDevs.length && !findings.length && !openAlarms.length && !devs.length) return null;
 
-  const build = (withStaff: boolean, withDocs: boolean) => {
-    const out: string[] = [`Tagesbericht vom ${formatDate(today)}`];
+  const build = (withStaff: boolean, withDocs: boolean, lang: UiLang = 'de') => {
+    const t = textsIn(lang);
+    const out: string[] = [t('notify.report.title', { date: formatDate(today) })];
     for (const s of sites) {
       const ds = dues.filter((d) => d.site_id === s.id);
       out.push('', `== ${s.name} ==`);
       if (!ds.length) {
-        out.push('Heute keine Kontrollen geplant.');
+        out.push(t('notify.report.noChecks'));
         continue;
       }
-      const count = (st: keyof typeof STATUS_WORD) => ds.filter((d) => d.status === st).length;
+      const count = (st: 'done' | 'missed' | 'skipped' | 'open') => ds.filter((d) => d.status === st).length;
       const late = ds.filter((d) => d.status === 'done' && d.late).length;
-      out.push(`Erledigt: ${count('done')}${late ? ` (davon ${late} nachgetragen)` : ''} · Versäumt: ${count('missed')} · Übersprungen: ${count('skipped')} · Offen: ${count('open')}`);
-      for (const d of ds.filter((x) => x.status === 'missed' || x.status === 'open')) out.push(`- ${STATUS_WORD[d.status]}: ${where(d.template, d.unit)}`);
+      out.push(t('notify.report.counts', { done: count('done'), late: late ? t('notify.report.late', { n: late }) : '', missed: count('missed'), skipped: count('skipped'), open: count('open') }));
+      for (const d of ds.filter((x) => x.status === 'missed' || x.status === 'open')) out.push(`- ${t(d.status === 'missed' ? 'notify.report.status.missed' : 'notify.report.status.open')}: ${where(d.template, d.unit)}`);
     }
-    out.push('', '== Abweichungen ==');
-    if (!devs.length) out.push('Keine offenen und keine neuen.');
-    for (const d of devs) out.push(`- ${d.status === 'open' ? 'offen' : 'heute abgeschlossen'}: ${d.summary}`);
+    out.push('', `== ${t('notify.report.deviations')} ==`);
+    if (!devs.length) out.push(t('notify.report.noDeviations'));
+    for (const d of devs) out.push(`- ${t(d.status === 'open' ? 'notify.report.devOpen' : 'notify.report.devClosed')}: ${d.summary}`);
     if (findings.length) {
-      out.push('', '== Mängel fällig oder überfällig ==');
-      for (const f of findings) out.push(`- ${f.title} (Frist ${formatDate(f.due_on!)})`);
+      out.push('', `== ${t('notify.report.findings')} ==`);
+      for (const f of findings) out.push(`- ${t('notify.report.findingLine', { title: f.title, date: formatDate(f.due_on!) })}`);
     }
     if (alarms.length) {
-      out.push('', '== Fühler-Alarme ==');
-      for (const a of alarms) out.push(`- ${a.name}: ${a.kind === 'silent' ? 'sendet nicht' : 'außerhalb des Grenzbereichs'} seit ${timeOf(a.since, org.time_zone)} Uhr${a.status === 'open' ? '' : ' (beendet)'}`);
+      out.push('', `== ${t('notify.report.alarms')} ==`);
+      for (const a of alarms) out.push(`- ${t('notify.report.alarmLine', { name: a.name, what: t(a.kind === 'silent' ? 'notify.report.alarmSilent' : 'notify.report.alarmLimit'), time: timeOf(a.since, org.time_zone), ended: a.status === 'open' ? '' : t('notify.report.alarmEnded') })}`);
     }
-    if (withStaff && staffLines.length) out.push('', '== Nachweise in den nächsten 14 Tagen ==', ...staffLines);
+    const staffList = withStaff ? staffLines(lang) : [];
+    if (staffList.length) out.push('', `== ${t('notify.report.staff')} ==`, ...staffList);
     if (withDocs && docs.length) {
-      out.push('', '== Dokumente laufen in 30 Tagen ab ==');
-      for (const d of docs) out.push(`- ${d.name}: gültig bis ${formatDate(d.valid_until!)}`);
+      out.push('', `== ${t('notify.report.documents')} ==`);
+      for (const d of docs) out.push(`- ${t('notify.report.documentLine', { name: d.name, date: formatDate(d.valid_until!) })}`);
     }
-    out.push('', `Protokoll: ${base}/protokoll`, `Abweichungen: ${base}/abweichungen`);
+    out.push('', t('notify.report.log', { link: `${base}/protokoll` }), t('notify.report.deviationsLink', { link: `${base}/abweichungen` }));
     return out.join('\n');
   };
   return build;
@@ -336,11 +365,10 @@ async function reportAndDocuments(db: Db, org: OrgRow, rs: Recipient[], now: Dat
   const build = await dailyReport(db, org, now, today, base);
   if (build) {
     const to = rs.filter((r) => wants(r, 'daily_report'));
-    const subject = `Tagesbericht ${formatDate(today)} – ${org.name}`;
     for (const withStaff of [true, false]) {
       for (const withDocs of [true, false]) {
         const group = to.filter((r) => allows(r.grants, 'staff', 'read') === withStaff && allows(r.grants, 'documents', 'read') === withDocs);
-        n += await queue(db, org.id, group, 'daily_report', `daily:${today}`, subject, build(withStaff, withDocs));
+        n += await queue(db, org.id, group, 'daily_report', `daily:${today}`, (lang) => ({ subject: textsIn(lang)('notify.report.subject', { date: formatDate(today), organisation: org.name }), body: build(withStaff, withDocs, lang) }));
       }
     }
   }
@@ -358,14 +386,19 @@ async function reportAndDocuments(db: Db, org: OrgRow, rs: Recipient[], now: Dat
     .execute();
   for (const d of docs) {
     const expires = d.valid_until === today;
-    const body = [
-      expires ? `Das Dokument „${d.name}“ ist nur noch heute gültig.` : `Das Dokument „${d.name}“ läuft in 30 Tagen ab.`,
-      `Ordner: ${d.folder ?? 'Oberste Ebene'}`,
-      `Gültig bis: ${formatDate(d.valid_until!)}`,
-      '',
-      `Neue Fassung ablegen: ${base}/dokumente/${d.id}`,
-    ].join('\n');
-    n += await queue(db, org.id, to, 'document_expiry', `${expires ? 'doc0' : 'doc30'}:${d.id}`, `${expires ? 'Läuft heute ab' : 'Läuft in 30 Tagen ab'}: ${d.name}`, body);
+    n += await queue(db, org.id, to, 'document_expiry', `${expires ? 'doc0' : 'doc30'}:${d.id}`, (lang) => {
+      const t = textsIn(lang);
+      return {
+        subject: t(expires ? 'notify.doc.subject.today' : 'notify.doc.subject.30', { name: d.name }),
+        body: [
+          t(expires ? 'notify.doc.today' : 'notify.doc.30', { name: d.name }),
+          t('notify.doc.folder', { folder: d.folder ?? t('notify.doc.topLevel') }),
+          t('notify.doc.validUntil', { date: formatDate(d.valid_until!) }),
+          '',
+          t('notify.doc.link', { link: `${base}/dokumente/${d.id}` }),
+        ].join('\n'),
+      };
+    });
   }
   return n;
 }
@@ -435,7 +468,7 @@ export async function sendNotifications(db: Db, now = new Date()): Promise<{ sen
       continue;
     }
     const base = appUrlOf(n);
-    const text = `${n.body}\n\n--\n${BRAND.name} · ${n.name}\nEinstellungen: ${base}/einstellungen/benachrichtigungen\nDiese E-Mails abbestellen: ${base}/benachrichtigungen/abmelden?t=${unsubscribeTokenOf(n.id)}`;
+    const text = `${n.body}\n\n${textsIn(r.lang)('notify.footer', { brand: BRAND.name, organisation: n.name, settings: `${base}/einstellungen/benachrichtigungen`, unsubscribe: `${base}/benachrichtigungen/abmelden?t=${unsubscribeTokenOf(n.id)}` })}`;
     const sender = senderOf(n);
     try {
       await mailer().sendMail({ from: { name: sender.name, address: sender.address }, replyTo: sender.replyTo ?? undefined, to: r.email, subject: n.subject, text, html: mailHtml(text) });
@@ -457,8 +490,9 @@ export async function sendNotifications(db: Db, now = new Date()): Promise<{ sen
 
 /** The test mail of the settings page, sent at once (not through the outbox). */
 export async function sendTestMail(db: Db, userId: string) {
-  const u = await db.selectFrom('app_user as u').innerJoin('organization as o', 'o.id', 'u.organization_id').select(['u.email', 'o.name', 'o.hostname', 'o.mail_from_name', 'o.mail_from_address', 'o.mail_reply_to']).where('u.id', '=', userId).executeTakeFirstOrThrow();
+  const u = await db.selectFrom('app_user as u').innerJoin('organization as o', 'o.id', 'u.organization_id').select(['u.email', 'u.ui_language', 'o.name', 'o.hostname', 'o.mail_from_name', 'o.mail_from_address', 'o.mail_reply_to']).where('u.id', '=', userId).executeTakeFirstOrThrow();
   const sender = senderOf(u);
-  const text = `Diese Test-E-Mail kommt von ${BRAND.name} (${u.name}).\n\nWenn Du sie liest, kommen Meldungen zu Abweichungen, Erinnerungen und der Tagesbericht bei Dir an. Landet sie im Spam, markier sie als „Kein Spam“.\n\nEinstellungen: ${appUrlOf(u)}/einstellungen/benachrichtigungen`;
-  await mailer().sendMail({ from: { name: sender.name, address: sender.address }, replyTo: sender.replyTo ?? undefined, to: u.email, subject: `Test-E-Mail von ${BRAND.name}`, text, html: mailHtml(text) });
+  const t = textsIn(u.ui_language ?? 'de');
+  const text = t('notify.test.body', { brand: BRAND.name, organisation: u.name, link: `${appUrlOf(u)}/einstellungen/benachrichtigungen` });
+  await mailer().sendMail({ from: { name: sender.name, address: sender.address }, replyTo: sender.replyTo ?? undefined, to: u.email, subject: t('notify.test.subject', { brand: BRAND.name }), text, html: mailHtml(text) });
 }

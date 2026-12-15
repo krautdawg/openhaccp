@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { UI_LANGS } from '../lang.ts';
 import { ALLERGEN, ALLERGENS, type AllergenKey } from './labels.ts';
 
 /** Allergen record per dish (VO (EU) 1169/2011 Anhang II, LMIDV § 4; lane L5). */
@@ -47,4 +48,4 @@ export const dishCreate = z.object({
 export type DishCreate = z.input<typeof dishCreate>;
 export const dishPatch = z.object({ name: z.string().trim().min(1).max(120).optional(), category: z.string().trim().max(60).nullable().optional(), position: z.number().int().optional() });
 export const dishVersionCreate = dishCreate.omit({ name: true, category: true });
-export const allergenSheetQuery = z.object({ dishIds: z.string().max(4000).optional() });
+export const allergenSheetQuery = z.object({ dishIds: z.string().max(4000).optional(), language: z.enum(UI_LANGS).optional() });

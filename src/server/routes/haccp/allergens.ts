@@ -11,6 +11,7 @@ import type { Db } from '../../db.ts';
 import { assertIfMatch, setETag, versionOf } from '../../http/concurrency.ts';
 import { notFound, Problem } from '../../http/problem.ts';
 import { renderAllergenSheet } from '../../pdf/allergens.ts';
+import { msg } from '../../lang/index.ts';
 import { requirePermission, type Actor } from '../../policy.ts';
 import { orgToday } from '../../tenant.ts';
 
@@ -161,6 +162,7 @@ export const allergenRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.get('/allergens/sheet.pdf', { schema: { tags, summary: 'Allergenblatt als PDF-Mappe', querystring: allergenSheetQuery } }, async (req, reply) => {
     const actor = allowed(req, 'read');
+    const lang = req.query.language ?? req.uiLang;
     const ids = req.query.dishIds?.split(',').map((s) => s.trim()).filter(Boolean);
     if (ids?.some((i) => !z.uuid().safeParse(i).success)) throw invalid('dishIds', 'Ungültige Gericht-ID.');
     const dishes = (await load(db, actor, { ids })).map((d) => d.dish);
@@ -171,7 +173,8 @@ export const allergenRoutes: FastifyPluginAsyncZod = async (app) => {
       oralNotice: !!org.oral_allergen_notice,
       dishes,
       demo: config.demoMode || org.is_demo,
+      lang,
     });
-    return reply.header('content-type', 'application/pdf').header('content-disposition', 'inline; filename="Allergenblatt.pdf"').send(pdf);
+    return reply.header('content-type', 'application/pdf').header('content-disposition', `inline; filename="${msg(lang, 'allergen.file')}.pdf"`).send(pdf);
   });
 };

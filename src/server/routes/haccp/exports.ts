@@ -9,6 +9,7 @@ import { allRows } from '../../haccp-export/data.ts';
 import { entriesCsv, entriesXlsx } from '../../haccp-export/csv.ts';
 import { loadBlankForm, renderBlankForm } from '../../pdf/blank-form.ts';
 import { inspectionPdf, pdfName } from '../../haccp-export/run.ts';
+import { msg } from '../../lang/index.ts';
 import { orgTimeZone } from '../../haccp/due.ts';
 import { notFound, Problem } from '../../http/problem.ts';
 import { requirePermission } from '../../policy.ts';
@@ -99,8 +100,9 @@ export const exportRoutes: FastifyPluginAsyncZod = async (app) => {
     const q = req.query;
     const equipmentIds = q.equipmentIds ? q.equipmentIds.split(',').filter(Boolean) : undefined;
     if (equipmentIds?.some((id) => !z.uuid().safeParse(id).success)) throw new Problem(422, 'unknown-reference', 'Unbekannte Angabe: Gerät.');
-    const pdf = await renderBlankForm(await loadBlankForm(db, actor.organizationId, { templateId: q.templateId, equipmentIds, siteId: q.siteId, from: q.from, days: q.days }));
-    return reply.header('content-type', 'application/pdf').header('content-disposition', `attachment; filename="Papierformular-${q.from}.pdf"`).send(pdf);
+    const lang = q.language ?? req.uiLang;
+    const pdf = await renderBlankForm(await loadBlankForm(db, actor.organizationId, { templateId: q.templateId, equipmentIds, siteId: q.siteId, from: q.from, days: q.days }, lang));
+    return reply.header('content-type', 'application/pdf').header('content-disposition', `attachment; filename="${msg(lang, 'blank.file', { from: q.from })}.pdf"`).send(pdf);
   });
 
   app.get('/exports/templates', { schema: { tags, summary: 'Kontrollen, die ein Export enthalten kann', response: { 200: exportTemplateList } } }, async (req) => {
@@ -115,8 +117,10 @@ export const exportRoutes: FastifyPluginAsyncZod = async (app) => {
     requirePermission(actor, 'exports', 'read');
     await checkTemplates(actor.organizationId, req.body.templateIds);
     await checkSite(actor.organizationId, req.body.siteId);
-    const { pdf, number, sha256: sum } = await inspectionPdf(db, actor.organizationId, req.body, actor);
-    return reply.header('content-type', 'application/pdf').header('content-disposition', `attachment; filename="${pdfName(number)}"`).header('x-export-number', number).header('x-content-sha256', sum).send(pdf);
+    // German unless English is asked for: the record is for the food inspector (suite-landing-mcp-english, L5).
+    const lang = req.body.language ?? 'de';
+    const { pdf, number, sha256: sum } = await inspectionPdf(db, actor.organizationId, req.body, actor, lang);
+    return reply.header('content-type', 'application/pdf').header('content-disposition', `attachment; filename="${pdfName(number, lang)}"`).header('x-export-number', number).header('x-content-sha256', sum).send(pdf);
   });
 
   app.get('/exports/checks.csv', { schema: { tags, summary: 'Einträge als CSV (UTF-8 mit BOM, Semikolon)', querystring: csvExportQuery } }, async (req, reply) => {
@@ -124,9 +128,10 @@ export const exportRoutes: FastifyPluginAsyncZod = async (app) => {
     requirePermission(actor, 'exports', 'read');
     const q = req.query;
     const { rows, templateIds, timeZone } = await entryRows(actor, q);
-    const csv = entriesCsv(rows, timeZone);
+    const lang = q.language ?? req.uiLang;
+    const csv = entriesCsv(rows, timeZone, lang);
     await audit(db, actor.organizationId, actor, { action: 'export.csv', entityType: 'export', diff: { from: q.from, to: q.to, templateIds: templateIds ?? null, siteId: q.siteId ?? null, rows: rows.length } });
-    return reply.header('content-type', 'text/csv; charset=utf-8').header('content-disposition', `attachment; filename="Eintraege-${q.from}-bis-${q.to}.csv"`).send(csv);
+    return reply.header('content-type', 'text/csv; charset=utf-8').header('content-disposition', `attachment; filename="${msg(lang, 'csv.file', { from: q.from, to: q.to })}.csv"`).send(csv);
   });
 
   app.get('/exports/checks.xlsx', { schema: { tags, summary: 'Einträge als XLSX (ein Blatt, Zahlen und Zeiten als Zellen)', querystring: csvExportQuery } }, async (req, reply) => {
@@ -134,9 +139,10 @@ export const exportRoutes: FastifyPluginAsyncZod = async (app) => {
     requirePermission(actor, 'exports', 'read');
     const q = req.query;
     const { rows, templateIds, timeZone } = await entryRows(actor, q);
-    const xlsx = entriesXlsx(rows, timeZone);
+    const lang = q.language ?? req.uiLang;
+    const xlsx = entriesXlsx(rows, timeZone, lang);
     await audit(db, actor.organizationId, actor, { action: 'export.csv', entityType: 'export', diff: { format: 'xlsx', from: q.from, to: q.to, templateIds: templateIds ?? null, siteId: q.siteId ?? null, rows: rows.length } });
-    return reply.header('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').header('content-disposition', `attachment; filename="Eintraege-${q.from}-bis-${q.to}.xlsx"`).send(xlsx);
+    return reply.header('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').header('content-disposition', `attachment; filename="${msg(lang, 'csv.file', { from: q.from, to: q.to })}.xlsx"`).send(xlsx);
   });
 
   app.get('/exports/inspector-links', { schema: { tags, summary: 'Prüf-Links', response: { 200: inspectorLinkList } } }, async (req) => {

@@ -1,3 +1,5 @@
+import type { UiLang } from '../../shared/lang.ts';
+import { msg } from '../lang/index.ts';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { appUrlOf } from '../tenant.ts';
 import { z } from 'zod';
@@ -64,16 +66,18 @@ export const taskRoutes: FastifyPluginAsyncZod = async (app) => {
   }
 
   async function assigneeOf(conn: Db, actor: Actor, id: string) {
-    const u = await conn.selectFrom('app_user').select(['id', 'name', 'email']).where('id', '=', id).where('organization_id', '=', actor.organizationId).where('status', '=', 'active').executeTakeFirst();
+    const u = await conn.selectFrom('app_user').select(['id', 'name', 'email', 'ui_language']).where('id', '=', id).where('organization_id', '=', actor.organizationId).where('status', '=', 'active').executeTakeFirst();
     if (!u) throw new Problem(400, 'validation', 'Die Eingaben sind nicht gültig.', undefined, { errors: [{ field: 'assigneeUserId', message: 'Diesen Zugang gibt es nicht (mehr).' }] });
     return u;
   }
 
   /** Tells the assignee by mail; a failing relay does not block the task. */
-  async function notify(actor: Actor, to: { name: string; email: string }, title: string, dueOn: string | null | undefined) {
+  async function notify(actor: Actor, to: { name: string; email: string; ui_language: UiLang | null }, title: string, dueOn: string | null | undefined) {
     const org = await db.selectFrom('organization').selectAll().where('id', '=', actor.organizationId).executeTakeFirstOrThrow();
     const sender = senderOf(org);
-    await mailer().sendMail({ from: { name: sender.name, address: sender.address }, to: to.email, subject: `Neue Aufgabe: ${title}`, text: `Hallo ${to.name},\n\n${actor.name} hat Dir eine Aufgabe gegeben: ${title}${dueOn ? ` (bis ${formatDate(dueOn)})` : ''}.\n\n${appUrlOf(org)}/aufgaben\n\n${org.name}` }).catch(() => undefined);
+    const lang = to.ui_language ?? 'de';
+    const body = msg(lang, 'mail.task.body', { name: to.name, by: actor.name, title, due: dueOn ? msg(lang, 'mail.task.due', { date: formatDate(dueOn) }) : '', link: `${appUrlOf(org)}/aufgaben`, organisation: org.name });
+    await mailer().sendMail({ from: { name: sender.name, address: sender.address }, to: to.email, subject: msg(lang, 'mail.task.subject', { title }), text: body }).catch(() => undefined);
   }
 
   app.get('/tasks', { schema: { tags, summary: 'Aufgaben: offen (Standard), meine oder erledigt', querystring: z.object({ filter: z.enum(['open', 'mine', 'done']).default('open') }), response: { 200: z.array(task) } } }, async (req) => {

@@ -1,3 +1,4 @@
+import { hostLang } from '../lang/index.ts';
 import { BRAND } from '../../shared/brand.ts';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -58,7 +59,7 @@ export const operatorRoutes: FastifyPluginAsyncZod = async (app) => {
       return org;
     });
     const inviteLink = `${appUrlOf(org)}/einladung#${token}`;
-    const mailed = await sendSystemMail(db, org.id, 'invitation', b.adminEmail, { name: b.adminName, vorname: b.adminName.split(' ')[0], link: inviteLink });
+    const mailed = await sendSystemMail(db, org.id, 'invitation', b.adminEmail, { name: b.adminName, vorname: b.adminName.split(' ')[0], link: inviteLink }, [], hostLang(b.hostname));
     reply.status(201);
     return { id: org.id, hostname: b.hostname, inviteLink, mailed };
   });

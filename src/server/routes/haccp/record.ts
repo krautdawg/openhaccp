@@ -9,6 +9,8 @@ import { chainVerification, coverage, coverageQuery, entryDetail, entryList, ent
 import { config } from '../../config.ts';
 import { currentProfiles } from '../../haccp/limits.ts';
 import { loadEntryDoc, renderEntry } from '../../pdf/entry.ts';
+import { msg } from '../../lang/index.ts';
+import { UI_LANGS } from '../../../shared/lang.ts';
 import { requireActor } from '../../auth/session.ts';
 import { getBlob } from '../../files/store.ts';
 import { addDays, loadClosedDays, isClosed, orgTimeZone, zonedInstant } from '../../haccp/due.ts';
@@ -287,13 +289,14 @@ export const recordRoutes: FastifyPluginAsyncZod = async (app) => {
     };
   });
 
-  app.get('/record/entries/:id/pdf', { schema: { tags, summary: 'Ein Eintrag als PDF (A4 hoch): Werte, Grenzwerte, Kennzeichen, Mängel, Nummer und Hash', params: idParam } }, async (req, reply) => {
+  app.get('/record/entries/:id/pdf', { schema: { tags, summary: 'Ein Eintrag als PDF (A4 hoch): Werte, Grenzwerte, Kennzeichen, Mängel, Nummer und Hash', params: idParam, querystring: z.object({ language: z.enum(UI_LANGS).optional() }) } }, async (req, reply) => {
     const actor = requireActor(req);
     requirePermission(actor, 'checks', 'read');
-    const d = await loadEntryDoc(db, actor.organizationId, req.params.id, config.demoMode);
+    const lang = req.query.language ?? req.uiLang;
+    const d = await loadEntryDoc(db, actor.organizationId, req.params.id, config.demoMode, lang);
     if (!d) throw notFound('Eintrag');
     const pdf = await renderEntry(d);
-    return reply.header('content-type', 'application/pdf').header('content-disposition', `inline; filename="Eintrag-${d.entry.seq}.pdf"`).header('cache-control', 'private, no-store').send(pdf);
+    return reply.header('content-type', 'application/pdf').header('content-disposition', `inline; filename="${msg(lang, 'entry.file', { seq: d.entry.seq })}.pdf"`).header('cache-control', 'private, no-store').send(pdf);
   });
 
   app.get('/record/chain/verify', { schema: { tags, summary: 'Hash-Kette der Einträge nachrechnen', response: { 200: chainVerification } } }, async (req) => {

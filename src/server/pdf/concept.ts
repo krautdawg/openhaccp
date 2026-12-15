@@ -1,52 +1,55 @@
 import { formatDate } from '../../shared/dates.ts';
 import type { ConceptVersion } from '../../shared/haccp/concept.ts';
 import { CLASSIFICATION, HAZARD_KIND } from '../../shared/haccp/labels.ts';
+import type { UiLang } from '../../shared/lang.ts';
+import { labelIn, textsIn } from '../haccp-export/lang.ts';
 import { renderTable } from './table.ts';
 
-const BASIS = 'Grundlage: VO (EG) 852/2004 Art. 5 Abs. 1 und 2; Leitlinie der Kommission 2022/C 355/01 (PRP, oPRP, CCP)';
-
 /** One version of the HACCP concept: business description, then the step table with classification. A4 landscape. */
-export function renderConcept(d: { org: string[]; version: ConceptVersion; demo?: boolean }) {
+export function renderConcept(d: { org: string[]; version: ConceptVersion; demo?: boolean; lang?: UiLang }) {
+  const lang = d.lang ?? 'de';
+  const t = textsIn(lang);
   const v = d.version;
   const status = v.status === 'released'
-    ? [`Version ${v.version} · gültig ab ${formatDate(v.validFrom)}`, `Freigegeben am ${formatDate(v.releasedAt?.slice(0, 10))}${v.releasedBy ? ` von ${v.releasedBy}` : ''}`]
-    : [`Version ${v.version} · Entwurf, nicht freigegeben`];
+    ? [t('concept.released', { version: v.version, from: formatDate(v.validFrom) }), t('concept.releasedOn', { date: formatDate(v.releasedAt?.slice(0, 10)), by: v.releasedBy ? t('concept.releasedBy', { name: v.releasedBy }) : '' })]
+    : [t('concept.draft', { version: v.version })];
   const text = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join('\n');
   return renderTable({
-    title: v.status === 'released' ? 'HACCP-Konzept' : 'HACCP-Konzept (Entwurf)',
+    title: t(v.status === 'released' ? 'concept.title' : 'concept.titleDraft'),
     org: d.org,
-    meta: [...status, ...(v.changeNote ? [`Änderung: ${v.changeNote}`] : [])],
-    footer: `HACCP-Konzept Version ${v.version}`,
+    meta: [...status, ...(v.changeNote ? [t('concept.change', { note: v.changeNote })] : [])],
+    footer: t('concept.footer', { version: v.version }),
     demo: d.demo,
+    lang,
     sections: [
-      { heading: 'Betriebsbeschreibung', columns: [{ key: 'scope', label: 'Betrieb, Angebot und Abläufe' }], rows: v.scopeNote ? [{ scope: v.scopeNote }] : [], empty: 'Keine Beschreibung hinterlegt.' },
+      { heading: t('concept.description'), columns: [{ key: 'scope', label: t('concept.description.col') }], rows: v.scopeNote ? [{ scope: v.scopeNote }] : [], empty: t('concept.description.empty') },
       {
-        heading: 'Prozessschritte und Lenkung',
-        note: BASIS,
-        empty: 'Keine Schritte.',
+        heading: t('concept.steps'),
+        note: t('concept.basis'),
+        empty: t('concept.steps.empty'),
         columns: [
-          { key: 'step', label: 'Schritt', width: 0.13 },
-          { key: 'hazard', label: 'Gefahr', width: 0.16 },
-          { key: 'control', label: 'Lenkungsmaßnahme', width: 0.17 },
-          { key: 'cls', label: 'Einstufung', width: 0.08 },
-          { key: 'limit', label: 'Grenzwert und Überwachung', width: 0.17 },
-          { key: 'action', label: 'Korrektur', width: 0.13 },
-          { key: 'verify', label: 'Verifizierung und Verantwortung' },
+          { key: 'step', label: t('concept.col.step'), width: 0.13 },
+          { key: 'hazard', label: t('concept.col.hazard'), width: 0.16 },
+          { key: 'control', label: t('concept.col.control'), width: 0.17 },
+          { key: 'cls', label: t('concept.col.class'), width: 0.08 },
+          { key: 'limit', label: t('concept.col.limit'), width: 0.17 },
+          { key: 'action', label: t('concept.col.action'), width: 0.13 },
+          { key: 'verify', label: t('concept.col.verify') },
         ],
         rows: v.steps.map((s, i) => ({
           step: `${i + 1}. ${s.processStep}`,
-          hazard: text(s.hazard, `(${HAZARD_KIND[s.hazardKind]})`),
+          hazard: text(s.hazard, `(${labelIn(lang, 'hazard', HAZARD_KIND, s.hazardKind)})`),
           control: s.controlMeasure,
           cls: s.classification,
-          limit: text(s.criticalLimit && `Grenzwert: ${s.criticalLimit}`, s.monitoring && `Überwachung: ${s.monitoring}`, s.templateName && `Protokoll: ${s.templateName}`),
+          limit: text(s.criticalLimit && t('concept.limit', { value: s.criticalLimit }), s.monitoring && t('concept.monitoring', { value: s.monitoring }), s.templateName && t('concept.log', { value: s.templateName })),
           action: s.correctiveAction ?? '',
-          verify: text(s.verification, s.responsible && `Verantwortlich: ${s.responsible}`),
+          verify: text(s.verification, s.responsible && t('concept.responsible', { value: s.responsible })),
         })),
       },
       {
-        heading: 'Einstufung',
-        columns: [{ key: 'k', label: 'Kürzel', width: 0.1 }, { key: 'l', label: 'Bedeutung' }],
-        rows: Object.entries(CLASSIFICATION).map(([k, l]) => ({ k, l })),
+        heading: t('concept.classes'),
+        columns: [{ key: 'k', label: t('concept.col.abbr'), width: 0.1 }, { key: 'l', label: t('concept.col.meaning') }],
+        rows: (Object.keys(CLASSIFICATION) as (keyof typeof CLASSIFICATION)[]).map((k) => ({ k, l: labelIn(lang, 'classification', CLASSIFICATION, k) })),
       },
     ],
   });

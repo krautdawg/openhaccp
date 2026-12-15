@@ -5,8 +5,10 @@ import { addDays, localDay, orgDay, orgTimeZone, zonedInstant } from '../haccp/d
 import { entriesInRange, type RangeEntry } from '../haccp/query.ts';
 import { kindStates, type KindState } from '../haccp/staffDue.ts';
 import type { EvaluationCheck, Field, TemplateDefinition } from '../../shared/haccp/fields.ts';
-import { captureMarks, formatDate, formatNumber, formatValue, initialsOf, limitText, personLabel } from '../../shared/haccp/format.ts';
+import { formatDate, initialsOf, personLabel } from '../../shared/haccp/format.ts';
 import { ALLERGEN, ALLERGENS, BUSINESS_TYPE, CAPTURE_MODE, WEEKDAY } from '../../shared/haccp/labels.ts';
+import type { UiLang } from '../../shared/lang.ts';
+import { captureMarksIn, formatTempIn, formatValueIn, labelIn, limitTextIn, textsIn } from './lang.ts';
 
 /** What one export covers: a range of organisation-local days, chosen templates (none = all) and optional parts. */
 export interface ExportScope {
@@ -25,25 +27,25 @@ const date = (at: Date, timeZone: string) => new Intl.DateTimeFormat('de-DE', { 
 export const dateTime = (at: Date, timeZone: string) => `${date(at, timeZone)} ${time(at, timeZone)}`;
 
 /** "Temperatur 5,2 °C · Tür schließt dicht Ja", in the field order of the entry's own template version. */
-export function valuesText(def: TemplateDefinition | null, values: Record<string, unknown>) {
+export function valuesText(def: TemplateDefinition | null, values: Record<string, unknown>, lang: UiLang = 'de') {
   const fields: (Field | undefined)[] = def?.fields ?? [];
   const known = new Set(fields.map((f) => f!.key));
-  const parts = fields.filter((f) => values[f!.key] !== undefined).map((f) => `${f!.label} ${formatValue(f, values[f!.key])}`);
-  for (const [k, v] of Object.entries(values)) if (!known.has(k)) parts.push(`${k} ${formatValue(undefined, v)}`);
+  const parts = fields.filter((f) => values[f!.key] !== undefined).map((f) => `${f!.label} ${formatValueIn(lang, f, values[f!.key])}`);
+  for (const [k, v] of Object.entries(values)) if (!known.has(k)) parts.push(`${k} ${formatValueIn(lang, undefined, v)}`);
   return parts.join(' · ');
 }
 
 /** "höchstens 7,0 °C" per judged check; duration rules as "Abkühlzeit höchstens 120 Minuten". */
-export function limitsText(checks: EvaluationCheck[]) {
+export function limitsText(checks: EvaluationCheck[], lang: UiLang = 'de') {
   return checks
     // Yes/no expectations are no limit; they show in the values and the result.
     .filter((c) => c.expected === undefined || c.expected === null)
-    .map((c) => (c.rule === 'max_duration' ? `${c.label} höchstens ${c.max} Minuten` : limitText({ min: c.min, max: c.max, unit: c.unit })))
+    .map((c) => (c.rule === 'max_duration' ? textsIn(lang)('exp.duration', { label: c.label, max: c.max ?? '' }) : limitTextIn(lang, { min: c.min, max: c.max, unit: c.unit })))
     .filter(Boolean)
     .join(' · ');
 }
 
-const initials = (e: RangeEntry) => (e.anonymised_at ? `${e.initials ?? '?'} (anonymisiert)` : (e.initials ?? initialsOf(e.first_name, e.last_name)));
+const initials = (e: RangeEntry, lang: UiLang) => (e.anonymised_at ? textsIn(lang)('exp.anonymised', { initials: e.initials ?? '?' }) : (e.initials ?? initialsOf(e.first_name, e.last_name)));
 const actionText = (a: unknown) => (a && typeof a === 'object' && 'text' in a ? String((a as { text: string }).text) : '');
 
 export interface ExportRow {
@@ -93,12 +95,13 @@ interface RowContext {
 }
 
 /** "einmalig angesetzt", "nach Fühler-Alarm", "verschoben (Grund: …)": how the due behind an entry or a gap came about. */
-export function dueMarks(d: { origin: string; postpone_reason: string | null } | undefined) {
+export function dueMarks(d: { origin: string; postpone_reason: string | null } | undefined, lang: UiLang = 'de') {
   if (!d) return [];
-  return [d.origin === 'one_off' ? 'einmalig angesetzt' : d.origin === 'sensor' ? 'nach Fühler-Alarm' : '', d.postpone_reason ? `verschoben (Grund: ${d.postpone_reason})` : ''].filter(Boolean);
+  const t = textsIn(lang);
+  return [d.origin === 'one_off' ? t('exp.oneOff') : d.origin === 'sensor' ? t('exp.afterAlarm') : '', d.postpone_reason ? t('exp.postponed', { reason: d.postpone_reason }) : ''].filter(Boolean);
 }
 
-function toRow(e: RangeEntry, byId: Map<string, RangeEntry>, tz: string, c: RowContext): ExportRow {
+function toRow(e: RangeEntry, byId: Map<string, RangeEntry>, tz: string, c: RowContext, lang: UiLang): ExportRow {
   const def = e.definition as TemplateDefinition;
   const checks = ((e.evaluation as { checks?: EvaluationCheck[] })?.checks ?? []) as EvaluationCheck[];
   const prev = e.corrects_entry_id ? byId.get(e.corrects_entry_id) : undefined;
@@ -113,14 +116,14 @@ function toRow(e: RangeEntry, byId: Map<string, RangeEntry>, tz: string, c: RowC
     templateName: e.template_name,
     templateVersion: e.template_version,
     equipmentName: e.equipment_name,
-    values: valuesText(def, e.values as Record<string, unknown>),
-    limits: limitsText(checks),
+    values: valuesText(def, e.values as Record<string, unknown>, lang),
+    limits: limitsText(checks, lang),
     outcome: e.outcome,
     late: e.late,
-    correction: e.corrects_entry_id ? { seq: prev ? Number(prev.seq) : null, before: prev ? valuesText(prev.definition as TemplateDefinition, prev.values as Record<string, unknown>) : '', reason: e.correction_reason ?? '' } : null,
+    correction: e.corrects_entry_id ? { seq: prev ? Number(prev.seq) : null, before: prev ? valuesText(prev.definition as TemplateDefinition, prev.values as Record<string, unknown>, lang) : '', reason: e.correction_reason ?? '' } : null,
     superseded: !!e.corrected_by_entry_id,
     performer: e.performer_label,
-    initials: initials(e),
+    initials: initials(e, lang),
     correctiveAction: actionText(e.corrective_action),
     hash: e.hash,
     checks,
@@ -132,7 +135,7 @@ function toRow(e: RangeEntry, byId: Map<string, RangeEntry>, tz: string, c: RowC
     capture: e.capture?.mode ?? 'online',
     skewMinutes: typeof e.capture?.clockSkewMs === 'number' ? Math.round(e.capture.clockSkewMs / 60_000) : null,
     temperature: firstTemperature(def, e.values as Record<string, unknown>),
-    marks: [...captureMarks(e.capture), ...dueMarks(e.due_id ? c.dues.get(e.due_id) : undefined)],
+    marks: [...captureMarksIn(lang, e.capture), ...dueMarks(e.due_id ? c.dues.get(e.due_id) : undefined, lang)],
   };
 }
 
@@ -149,18 +152,19 @@ async function rowContext(db: Db, organizationId: string, dueIds: string[]): Pro
 }
 
 /** All entries of a range (effective and replaced ones), oldest first; the CSV and the chain need every row. */
-export async function allRows(db: Db, organizationId: string, scope: Pick<ExportScope, 'from' | 'to' | 'templateIds' | 'siteId'>) {
+export async function allRows(db: Db, organizationId: string, scope: Pick<ExportScope, 'from' | 'to' | 'templateIds' | 'siteId'>, lang: UiLang = 'de') {
   const tz = await orgTimeZone(db, organizationId);
   const entries = await entriesInRange(db, organizationId, { from: scope.from, to: scope.to, templateIds: scope.templateIds, effectiveOnly: false, siteId: scope.siteId ?? undefined });
   const byId = new Map(entries.map((e) => [e.id, e]));
   const c = await rowContext(db, organizationId, [...new Set(entries.map((e) => e.due_id).filter((d): d is string => !!d))]);
-  return entries.map((e) => toRow(e, byId, tz, c));
+  return entries.map((e) => toRow(e, byId, tz, c, lang));
 }
 
 export type ExportData = Awaited<ReturnType<typeof loadExport>>;
 
 /** Everything the inspector PDF and the public inspector view show, read once for one scope. */
-export async function loadExport(db: Db, organizationId: string, scope: ExportScope) {
+export async function loadExport(db: Db, organizationId: string, scope: ExportScope, lang: UiLang = 'de') {
+  const t = textsIn(lang);
   const tz = await orgTimeZone(db, organizationId);
   const org = await db
     .selectFrom('organization')
@@ -171,7 +175,7 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
   const address = [org.street, [org.postal_code, org.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') || null;
 
   const ids = scope.templateIds?.length ? scope.templateIds : null;
-  const all = await allRows(db, organizationId, scope);
+  const all = await allRows(db, organizationId, scope, lang);
   const inScope = new Set(all.map((r) => r.id));
   const rows = all.filter((r) => !r.superseded);
   const siteRows = await db.selectFrom('site').select(['id', 'name', 'archived_at']).where('organization_id', '=', organizationId).orderBy('position').orderBy('name').execute();
@@ -218,7 +222,7 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
     id: d.id,
     incident: d.category === 'incident',
     site: rowSite.get(d.entry_id) ?? '',
-    kind: formatValue((d.definition as TemplateDefinition).fields.find((f) => f.key === 'kind'), (d.values as Record<string, unknown>).kind),
+    kind: formatValueIn(lang, (d.definition as TemplateDefinition).fields.find((f) => f.key === 'kind'), (d.values as Record<string, unknown>).kind),
     description: String((d.values as Record<string, unknown>).description ?? ''),
     detectedAt: d.detected_at,
     when: dateTime(d.detected_at, tz),
@@ -227,10 +231,10 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
     summary: d.summary,
     correctiveAction: actionText(d.corrective_action),
     followUp: d.follow_up_seq
-      ? `Nr. ${d.follow_up_seq}, ${dateTime(d.follow_up_at!, tz)}: ${d.follow_up_outcome === 'ok' ? 'in Ordnung' : 'wieder Abweichung'}`
-      : d.follow_up_status === 'missed' ? 'Nachkontrolle versäumt' : d.follow_up_due ? `Nachkontrolle bis ${dateTime(d.follow_up_due, tz)} offen` : d.follow_up_required ? 'Nachkontrolle nötig' : 'Keine nötig',
+      ? t('exp.followUp.entry', { seq: d.follow_up_seq, at: dateTime(d.follow_up_at!, tz), outcome: t(d.follow_up_outcome === 'ok' ? 'exp.followUp.ok' : 'exp.followUp.again') })
+      : d.follow_up_status === 'missed' ? t('exp.followUp.missed') : d.follow_up_due ? t('exp.followUp.open', { at: dateTime(d.follow_up_due, tz) }) : t(d.follow_up_required ? 'exp.followUp.needed' : 'exp.followUp.none'),
     status: d.status,
-    closed: d.status === 'closed' ? `${dateTime(d.closed_at!, tz)}: ${d.close_note ?? ''}` : 'Offen',
+    closed: d.status === 'closed' ? `${dateTime(d.closed_at!, tz)}: ${d.close_note ?? ''}` : t('exp.open'),
     closeNote: d.close_note,
   }));
   const deviations = allDeviations.filter((d) => !d.incident);
@@ -250,10 +254,10 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
     id: f.id,
     title: f.title,
     site: [siteName.get(f.site_id), f.area_name].filter(Boolean).join(' · '),
-    foundAt: `${dateTime(f.created_at, tz)}, Eintrag Nr. ${f.seq}`,
+    foundAt: t('exp.foundAt', { at: dateTime(f.created_at, tz), seq: f.seq }),
     responsible: f.responsible,
     dueOn: f.due_on ? formatDate(f.due_on) : null,
-    state: f.status === 'done' && f.done_at! < end ? `Erledigt ${dateTime(f.done_at!, tz)}: ${f.done_note ?? ''}` : f.due_on && f.due_on < scope.to ? `Offen am ${formatDate(scope.to)}, Frist überschritten` : `Offen am ${formatDate(scope.to)}`,
+    state: f.status === 'done' && f.done_at! < end ? t('exp.finding.done', { at: dateTime(f.done_at!, tz), note: f.done_note ?? '' }) : t(f.due_on && f.due_on < scope.to ? 'exp.finding.overdue' : 'exp.finding.open', { date: formatDate(scope.to) }),
     overdue: f.status === 'open' && !!f.due_on && f.due_on < scope.to,
   }));
 
@@ -267,15 +271,14 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
     .where('a.opened_at', '<', end)
     .where((w) => w.or([w('a.closed_at', 'is', null), w('a.closed_at', '>=', start)]));
   if (scope.siteId) aq = aq.where('q.site_id', '=', scope.siteId);
-  const CLOSE_REASON = { recovered: 'Wert wieder im Grenzwert', acknowledged: 'Bestätigt', source_archived: 'Fühler abgemeldet' } as const;
   const sensorAlarms = (await aq.orderBy('a.since').execute()).map((a) => ({
     id: a.id,
     source: `${a.source_name} (${a.equipment_name})`,
     site: siteName.get(a.site_id) ?? '',
-    kind: a.kind === 'limit' ? 'Grenzwert überschritten' : 'Keine Messwerte mehr',
+    kind: t(a.kind === 'limit' ? 'exp.alarm.limit' : 'exp.alarm.silent'),
     since: dateTime(a.since, tz),
-    peak: a.peak_value === null ? null : formatNumber(Number(a.peak_value), '°C'),
-    end: a.status === 'closed' ? `${dateTime(a.closed_at!, tz)}: ${CLOSE_REASON[a.close_reason!]}${a.close_note ? `, ${a.close_note}` : ''}` : 'Noch offen',
+    peak: a.peak_value === null ? null : formatTempIn(lang, Number(a.peak_value)),
+    end: a.status === 'closed' ? `${dateTime(a.closed_at!, tz)}: ${t(`exp.alarm.${a.close_reason!}`)}${a.close_note ? `, ${a.close_note}` : ''}` : t('exp.alarm.stillOpen'),
   }));
 
   // Templates in scope: chosen ones, or all except archived ones without anything in the range.
@@ -297,7 +300,7 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
         sourceUrl: def.sourceUrl,
         basis: [...new Set(entries.flatMap((r) => r.basis))].filter((b) => b !== def.legalBasis),
         entries,
-        dues: tDues.map((d) => ({ day: formatDate(d.due_on), slot: d.slot, status: d.status, reason: d.skip_reason, equipmentName: d.equipment_name, siteId: d.site_id, marks: dueMarks(d) })),
+        dues: tDues.map((d) => ({ day: formatDate(d.due_on), slot: d.slot, status: d.status, reason: d.skip_reason, equipmentName: d.equipment_name, siteId: d.site_id, marks: dueMarks(d, lang) })),
         deviations: entries.filter((r) => r.outcome === 'deviation').length,
         missed: tDues.filter((d) => d.status === 'missed').length,
       };
@@ -307,7 +310,7 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
   const closedRows = await db.selectFrom('closed_day').select(['kind', 'weekday', 'date_from', 'date_to', 'reason', 'created_at']).where('organization_id', '=', organizationId).orderBy('weekday').orderBy('date_from').execute();
   const closedDays = closedRows
     .filter((c) => c.kind === 'weekly' || (c.date_to! >= scope.from && c.date_from! <= scope.to))
-    .map((c) => (c.kind === 'weekly' ? `jeden ${WEEKDAY[c.weekday as keyof typeof WEEKDAY]} seit ${formatDate(localDay(c.created_at, tz))}` : `${formatDate(c.date_from!)}${c.date_to !== c.date_from ? ` bis ${formatDate(c.date_to!)}` : ''}`) + (c.reason ? ` (${c.reason})` : ''));
+    .map((c) => (c.kind === 'weekly' ? t('exp.closed.weekly', { weekday: labelIn(lang, 'weekday', WEEKDAY, c.weekday as keyof typeof WEEKDAY), date: formatDate(localDay(c.created_at, tz)) }) : c.date_to !== c.date_from ? t('exp.closed.range', { from: formatDate(c.date_from!), to: formatDate(c.date_to!) }) : formatDate(c.date_from!)) + (c.reason ? ` (${c.reason})` : ''));
 
   let staff: { name: string; records: KindState[] }[] | null = null;
   if (scope.includeStaff) {
@@ -329,7 +332,7 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
       .orderBy('d.position')
       .orderBy('d.name')
       .execute();
-    allergens = dishes.map((d) => ({ name: d.name, contains: ALLERGENS.filter((k) => (d.allergens as Record<string, { contains: boolean }>)[k]?.contains).map((k) => ALLERGEN[k]), validFrom: formatDate(d.valid_from) }));
+    allergens = dishes.map((d) => ({ name: d.name, contains: ALLERGENS.filter((k) => (d.allergens as Record<string, { contains: boolean }>)[k]?.contains).map((k) => labelIn(lang, 'allergen', ALLERGEN, k)), validFrom: formatDate(d.valid_from) }));
   }
 
   let concept: { version: number; validFrom: string; releasedAt: string } | null | undefined;
@@ -341,7 +344,7 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
   const chain: ChainVerification = await verifyChain(db, organizationId);
   return {
     timeZone: tz,
-    org: { name: org.name, address, businessType: org.business_type ? BUSINESS_TYPE[org.business_type] : null, demo: org.is_demo },
+    org: { name: org.name, address, businessType: org.business_type ? labelIn(lang, 'businessType', BUSINESS_TYPE, org.business_type) : null, demo: org.is_demo },
     scope,
     sites,
     templates,

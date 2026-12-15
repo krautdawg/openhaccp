@@ -25,10 +25,10 @@ test('roles: copy, rename and delete an own role (#141)', async ({ page }) => {
   await expect(tray).toBeHidden();
 
   const table = page.getByRole('table', { name: 'Rollen' });
-  await table.getByRole('row', { name: /Lesezugriff/ }).first().getByRole('button', { name: 'Kopieren' }).click();
+  await table.getByRole('row', { name: /Prüfer:in/ }).first().getByRole('button', { name: 'Kopieren' }).click();
 
   // The copy opens in the sheet and keeps the hidden fields of the original.
-  let sheet = page.getByRole('dialog', { name: 'Lesezugriff (Kopie)' });
+  let sheet = page.getByRole('dialog', { name: 'Prüfer:in (Kopie)' });
   await expect(sheet.getByLabel('Notizen')).toBeChecked();
   await sheet.getByRole('button', { name: /Name bearbeiten/ }).click();
   await sheet.getByLabel('Name').fill('Lesen Büro');

@@ -28,7 +28,7 @@ async function invite(roleName: string) {
 
 describe('TOTP', () => {
   it('keeps an MFA module closed for an admin until TOTP is set up, on every request', async () => {
-    const cookie = await invite('Admin');
+    const cookie = await invite('Inhaber:in');
     const kasse = client(ctx.app, { cookie });
     expect((await kasse.get('/auth/me')).body.mfa).toMatchObject({ required: true, enrolled: false });
     const refused = await kasse.get('/persons');
@@ -50,7 +50,7 @@ describe('TOTP', () => {
 
   it('asks for a fresh code before critical actions', async () => {
     const roles = (await admin.get('/roles')).body as { id: string; name: string }[];
-    const adminRole = roles.find((r) => r.name === 'Admin')!;
+    const adminRole = roles.find((r) => r.name === 'Inhaber:in')!;
     expect((await admin.post('/api-tokens', { name: 'jetzt', roleId: adminRole.id })).status).toBe(201);
     await ctx.db.updateTable('session').set({ mfa_at: new Date(Date.now() - 25 * 60_000) }).execute();
     const stale = await admin.post('/api-tokens', { name: 'später', roleId: adminRole.id });
@@ -81,8 +81,8 @@ describe('TOTP', () => {
   });
 
   it('locks after repeated wrong step-up codes and ends password-only sessions when TOTP is enabled', async () => {
-    const first = await invite('Admin');
-    const second = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email: 'admin@example.org', password: 'ein-sehr-langes-passwort' } });
+    const first = await invite('Inhaber:in');
+    const second = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email: 'inhaberin@example.org', password: 'ein-sehr-langes-passwort' } });
     const other = `ov_session=${second.cookies.find((c) => c.name === 'ov_session')!.value}`;
     expect((await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/totp/setup', headers: { cookie: first }, payload: {} })).statusCode).toBe(400); // password needed
     await enrollTotp(ctx.app, first);

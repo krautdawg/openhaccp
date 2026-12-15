@@ -75,10 +75,23 @@ export function client(app: App, auth: { cookie?: string; token?: string }) {
   };
 }
 
-/** Creates a user with a built-in role, accepts the invite and returns a cookie. */
+/**
+ * The chassis roles before OpenHACCP renamed and narrowed the built-ins: chassis tests about persons use them as
+ * custom roles (`userWithRole` creates them on first use).
+ */
+const LEGACY_ROLES: Record<string, { permissions: Record<string, string>; restrictedFields: string[] }> = {
+  Mitarbeit: { permissions: { persons: 'write', communication: 'write', documents: 'write' }, restrictedFields: [] },
+  Lesezugriff: { permissions: { persons: 'read', documents: 'read' }, restrictedFields: ['note', 'birth_date'] },
+};
+
+/** Creates a user with a role (built-in, custom, or a legacy chassis role), accepts the invite and returns a cookie. */
 export async function userWithRole(app: App, adminCookie: string, builtinName: string, email = `${builtinName.toLowerCase().replace(/\W/g, '')}@example.org`) {
   const admin = client(app, { cookie: adminCookie });
-  const roles = (await admin.get('/roles')).body as { id: string; name: string }[];
+  let roles = (await admin.get('/roles')).body as { id: string; name: string }[];
+  if (!roles.some((r) => r.name === builtinName) && LEGACY_ROLES[builtinName]) {
+    await admin.post('/roles', { name: builtinName, ...LEGACY_ROLES[builtinName] });
+    roles = (await admin.get('/roles')).body;
+  }
   const role = roles.find((r) => r.name === builtinName)!;
   const created = await admin.post('/users', { name: builtinName + ' Test', email, grants: [{ roleId: role.id }] });
   if (created.status !== 201) throw new Error(JSON.stringify(created.body));

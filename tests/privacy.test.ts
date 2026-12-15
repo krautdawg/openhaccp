@@ -85,7 +85,7 @@ describe('privacy', () => {
     expect(json.Stammdaten[0].Nachname).toBe('Export');
     expect(json.Einwilligungen).toHaveLength(1);
     expect(json.Aufgaben).toHaveLength(1);
-    const staff = await userWithRole(ctx.app, cookie, 'Mitarbeit');
+    const staff = await userWithRole(ctx.app, cookie, 'Mitarbeiter:in');
     expect((await ctx.app.inject({ url: `/api/v1/persons/${m.id}/export`, headers: { cookie: staff } })).statusCode).toBe(403);
 
     await admin.post(`/persons/${m.id}/archive`, {});

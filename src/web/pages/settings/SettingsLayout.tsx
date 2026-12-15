@@ -13,9 +13,9 @@ export function SettingsLayout({ me }: { me: Me }) {
     { to: '/einstellungen/rollen', label: 'Rollen', show: me.permissions.settings !== 'none' },
     { to: '/einstellungen/api', label: 'API-Schlüssel', show: me.permissions.api !== 'none' },
     { to: '/einstellungen/webhooks', label: 'Webhooks', show: me.permissions.api === 'write' && me.permissions.settings === 'write' },
-    { to: '/einstellungen/export', label: 'Gesamtexport', show: me.roles.includes('Admin') },
+    { to: '/einstellungen/export', label: 'Gesamtexport', show: me.roles.includes('Inhaber:in') },
     { to: '/einstellungen/protokoll', label: 'Protokoll', show: me.permissions.audit !== 'none' },
-    { to: '/design', label: 'Gestaltung', show: me.roles.includes('Admin') },
+    { to: '/design', label: 'Gestaltung', show: me.roles.includes('Inhaber:in') },
   ];
   return (
     <div className="page">

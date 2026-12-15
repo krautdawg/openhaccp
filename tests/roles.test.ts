@@ -20,7 +20,7 @@ const copyOf = async (name: string, newName: string) => {
 
 describe('own roles: rename and delete (#141)', () => {
   it('renames an own role, keeps its rights and logs the old and new name', async () => {
-    const role = await copyOf('Lesezugriff', 'Lesen (Kopie)');
+    const role = await copyOf('Prüfer:in', 'Lesen (Kopie)');
     const res = await admin.patch(`/roles/${role.id}`, { name: 'Lesen Büro' });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ name: 'Lesen Büro', permissions: role.permissions, restrictedFields: role.restrictedFields });
@@ -29,29 +29,29 @@ describe('own roles: rename and delete (#141)', () => {
   });
 
   it('rejects renaming a built-in role and names that are too short', async () => {
-    expect((await admin.patch(`/roles/${(await builtin('Admin')).id}`, { name: 'Büro' })).status).toBe(409);
-    const role = await copyOf('Admin', 'Büro Nord');
+    expect((await admin.patch(`/roles/${(await builtin('Inhaber:in')).id}`, { name: 'Büro' })).status).toBe(409);
+    const role = await copyOf('Inhaber:in', 'Büro Nord');
     expect((await admin.patch(`/roles/${role.id}`, { name: 'K' })).status).toBe(400);
   });
 
   it('deletes an unused own role, refuses one in use and built-in roles', async () => {
-    const unused = await copyOf('Admin', 'Büro alt');
+    const unused = await copyOf('Inhaber:in', 'Büro alt');
     expect((await admin.del(`/roles/${unused.id}`)).status).toBe(204);
     expect((await admin.get('/roles')).body.some((r: { id: string }) => r.id === unused.id)).toBe(false);
     expect(await ctx.db.selectFrom('audit_event').select('id').where('action', '=', 'role.deleted').where('entity_id', '=', unused.id).executeTakeFirst()).toBeTruthy();
 
-    await copyOf('Lesezugriff', 'Lesen Jugend');
+    await copyOf('Prüfer:in', 'Lesen Jugend');
     await userWithRole(ctx.app, adminCookie, 'Lesen Jugend');
     const used = (await admin.get('/roles')).body.find((r: { name: string }) => r.name === 'Lesen Jugend');
     const refused = await admin.del(`/roles/${used.id}`);
     expect(refused.status).toBe(409);
     expect(refused.body.title).toBe('Die Rolle ist noch Zugängen oder API-Schlüsseln zugewiesen.');
 
-    expect((await admin.del(`/roles/${(await builtin('Admin')).id}`)).status).toBe(409);
+    expect((await admin.del(`/roles/${(await builtin('Inhaber:in')).id}`)).status).toBe(409);
   });
 
   it('Review: an active API key blocks the delete, a revoked or expired one goes with the role', async () => {
-    const role = await copyOf('Admin', 'Website');
+    const role = await copyOf('Inhaber:in', 'Website');
     const live = (await admin.post('/api-tokens', { name: 'Website', roleId: role.id })).body.apiToken;
     const old = (await admin.post('/api-tokens', { name: 'Alt', roleId: role.id })).body.apiToken;
     await ctx.db.updateTable('api_token').set({ expires_at: new Date(Date.now() - 1000) }).where('id', '=', old.id).execute();
@@ -62,7 +62,7 @@ describe('own roles: rename and delete (#141)', () => {
   });
 
   it('checks in use under the lock: a role assigned while the delete waits is refused, not a database error', async () => {
-    const role = await copyOf('Lesezugriff', 'Lesen Jugend');
+    const role = await copyOf('Prüfer:in', 'Lesen Jugend');
     const org = await ctx.db.selectFrom('organization').select('id').executeTakeFirstOrThrow();
     const user = await ctx.db.selectFrom('app_user').select('id').where('email', '=', 'erika@example.org').executeTakeFirstOrThrow();
     let del!: ReturnType<typeof admin.del>;

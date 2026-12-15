@@ -39,7 +39,7 @@ describe('persons', () => {
     const { PDFDocument } = await import('pdf-lib');
     expect((await PDFDocument.load(res.rawPayload)).getPageCount() % 2).toBe(0); // duplex: each letter on its own sheet
     expect(await ctx.db.selectFrom('audit_event').select('id').where('action', '=', 'person.letter').execute()).toHaveLength(2);
-    expect((await letters(await userWithRole(ctx.app, cookie, 'Lesezugriff'), [a.id])).statusCode).toBe(403);
+    expect((await letters(await userWithRole(ctx.app, cookie, 'Prüfer:in'), [a.id])).statusCode).toBe(403);
     expect((await letters(cookie, [a.id, '01a00000-0000-7000-8000-000000000000'])).statusCode).toBe(404);
   });
 });

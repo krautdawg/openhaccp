@@ -38,7 +38,7 @@ describe('tasks', () => {
     expect((await helper.del(`/tasks/${t.body.id}`)).status).toBe(403);
     // Someone else cannot edit a task that is not theirs.
     const own = await helper.post('/tasks', { title: 'Raum aufschließen' });
-    const staff = client(ctx.app, { cookie: await userWithRole(ctx.app, adminCookie, 'Mitarbeit') });
+    const staff = client(ctx.app, { cookie: await userWithRole(ctx.app, adminCookie, 'Mitarbeiter:in') });
     expect((await staff.patch(`/tasks/${own.body.id}`, { done: true })).status).toBe(403);
     // A linked person must be readable when the task is created.
     expect((await helper.post('/tasks', { title: 'Anrufen', personId: p })).status).toBe(404);

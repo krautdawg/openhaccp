@@ -38,11 +38,11 @@ describe('person list and saved views', () => {
   it('saves private views, shares them with a role only with settings rights', async () => {
     const mine = await admin.post('/person-views', { name: 'Archiv', params: 'status=archived' });
     expect(mine.status, JSON.stringify(mine.body)).toBe(201);
+    const trainer = client(ctx.app, { cookie: await userWithRole(ctx.app, cookie, 'Lesezugriff') });
     const roles = (await admin.get('/roles')).body as { id: string; name: string }[];
     const trainerRole = roles.find((r) => r.name === 'Lesezugriff')!;
     const shared = await admin.post('/person-views', { name: 'Für alle', params: 'q=werder', sharedRoleId: trainerRole.id });
     expect(shared.body.shared).toBe(true);
-    const trainer = client(ctx.app, { cookie: await userWithRole(ctx.app, cookie, 'Lesezugriff') });
     expect((await trainer.get('/person-views')).body.map((v: { name: string }) => v.name)).toEqual(['Für alle']);
     expect((await trainer.post('/person-views', { name: 'X', params: '', sharedRoleId: trainerRole.id })).status).toBe(403);
     expect((await trainer.del(`/person-views/${shared.body.id}`)).status).toBe(403);

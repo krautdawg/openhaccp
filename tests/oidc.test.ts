@@ -79,7 +79,7 @@ describe('sign-in through the organisation identity provider (OIDC)', () => {
     expect((await ctx.app.inject({ url: '/api/v1/auth/oidc' })).json()).toEqual({ enabled: true, label: 'Google Workspace' });
 
     // A user without a second factor gets a session right away.
-    const invited = await admin.post('/users', { name: 'Olli Oidc', email: 'olli@example.org', grants: [{ roleId: (await admin.get('/roles')).body.find((r: { name: string }) => r.name === 'Lesezugriff').id }] });
+    const invited = await admin.post('/users', { name: 'Olli Oidc', email: 'olli@example.org', grants: [{ roleId: (await admin.get('/roles')).body.find((r: { name: string }) => r.name === 'Prüfer:in').id }] });
     await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/accept-invite', payload: { token: invited.body.inviteToken, password: 'ein-sehr-langes-passwort' } });
     const ok = await signInVia('Olli@Example.org');
     expect(ok.statusCode).toBe(302);
@@ -106,7 +106,7 @@ describe('sign-in through the organisation identity provider (OIDC)', () => {
 
   it('asks a passkey-only access for its second factor as well', async () => {
     expect((await admin.put('/settings/oidc', { enabled: true, issuer, clientId: 'openapp', clientSecret: 'geheim', label: 'Google Workspace' })).status).toBe(200);
-    const invited = await admin.post('/users', { name: 'Olli Oidc', email: 'olli@example.org', grants: [{ roleId: (await admin.get('/roles')).body.find((r: { name: string }) => r.name === 'Lesezugriff').id }] });
+    const invited = await admin.post('/users', { name: 'Olli Oidc', email: 'olli@example.org', grants: [{ roleId: (await admin.get('/roles')).body.find((r: { name: string }) => r.name === 'Prüfer:in').id }] });
     await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/accept-invite', payload: { token: invited.body.inviteToken, password: 'ein-sehr-langes-passwort' } });
     // A passkey instead of the authenticator app: `passkey_count` is what the route reads, so set just that.
     await ctx.db.updateTable('app_user').set({ passkey_count: 1 }).where('email', '=', 'olli@example.org').execute();
@@ -115,7 +115,7 @@ describe('sign-in through the organisation identity provider (OIDC)', () => {
 
   it('Codex review G16: follows the provider identity, not a reassigned e-mail address', async () => {
     expect((await admin.put('/settings/oidc', { enabled: true, issuer, clientId: 'openapp', clientSecret: 'geheim', label: 'Google Workspace' })).status).toBe(200);
-    const invited = await admin.post('/users', { name: 'Olli Oidc', email: 'olli@example.org', grants: [{ roleId: (await admin.get('/roles')).body.find((r: { name: string }) => r.name === 'Lesezugriff').id }] });
+    const invited = await admin.post('/users', { name: 'Olli Oidc', email: 'olli@example.org', grants: [{ roleId: (await admin.get('/roles')).body.find((r: { name: string }) => r.name === 'Prüfer:in').id }] });
     await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/accept-invite', payload: { token: invited.body.inviteToken, password: 'ein-sehr-langes-passwort' } });
     expect((await signInVia('olli@example.org', true, false, 'sub-olli')).headers.location).toBe('/anmelden');
     // The provider gives the address to a new person (another subject): no access to Olli's account.
@@ -143,7 +143,7 @@ describe('identity provider MFA as the second factor (#140)', () => {
   }
   /** A second admin (needs a second factor) without TOTP. */
   async function treasurer() {
-    const roleId = (await admin.get('/roles')).body.find((r: { name: string }) => r.name === 'Admin').id;
+    const roleId = (await admin.get('/roles')).body.find((r: { name: string }) => r.name === 'Inhaber:in').id;
     const invited = await admin.post('/users', { name: 'Kai Kasse', email: 'kai@example.org', grants: [{ roleId }] });
     await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/accept-invite', payload: { token: invited.body.inviteToken, password: 'ein-sehr-langes-passwort' } });
   }

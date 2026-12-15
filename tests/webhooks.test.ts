@@ -87,7 +87,7 @@ describe('webhooks', () => {
       await ctx.db.updateTable('webhook_delivery').set({ occurred_at: new Date(Date.now() - 31 * 86_400_000), sent_at: new Date(Date.now() - 31 * 86_400_000) }).where('status', '=', 'sent').execute();
       expect(await pruneWebhookDeliveries(ctx.db)).toBe(1);
 
-      const staff = client(ctx.app, { cookie: await userWithRole(ctx.app, cookie, 'Mitarbeit') });
+      const staff = client(ctx.app, { cookie: await userWithRole(ctx.app, cookie, 'Mitarbeiter:in') });
       expect((await staff.get('/webhooks')).status).toBe(403);
     } finally {
       server.close();

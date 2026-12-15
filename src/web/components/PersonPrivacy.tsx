@@ -9,7 +9,7 @@ const problemText = (e: ApiError) => e.problem.errors?.map((x) => x.message).joi
 /** Consents, legal hold, access export and anonymisation for one person. */
 export function PersonPrivacy({ personId, canWrite, onAnonymised }: { personId: string; canWrite: boolean; onAnonymised: () => void }) {
   const qc = useQueryClient();
-  const isAdmin = !!useMe().data?.roles.includes('Admin');
+  const isAdmin = !!useMe().data?.roles.includes('Inhaber:in');
   const key = ['privacy', personId];
   const { data, error: loadError } = useQuery({ queryKey: key, queryFn: () => api<PrivacyState>(`/persons/${personId}/privacy`), retry: false });
   const [form, setForm] = useState<'consent' | 'hold' | 'anonymise' | null>(null);

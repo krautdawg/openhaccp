@@ -168,7 +168,7 @@ export function SecuritySettings({ me }: { me: Me }) {
         </ul>
         {(sessions.data?.length ?? 0) > 1 && <div className="actions-row"><button className="btn" onClick={() => void revokeOthers()}>Andere Anmeldungen beenden</button></div>}
       </section>
-      {me.roles.includes('Admin') && <OidcSettings />}
+      {me.roles.includes('Inhaber:in') && <OidcSettings />}
     </>
   );
 }

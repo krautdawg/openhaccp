@@ -38,7 +38,7 @@ export function Design({ me }: { me: Me }) {
   const [sign, setSign] = useState<SignOffValue>({ name: 'MK', signature: null });
   const [dev, setDev] = useState<Deviation>({ problem: 'Kühlraum 1 zeigte 9 °C, Tür stand offen.', action: '' });
   const [busy, setBusy] = useState(false);
-  if (!me.roles.includes('Admin')) return <Navigate to="/" replace />;
+  if (!me.roles.includes('Inhaber:in')) return <Navigate to="/" replace />;
 
   return (
     <div className="page">

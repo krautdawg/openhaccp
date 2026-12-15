@@ -99,7 +99,7 @@ describe('Passkeys', () => {
   });
 
   it('hands out recovery codes on the first second factor and makes an admin MFA-enrolled', async () => {
-    const cookie = await invite('Admin', 'kasse@example.org');
+    const cookie = await invite('Inhaber:in', 'kasse@example.org');
     const kasse = client(ctx.app, { cookie });
     expect((await kasse.get('/auth/me')).body.mfa).toMatchObject({ required: true, enrolled: false });
     expect((await kasse.get('/persons')).status).toBe(403); // an MFA module stays closed until a second factor exists
@@ -117,13 +117,13 @@ describe('Passkeys', () => {
   });
 
   it('refuses to start registration without the password when no second factor exists yet', async () => {
-    const cookie = await invite('Lesezugriff', 'trainer@example.org');
+    const cookie = await invite('Prüfer:in', 'trainer@example.org');
     const noPw = await post('/auth/passkeys/register/options', cookie, {});
     expect(noPw.statusCode).toBe(400);
   });
 
   it('logs in passwordless with a passkey', async () => {
-    const cookie = await invite('Lesezugriff', 'trainer@example.org');
+    const cookie = await invite('Prüfer:in', 'trainer@example.org');
     const auth = new SoftAuthenticator();
     expect((await registerPasskey(cookie, auth, 'ein-sehr-langes-passwort')).statusCode).toBe(200);
 
@@ -136,7 +136,7 @@ describe('Passkeys', () => {
   });
 
   it('accepts a passkey as the second factor after the password', async () => {
-    const cookie = await invite('Lesezugriff', 'trainer@example.org');
+    const cookie = await invite('Prüfer:in', 'trainer@example.org');
     const auth = new SoftAuthenticator();
     await registerPasskey(cookie, auth, 'ein-sehr-langes-passwort');
 
@@ -155,7 +155,7 @@ describe('Passkeys', () => {
     await registerPasskey(adminCookie, auth); // admin: step-up is fresh
     const admin = client(ctx.app, { cookie: adminCookie });
     const roles = (await admin.get('/roles')).body as { id: string; name: string }[];
-    const adminRole = roles.find((r) => r.name === 'Admin')!;
+    const adminRole = roles.find((r) => r.name === 'Inhaber:in')!;
     await ctx.db.updateTable('session').set({ mfa_at: new Date(Date.now() - 25 * 60_000) }).execute();
     expect((await admin.post('/api-tokens', { name: 'später', roleId: adminRole.id })).status).toBe(403);
 
@@ -167,7 +167,7 @@ describe('Passkeys', () => {
   });
 
   it('removes a passkey and drops the enrolled state when it was the only factor', async () => {
-    const cookie = await invite('Lesezugriff', 'trainer@example.org');
+    const cookie = await invite('Prüfer:in', 'trainer@example.org');
     const auth = new SoftAuthenticator();
     await registerPasskey(cookie, auth, 'ein-sehr-langes-passwort');
     const trainer = client(ctx.app, { cookie });
@@ -203,7 +203,7 @@ describe('Passkeys', () => {
 describe('recovery codes of a passkey-only account', () => {
   /** Invites an admin, registers their only second factor (a passkey), and returns its recovery codes. */
   async function passkeyOnly(email = 'kasse@example.org') {
-    const cookie = await invite('Admin', email);
+    const cookie = await invite('Inhaber:in', email);
     const verify = await registerPasskey(cookie, new SoftAuthenticator(), 'ein-sehr-langes-passwort');
     expect(verify.statusCode).toBe(200);
     const codes = verify.json().recoveryCodes as string[];

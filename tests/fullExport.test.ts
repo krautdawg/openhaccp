@@ -40,7 +40,7 @@ describe('full export', () => {
     await admin.post('/tasks', { title: 'Exportieren' });
     config.webhooksAllowPrivate = true;
     expect((await admin.post('/webhooks', { url: 'https://example.org/hook', topics: ['person'] })).status).toBe(201);
-    const staff = client(ctx.app, { cookie: await userWithRole(ctx.app, cookie, 'Mitarbeit') });
+    const staff = client(ctx.app, { cookie: await userWithRole(ctx.app, cookie, 'Mitarbeiter:in') });
     expect((await staff.post('/exports/full', {})).status).toBe(403);
     const started = await admin.post('/exports/full', {});
     expect(started.status, JSON.stringify(started.body)).toBe(202);
@@ -88,7 +88,7 @@ describe('full export', () => {
   });
 
   it('fails a queued export when the starting admin lost the role, and retries a crashed job once', async () => {
-    const other = client(ctx.app, { cookie: await userWithRole(ctx.app, cookie, 'Admin', 'zweit@example.org') });
+    const other = client(ctx.app, { cookie: await userWithRole(ctx.app, cookie, 'Inhaber:in', 'zweit@example.org') });
     const started = await other.post('/exports/full', {});
     expect(started.status, JSON.stringify(started.body)).toBe(202);
     const user = await ctx.db.selectFrom('app_user').select('id').where('email', '=', 'zweit@example.org').executeTakeFirstOrThrow();

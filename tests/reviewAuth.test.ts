@@ -32,7 +32,7 @@ describe('rights per module', () => {
     // A role cannot hand out more than its holder has.
     await admin.post('/roles', { name: 'Personalpflege', permissions: { persons: 'write', settings: 'write' } });
     const keeper = client(ctx.app, { cookie: await userWithRole(ctx.app, adminCookie, 'Personalpflege', 'pflege@example.org') });
-    const adminRole = (await admin.get('/roles')).body.find((r: { name: string }) => r.name === 'Admin');
+    const adminRole = (await admin.get('/roles')).body.find((r: { name: string }) => r.name === 'Inhaber:in');
     expect((await keeper.post('/users', { name: 'Eve Hoch', email: 'eve@example.org', grants: [{ roleId: adminRole.id }] })).status).toBe(403);
   });
 });

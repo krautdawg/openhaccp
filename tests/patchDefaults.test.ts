@@ -27,7 +27,7 @@ describe('PATCH changes only what the client sends', () => {
     await reset(ctx.db);
     const admin = client(ctx.app, { cookie: (await setupOrganization(ctx.app)).cookie });
 
-    const kw = (await admin.get('/roles')).body.find((r: { name: string }) => r.name.startsWith('Admin'));
+    const kw = (await admin.get('/roles')).body.find((r: { name: string }) => r.name.startsWith('Inhaber'));
     const role = (await admin.post('/roles', { name: 'Büro Nord', permissions: kw.permissions, restrictedFields: ['email', 'birth_date'] })).body;
     expect((await admin.patch(`/roles/${role.id}`, { name: 'Büro Süd' })).body.restrictedFields).toEqual(['email', 'birth_date']);
     expect((await admin.patch(`/roles/${role.id}`, { permissions: { ...role.permissions, audit: 'none' } })).body.restrictedFields).toEqual(['email', 'birth_date']);
@@ -40,7 +40,7 @@ describe('PATCH changes only what the client sends', () => {
   it('an empty PATCH is refused as nothing to change, never a server error, and writes no audit event', async () => {
     await reset(ctx.db);
     const admin = client(ctx.app, { cookie: (await setupOrganization(ctx.app)).cookie });
-    const kw = (await admin.get('/roles')).body.find((r: { name: string }) => r.name.startsWith('Admin'));
+    const kw = (await admin.get('/roles')).body.find((r: { name: string }) => r.name.startsWith('Inhaber'));
     const made: Record<string, { body: { id: string } }> = {
       roles: await admin.post('/roles', { name: 'Büro Nord', permissions: kw.permissions }),
       'custom-fields': await admin.post('/custom-fields', { key: 'schuhgroesse', label: 'Schuhgröße', type: 'text' }),

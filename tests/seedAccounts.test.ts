@@ -16,9 +16,9 @@ describe('seed:accounts', () => {
     expect((await ctx.app.inject('/api/v1/setup')).json()).toEqual({ needsSetup: false });
     const admin = await login(env.ADMIN_EMAIL, env.ADMIN_PASSWORD);
     expect(admin.statusCode, admin.body).toBe(200);
-    expect(admin.json().roles).toEqual(['Admin']);
+    expect(admin.json().roles).toEqual(['Inhaber:in']);
     const user = await login(env.TEST_EMAIL, env.TEST_PASSWORD);
-    expect(user.json().roles).toEqual(['Mitarbeit']);
+    expect(user.json().roles).toEqual(['Mitarbeiter:in']);
 
     const again = await seedAccounts(ctx.db, accountsFromEnv({ ...env, ADMIN_PASSWORD: 'ein-anderes-passwort' }));
     expect(again.every((l) => l.includes('unverändert'))).toBe(true);

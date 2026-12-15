@@ -1,3 +1,4 @@
+import type { UiLang } from '../../shared/lang.ts';
 import { BRAND } from '../../shared/brand.ts';
 import { isLang, type Lang } from '../../shared/haccp/i18n.ts';
 import { randomBytes } from 'node:crypto';
@@ -456,11 +457,11 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
   const okBody = z.object({ ok: z.literal(true) });
 
   /** Stores a fresh reset token (hash only) and mails the link; at most one link per account and five minutes. */
-  async function issueReset(email: string, hostname: string) {
+  async function issueReset(email: string, hostname: string, requestLanguage: UiLang) {
     const user = await db
       .selectFrom('app_user')
       .innerJoin('organization', 'organization.id', 'app_user.organization_id')
-      .select(['app_user.id', 'app_user.name', 'app_user.email', 'app_user.organization_id', 'organization.hostname'])
+      .select(['app_user.id', 'app_user.name', 'app_user.email', 'app_user.organization_id', 'app_user.ui_language', 'organization.hostname'])
       .where((eb) => eb(eb.fn('lower', ['app_user.email']), '=', email))
       .where('app_user.status', '=', 'active')
       .where('app_user.password_hash', 'is not', null)
@@ -479,7 +480,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       await audit(tx, user.organization_id, null, { action: 'auth.password_reset_requested', entityType: 'app_user', entityId: user.id });
       return true;
     });
-    if (issued) await sendSystemMail(db, user.organization_id, 'password_reset', user.email, { name: user.name, vorname: user.name.split(' ')[0], link: `${appUrlOf(user)}/passwort-neu#${token}` });
+    if (issued) await sendSystemMail(db, user.organization_id, 'password_reset', user.email, { name: user.name, vorname: user.name.split(' ')[0], link: `${appUrlOf(user)}/passwort-neu#${token}` }, [], user.ui_language ?? requestLanguage);
   }
 
   app.post(
@@ -487,7 +488,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     { ...limited, schema: { ...publicRoute, tags: ['auth'], summary: 'Link zum Zurücksetzen des Passworts per E-Mail anfordern (antwortet immer gleich, damit niemand Adressen ausprobieren kann)', body: passwordForgotBody, response: { 200: okBody } } },
     async (req) => {
       // Not awaited: the answer takes as long for known as for unknown addresses. The public demo sends no mail.
-      if (!config.demoMode) void issueReset(req.body.email, req.hostname).catch((err: unknown) => req.log.error(err, 'password reset failed'));
+      if (!config.demoMode) void issueReset(req.body.email, req.hostname, req.uiLang).catch((err: unknown) => req.log.error(err, 'password reset failed'));
       return { ok: true as const };
     },
   );

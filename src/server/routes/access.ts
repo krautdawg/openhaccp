@@ -1,3 +1,4 @@
+import type { UiLang } from '../../shared/lang.ts';
 import { randomBytes } from 'node:crypto';
 import { appUrlFor } from '../tenant.ts';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -132,8 +133,9 @@ export const accessRoutes: FastifyPluginAsyncZod = async (app) => {
   }
 
   /** Mails the invitation link; when no mail server works, the admin passes the shown link on by hand. */
-  async function sendInvite(actor: Actor, email: string, name: string, token: string) {
-    return sendSystemMail(db, actor.organizationId, 'invitation', email, { name, vorname: name.split(' ')[0], link: `${await appUrlFor(db, actor.organizationId)}/einladung#${token}` });
+  /** In the inviter's language: the new account has no language of its own yet. */
+  async function sendInvite(actor: Actor, email: string, name: string, token: string, lang: UiLang) {
+    return sendSystemMail(db, actor.organizationId, 'invitation', email, { name, vorname: name.split(' ')[0], link: `${await appUrlFor(db, actor.organizationId)}/einladung#${token}` }, [], lang);
   }
 
   // ---------- Roles ----------
@@ -242,7 +244,7 @@ export const accessRoutes: FastifyPluginAsyncZod = async (app) => {
       return { id: u.id, invite: await newInvite(tx, u.id) };
     });
     reply.status(201);
-    return { user: await userDto(result.id), ...result.invite, mailed: await sendInvite(actor, req.body.email, req.body.name, result.invite.inviteToken) };
+    return { user: await userDto(result.id), ...result.invite, mailed: await sendInvite(actor, req.body.email, req.body.name, result.invite.inviteToken, req.uiLang) };
   });
 
   app.post('/users/:id/invite', { schema: { tags: ['access'], summary: 'Neuen Einladungslink erzeugen (der alte wird ungültig)', params: idParam, body: z.object({}).optional(), response: { 200: inviteResult } } }, async (req) => {
@@ -259,7 +261,7 @@ export const accessRoutes: FastifyPluginAsyncZod = async (app) => {
       await audit(tx, actor.organizationId, actor, { action: 'user.invited', entityType: 'app_user', entityId: u.id });
       return invite;
     });
-    return { user: await userDto(u.id), ...invite, mailed: await sendInvite(actor, u.email, u.name, invite.inviteToken) };
+    return { user: await userDto(u.id), ...invite, mailed: await sendInvite(actor, u.email, u.name, invite.inviteToken, req.uiLang) };
   });
 
   app.post('/users/:id/totp/reset', { schema: { tags: ['access'], summary: 'Zweiten Faktor eines Zugangs zurücksetzen, TOTP wie Passkeys (Handy verloren); die Person richtet ihn neu ein', params: idParam, body: z.object({}).optional(), response: { 200: user } } }, async (req) => {

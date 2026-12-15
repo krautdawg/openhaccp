@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { UI_LANGS } from '../lang.ts';
 import { chainVerification } from './record.ts';
 
 /** Inspector exports: PDF, CSV, time-limited read-only links (lane L6). First version by L0. */
@@ -17,6 +18,8 @@ export const inspectionExportRequest = z
     includeConcept: z.boolean().default(false),
     /** null or missing = every site, one section per site. */
     siteId: z.uuid().nullish(),
+    /** Language of the PDF: German unless English is asked for (the record is for the food inspector). */
+    language: z.enum(UI_LANGS).optional(),
   })
   .refine((r) => r.to >= r.from && span(r.from, r.to) <= MAX_DAYS, { path: ['to'], message: 'Höchstens 366 Tage, Ende nicht vor dem Beginn.' });
 
@@ -26,7 +29,8 @@ export const exportTemplateList = z.array(z.object({ id: z.uuid(), name: z.strin
 export const exportSiteList = z.array(z.object({ id: z.uuid(), name: z.string(), archived: z.boolean() }));
 export const exportUnitList = z.array(z.object({ id: z.uuid(), name: z.string(), siteId: z.uuid(), templateIds: z.array(z.uuid()) }));
 
-export const csvExportQuery = z.object({ from: day, to: day, templateIds: z.string().max(4000).optional(), siteId: z.uuid().optional() });
+/** `language` sets the column heads; missing = the requester's language. The rows stay as they are for programs. */
+export const csvExportQuery = z.object({ from: day, to: day, templateIds: z.string().max(4000).optional(), siteId: z.uuid().optional(), language: z.enum(UI_LANGS).optional() });
 
 export const inspectorLink = z.object({
   id: z.uuid(),
@@ -53,6 +57,8 @@ export const inspectorLinkCreate = z
     includeStaff: z.boolean().default(true),
     validDays: z.number().int().min(1).max(30),
     siteId: z.uuid().nullish(),
+    /** Language of the PDF: German unless English is asked for (the record is for the food inspector). */
+    language: z.enum(UI_LANGS).optional(),
   })
   .refine((r) => r.to >= r.from && span(r.from, r.to) <= MAX_DAYS, { path: ['to'], message: 'Höchstens 366 Tage, Ende nicht vor dem Beginn.' });
 /** The token is shown once; only its hash is stored. */
@@ -84,4 +90,4 @@ export const inspectionView = z.object({
 // ---------- Wave 2 schema names (lane W6 fills the routes) ----------
 
 /** Printable empty form of one template for 1..31 days. */
-export const blankFormQuery = z.object({ templateId: z.uuid(), equipmentIds: z.string().max(4000).optional(), siteId: z.uuid().optional(), from: z.iso.date(), days: z.coerce.number().int().min(1).max(31) });
+export const blankFormQuery = z.object({ templateId: z.uuid(), equipmentIds: z.string().max(4000).optional(), siteId: z.uuid().optional(), from: z.iso.date(), days: z.coerce.number().int().min(1).max(31), language: z.enum(UI_LANGS).optional() });

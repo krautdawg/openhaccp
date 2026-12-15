@@ -3,13 +3,15 @@ import { sql } from 'kysely';
 import { BRAND } from '../../shared/brand.ts';
 import type { Entry } from '../../shared/haccp/checks.ts';
 import { templateDefinition, type TemplateDefinition } from '../../shared/haccp/fields.ts';
-import { captureMarks, formatDate, formatValue, limitText } from '../../shared/haccp/format.ts';
+import { formatDate } from '../../shared/haccp/format.ts';
+import type { UiLang } from '../../shared/lang.ts';
+import { captureMarksIn, formatValueIn, labelIn, limitTextIn, textsIn } from '../haccp-export/lang.ts';
 import { OUTCOME, VIA } from '../../shared/haccp/labels.ts';
 import type { Db } from '../db.ts';
 import { getBlob } from '../files/store.ts';
 import { dateTime } from '../haccp-export/data.ts';
 import { loadEntry } from '../haccp/query.ts';
-import { demoWatermark, drawMark, face, PDF_COLOURS as C, productLine, registerBrandFonts } from './brand.ts';
+import { demoWatermark, drawMark, face, PDF_COLOURS as C, registerBrandFonts } from './brand.ts';
 
 export interface EntryDoc {
   org: string;
@@ -26,10 +28,12 @@ export interface EntryDoc {
   correctsSeq: number | null;
   /** Photo and signature files by id; PNG and JPEG are drawn as thumbnails. */
   images: Map<string, { bytes: Buffer; mime: string }>;
+  /** Language of the sheet; German when missing. */
+  lang?: UiLang;
 }
 
 /** Everything the entry PDF shows for one entry of the organisation, or null when there is none. */
-export async function loadEntryDoc(db: Db, organizationId: string, id: string, demo: boolean): Promise<EntryDoc | null> {
+export async function loadEntryDoc(db: Db, organizationId: string, id: string, demo: boolean, lang: UiLang = 'de'): Promise<EntryDoc | null> {
   const entry = await loadEntry(db, organizationId, id);
   if (!entry) return null;
   const [o, version, site, area, dev, findings, newer, original] = await Promise.all([
@@ -70,6 +74,7 @@ export async function loadEntryDoc(db: Db, organizationId: string, id: string, d
     correctedBySeq: newer ? Number(newer.seq) : null,
     correctsSeq: original ? Number(original.seq) : null,
     images,
+    lang,
   };
 }
 
@@ -99,23 +104,25 @@ export interface EntryContent {
 
 /** What the sheet says, as plain text (tested without parsing the PDF). */
 export function entryContent(d: EntryDoc): EntryContent {
+  const lang = d.lang ?? 'de';
+  const t = textsIn(lang);
   const e = d.entry;
   const at = (iso: string) => dateTime(new Date(iso), d.timeZone);
   const marks = [
-    e.late ? 'nachgetragen' : '',
-    d.correctsSeq !== null ? `Korrektur von Nr. ${d.correctsSeq}${e.correctionReason ? ` (Grund: ${e.correctionReason})` : ''}` : '',
-    d.correctedBySeq !== null ? `korrigiert durch Nr. ${d.correctedBySeq}, gilt nicht mehr` : '',
-    ...captureMarks(e.capture),
+    e.late ? t('entry.late') : '',
+    d.correctsSeq !== null ? t('entry.corrects', { seq: d.correctsSeq, reason: e.correctionReason ? t('entry.correctsReason', { reason: e.correctionReason }) : '' }) : '',
+    d.correctedBySeq !== null ? t('entry.correctedBy', { seq: d.correctedBySeq }) : '',
+    ...captureMarksIn(lang, e.capture),
   ].filter(Boolean);
 
   const who: Row[] = [
-    { label: 'Gemessen', value: at(e.performedAt) },
-    { label: 'Gespeichert', value: `${at(e.recordedAt)}${e.late ? ' (nachgetragen)' : ''}` },
-    { label: 'Gemessen von', value: e.performerLabel ?? e.recordedBy },
-    { label: 'Erfasst über', value: `${VIA[e.via]} (${e.recordedBy})` },
-    ...(e.capture?.queuedAt ? [{ label: 'Auf dem Gerät erfasst', value: at(e.capture.queuedAt) }] : []),
-    ...(d.siteName ? [{ label: 'Standort', value: d.siteName }] : []),
-    ...(d.areaName ? [{ label: 'Bereich', value: d.areaName }] : []),
+    { label: t('entry.measured'), value: at(e.performedAt) },
+    { label: t('entry.saved'), value: `${at(e.recordedAt)}${e.late ? t('entry.savedLate') : ''}` },
+    { label: t('entry.measuredBy'), value: e.performerLabel ?? e.recordedBy },
+    { label: t('entry.via'), value: `${labelIn(lang, 'via', VIA, e.via)} (${e.recordedBy})` },
+    ...(e.capture?.queuedAt ? [{ label: t('entry.queued'), value: at(e.capture.queuedAt) }] : []),
+    ...(d.siteName ? [{ label: t('entry.site'), value: d.siteName }] : []),
+    ...(d.areaName ? [{ label: t('entry.area'), value: d.areaName }] : []),
   ];
 
   const checks = new Map(e.evaluation.checks.filter((c) => !c.rule).map((c) => [c.field, c]));
@@ -134,55 +141,55 @@ export function entryContent(d: EntryDoc): EntryContent {
     }
     if ((f.type === 'photo' || f.type === 'signature') && typeof v === 'string') {
       thumbs.push({ label: f.label, id: v });
-      values.push({ label: f.label, value: d.images.has(v) ? `${formatValue(f, v)}, siehe unten` : formatValue(f, v) });
+      values.push({ label: f.label, value: d.images.has(v) ? t('entry.seeBelow', { value: formatValueIn(lang, f, v) }) : formatValueIn(lang, f, v) });
       continue;
     }
     const c = checks.get(f.key);
-    const limit = c && (c.min !== null || c.max !== null) ? `Grenzwert ${limitText({ min: c.min, max: c.max, unit: c.unit })}` : c?.expected !== undefined && c?.expected !== null ? `erwartet ${c.expected ? 'Ja' : 'Nein'}` : '';
-    const sub = [limit, c?.basis ? `Grundlage: ${c.basis}` : ''].filter(Boolean).join(' · ');
-    values.push({ label: f.label, value: formatValue(f, v), sub: sub || undefined, flag: c && !c.ok ? 'nicht erfüllt' : undefined });
+    const limit = c && (c.min !== null || c.max !== null) ? t('entry.limit', { limit: limitTextIn(lang, { min: c.min, max: c.max, unit: c.unit }) }) : c?.expected !== undefined && c?.expected !== null ? t('entry.expected', { value: t(c.expected ? 'exp.yes' : 'exp.no') }) : '';
+    const sub = [limit, c?.basis ? t('entry.basis', { basis: c.basis }) : ''].filter(Boolean).join(' · ');
+    values.push({ label: f.label, value: formatValueIn(lang, f, v), sub: sub || undefined, flag: c && !c.ok ? t('entry.notMet') : undefined });
   }
   for (const c of e.evaluation.checks.filter((x) => x.rule === 'max_duration')) {
-    values.push({ label: c.label, value: `${c.value ?? '–'} Min.`, sub: c.max !== null ? `höchstens ${c.max} Minuten${c.basis ? ` · Grundlage: ${c.basis}` : ''}` : undefined, flag: c.ok ? undefined : 'nicht erfüllt' });
+    values.push({ label: c.label, value: t('entry.minutes', { n: String(c.value ?? '–') }), sub: c.max !== null ? `${t('exp.limit.max', { max: t('entry.minutes', { n: c.max }) })}${c.basis ? ` · ${t('entry.basis', { basis: c.basis })}` : ''}` : undefined, flag: c.ok ? undefined : t('entry.notMet') });
   }
   if (e.correctiveAction) {
-    values.push({ label: 'Sofortmaßnahme', value: e.correctiveAction.text });
-    if (e.correctiveAction.photoFileId) thumbs.push({ label: 'Foto zur Maßnahme', id: e.correctiveAction.photoFileId });
+    values.push({ label: t('entry.action'), value: e.correctiveAction.text });
+    if (e.correctiveAction.photoFileId) thumbs.push({ label: t('entry.actionPhoto'), id: e.correctiveAction.photoFileId });
   }
-  if (e.note) values.push({ label: 'Bemerkung', value: e.note });
+  if (e.note) values.push({ label: t('entry.note'), value: e.note });
 
-  const sections: Section[] = [{ heading: 'Wann und wer', rows: who }, { heading: 'Werte', rows: values }];
+  const sections: Section[] = [{ heading: t('entry.when'), rows: who }, { heading: t('entry.values'), rows: values }];
   if (d.deviation) {
     sections.push({
-      heading: 'Abweichung',
+      heading: t('entry.deviation'),
       rows: [
-        { label: 'Was', value: d.deviation.summary },
-        { label: 'Stand', value: d.deviation.status === 'open' ? 'offen' : `abgeschlossen${d.deviation.closed_at ? ` ${dateTime(d.deviation.closed_at, d.timeZone)}` : ''}` },
-        ...(d.deviation.close_note ? [{ label: 'Abschluss', value: d.deviation.close_note }] : []),
+        { label: t('entry.what'), value: d.deviation.summary },
+        { label: t('entry.state'), value: d.deviation.status === 'open' ? t('entry.open') : t('entry.closed', { at: d.deviation.closed_at ? ` ${dateTime(d.deviation.closed_at, d.timeZone)}` : '' }) },
+        ...(d.deviation.close_note ? [{ label: t('entry.closing'), value: d.deviation.close_note }] : []),
       ],
     });
   }
   if (d.findings.length) {
     sections.push({
-      heading: `Mängel aus dieser Begehung (${d.findings.length})`,
+      heading: t('entry.findings', { n: d.findings.length }),
       rows: d.findings.map((f) => ({
         label: f.title,
-        value: f.status === 'done' ? `erledigt: ${f.done_note ?? ''}` : `offen${f.due_on ? `, Frist ${formatDate(f.due_on)}` : ''}`,
-        sub: f.responsible ? `Verantwortlich: ${f.responsible}` : undefined,
+        value: f.status === 'done' ? t('entry.findingDone', { note: f.done_note ?? '' }) : t('entry.findingOpen', { due: f.due_on ? t('entry.findingDue', { date: formatDate(f.due_on) }) : '' }),
+        sub: f.responsible ? t('entry.responsible', { name: f.responsible }) : undefined,
       })),
     });
   }
   sections.push({
-    heading: 'Prüfsumme',
+    heading: t('entry.checksum'),
     rows: [
-      { label: 'Laufende Nummer', value: String(e.seq) },
-      { label: 'Hash (SHA-256)', value: e.hash, sub: 'Jeder Eintrag ist mit dem vorigen verkettet. Eine spätere Änderung fiele bei der Prüfung der Kette auf.' },
+      { label: t('entry.seq'), value: String(e.seq) },
+      { label: t('entry.hash'), value: e.hash, sub: t('entry.hashNote') },
     ],
   });
   return {
-    title: `${e.templateName ?? 'Eintrag'}${e.equipmentName ? `: ${e.equipmentName}` : ''}`,
-    subtitle: `Eintrag Nr. ${e.seq} · Vorlage Version ${d.templateVersion}`,
-    result: OUTCOME[e.outcome],
+    title: `${e.templateName ?? t('entry.fallbackTitle')}${e.equipmentName ? `: ${e.equipmentName}` : ''}`,
+    subtitle: t('entry.subtitle', { seq: e.seq, version: d.templateVersion }),
+    result: labelIn(lang, 'outcome', OUTCOME, e.outcome),
     marks,
     sections,
     thumbs: thumbs.filter((t) => /^image\/(png|jpeg)$/.test(d.images.get(t.id)?.mime ?? '')),
@@ -199,7 +206,8 @@ const THUMB = mm(45);
  */
 export function renderEntry(d: EntryDoc): Promise<Buffer> {
   const k = entryContent(d);
-  const doc = new PDFDocument({ size: 'A4', bufferPages: true, margins: { top: mm(18), left: mm(18), right: mm(18), bottom: mm(22) }, info: { Title: `${k.title}, Eintrag Nr. ${d.entry.seq}`, Author: d.org, Creator: BRAND.name } });
+  const t = textsIn(d.lang ?? 'de');
+  const doc = new PDFDocument({ size: 'A4', bufferPages: true, margins: { top: mm(18), left: mm(18), right: mm(18), bottom: mm(22) }, info: { Title: t('entry.docTitle', { title: k.title, seq: d.entry.seq }), Author: d.org, Creator: BRAND.name } });
   registerBrandFonts(doc);
   const chunks: Buffer[] = [];
   doc.on('data', (c: Buffer) => chunks.push(c));
@@ -228,10 +236,10 @@ export function renderEntry(d: EntryDoc): Promise<Buffer> {
   doc.y += 10;
 
   // Result and marks as words.
-  const result = `Ergebnis: ${k.result}`;
+  const result = t('entry.result', { result: k.result });
   face(doc, 'bold', result).fontSize(13).fillColor(d.entry.outcome === 'deviation' ? C.danger : C.ink).text(result, left, doc.y, { width });
   if (k.marks.length) {
-    const m = `Kennzeichen: ${k.marks.join(' · ')}`;
+    const m = t('entry.marks', { marks: k.marks.join(' · ') });
     face(doc, 'text', m).fontSize(9.5).fillColor(C.ink).text(m, left, doc.y + 2, { width });
   }
   doc.y += 8;
@@ -268,7 +276,7 @@ export function renderEntry(d: EntryDoc): Promise<Buffer> {
       doc.y += 4;
     }
     // Photos sit right after the values they belong to.
-    if (s.heading === 'Werte' && k.thumbs.length) {
+    if (s.heading === t('entry.values') && k.thumbs.length) {
       ensure(THUMB + 30);
       doc.y += 6;
       let x = left;
@@ -294,10 +302,10 @@ export function renderEntry(d: EntryDoc): Promise<Buffer> {
     doc.switchToPage(i);
     // The footer sits inside the bottom margin; without this pdfkit would start a new page for it.
     doc.page.margins.bottom = 0;
-    const line = `${d.org} · Eintrag Nr. ${d.entry.seq} · ${productLine}`;
+    const line = t('entry.footer', { organisation: d.org, seq: d.entry.seq, product: t('pdf.productLine', { brand: BRAND.name }) });
     const fy = doc.page.height - mm(12);
     face(doc, 'text', line).fontSize(7.5).fillColor(C.muted).text(line, left, fy, { width: width * 0.8, lineBreak: false, ellipsis: true });
-    doc.font('text').text(`Seite ${i + 1} von ${range.count}`, left + width * 0.8, fy, { width: width * 0.2, align: 'right', lineBreak: false });
+    doc.font('text').text(t('pdf.page', { n: i + 1, total: range.count }), left + width * 0.8, fy, { width: width * 0.2, align: 'right', lineBreak: false });
   }
   doc.end();
   return done;

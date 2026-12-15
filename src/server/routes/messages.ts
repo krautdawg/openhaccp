@@ -1,3 +1,4 @@
+import { msg } from '../lang/index.ts';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { sql } from 'kysely';
 import { z } from 'zod';
@@ -289,7 +290,7 @@ export const messageRoutes: FastifyPluginAsyncZod = async (app) => {
     const org = await db.selectFrom('organization').selectAll().where('id', '=', actor.organizationId).executeTakeFirstOrThrow();
     const sender = senderOf(org);
     try {
-      const info = await mailer().sendMail({ from: { name: sender.name, address: sender.address }, to: user.email, subject: `Test von ${BRAND.name} (${org.name})`, text: `Diese E-Mail zeigt: Der Versand aus ${BRAND.name} funktioniert.` });
+      const info = await mailer().sendMail({ from: { name: sender.name, address: sender.address }, to: user.email, subject: msg(req.uiLang, 'mail.test.subject', { brand: BRAND.name, organisation: org.name }), text: msg(req.uiLang, 'mail.test.body', { brand: BRAND.name }) });
       return { to: user.email, messageId: info.messageId ?? null, hints: await dnsHints(sender.address) };
     } catch (err) {
       throw new Problem(502, 'smtp', 'Der Mailserver hat die Test-E-Mail nicht angenommen.', String((err as Error).message).slice(0, 300));

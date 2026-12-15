@@ -11,6 +11,7 @@ import { assertIfMatch, setETag, versionOf } from '../../http/concurrency.ts';
 import { notFound, Problem } from '../../http/problem.ts';
 import { packByKey } from '../../packs/index.ts';
 import { renderConcept } from '../../pdf/concept.ts';
+import { UI_LANGS } from '../../../shared/lang.ts';
 import { requirePermission, type Actor } from '../../policy.ts';
 import { orgToday } from '../../tenant.ts';
 
@@ -198,11 +199,12 @@ export const conceptRoutes: FastifyPluginAsyncZod = async (app) => {
     return one(db, actor, id);
   });
 
-  app.get('/haccp/concept/versions/:id/pdf', { schema: { tags, summary: 'Version als PDF', params: idParam } }, async (req, reply) => {
+  app.get('/haccp/concept/versions/:id/pdf', { schema: { tags, summary: 'Version als PDF', params: idParam, querystring: z.object({ language: z.enum(UI_LANGS).optional() }) } }, async (req, reply) => {
+    const lang = req.query.language ?? req.uiLang;
     const actor = allowed(req, 'read');
     const v = await one(db, actor, req.params.id);
     const org = await db.selectFrom('organization').select(['name', 'street', 'postal_code', 'city', 'is_demo']).where('id', '=', actor.organizationId).executeTakeFirstOrThrow();
-    const pdf = await renderConcept({ org: [org.name, org.street, [org.postal_code, org.city].filter(Boolean).join(' ')].filter((l): l is string => !!l), version: v, demo: config.demoMode || org.is_demo });
-    return reply.header('content-type', 'application/pdf').header('content-disposition', `inline; filename="HACCP-Konzept-Version-${v.version}.pdf"`).send(pdf);
+    const pdf = await renderConcept({ org: [org.name, org.street, [org.postal_code, org.city].filter(Boolean).join(' ')].filter((l): l is string => !!l), version: v, demo: config.demoMode || org.is_demo, lang });
+    return reply.header('content-type', 'application/pdf').header('content-disposition', `inline; filename="${lang === 'en' ? 'HACCP-plan' : 'HACCP-Konzept'}-Version-${v.version}.pdf"`).send(pdf);
   });
 };

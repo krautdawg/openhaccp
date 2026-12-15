@@ -21,6 +21,15 @@ const chillDue = async (k: K) => {
   return ctx.db.selectFrom('check_due').selectAll().where('organization_id', '=', k.org).where('equipment_id', '=', k.equipment.fridge).where('template_id', '=', k.templates.chill).orderBy('window_start').executeTakeFirstOrThrow();
 };
 
+describe('GET /manifest.webmanifest', () => {
+  it('is public and installable: standalone from /', async () => {
+    const r = await ctx.app.inject({ method: 'GET', url: '/manifest.webmanifest' });
+    expect(r.statusCode).toBe(200);
+    expect(r.headers['content-type']).toContain('application/manifest+json');
+    expect(r.json()).toMatchObject({ name: 'OpenHACCP', start_url: '/', display: 'standalone', icons: [{ src: '/logo.svg' }] });
+  });
+});
+
 describe('GET /sync/bundle', () => {
   it('holds forms, texts, today and tomorrow and performers, without contact data', async () => {
     const k = await wave2Org(ctx);

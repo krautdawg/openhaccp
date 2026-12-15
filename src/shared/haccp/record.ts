@@ -38,9 +38,16 @@ export const coverage = z.object({
     z.object({
       date: z.string(),
       closed: z.boolean(),
-      templates: z.array(z.object({ templateId: z.uuid(), due: z.number(), done: z.number(), late: z.number(), missed: z.number(), skipped: z.number() })),
+      templates: z.array(z.object({ templateId: z.uuid(), templateName: z.string(), due: z.number(), done: z.number(), late: z.number(), missed: z.number(), skipped: z.number() })),
     }),
   ),
+});
+
+/** Choices for the Protokoll filters: templates, units and people that appear in the organisation's plan or entries. */
+export const recordFilters = z.object({
+  templates: z.array(z.object({ id: z.uuid(), name: z.string() })),
+  equipment: z.array(z.object({ id: z.uuid(), name: z.string() })),
+  persons: z.array(z.object({ id: z.uuid(), name: z.string() })),
 });
 
 export const chainVerification = z.object({

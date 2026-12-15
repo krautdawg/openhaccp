@@ -23,6 +23,8 @@ export const deviation = z.object({
   correctiveAction: z.object({ key: z.string().optional(), text: z.string() }),
   followUpRequired: z.boolean(),
   followUpDueId: z.uuid().nullable(),
+  /** Start of the follow-up window (when to measure again). */
+  followUpDueAt: z.string().nullable(),
   followUpEntryId: z.uuid().nullable(),
   note: z.string().nullable(),
   status: z.enum(['open', 'closed']),
@@ -30,6 +32,8 @@ export const deviation = z.object({
   closedBy: z.string().nullable(),
   closeNote: z.string().nullable(),
   updatedAt: z.string(),
+  /** Echo as If-Match when changing the note. */
+  version: z.string(),
 });
 export type Deviation = z.infer<typeof deviation>;
 export const deviationList = z.object({ items: z.array(deviation), nextCursor: z.string().nullable() });

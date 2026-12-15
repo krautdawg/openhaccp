@@ -6,12 +6,12 @@ test('team: add a helper, record an instruction with due date, set a PIN', async
   await page.goto('/team');
   await page.getByRole('button', { name: /Neue Mitarbeiter:in/ }).first().click();
   const create = page.getByRole('dialog', { name: 'Neue Mitarbeiter:in' });
-  await create.getByLabel('Vorname').fill('Jonas');
-  await create.getByLabel('Nachname').fill('Becker');
+  await create.getByLabel('Vorname').fill('Paul');
+  await create.getByLabel('Nachname').fill('Krüger');
   await create.getByLabel('Rolle in der Küche').selectOption('helper');
   await create.getByRole('button', { name: 'Anlegen' }).click();
 
-  const sheet = page.getByRole('dialog', { name: 'Jonas Becker' });
+  const sheet = page.getByRole('dialog', { name: 'Paul Krüger' });
   await expect(sheet).toBeVisible();
   await expect(sheet.getByText('fehlt').first()).toBeVisible();
 
@@ -30,5 +30,5 @@ test('team: add a helper, record an instruction with due date, set a PIN', async
   await expect(sheet.getByText('PIN gespeichert.')).toBeVisible();
 
   await sheet.getByRole('button', { name: 'Schließen' }).click();
-  await expect(page.getByRole('list', { name: 'Team' }).getByText('Jonas Becker')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Team' }).getByText('Paul Krüger')).toBeVisible();
 });

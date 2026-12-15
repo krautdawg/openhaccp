@@ -51,14 +51,16 @@ test('protokoll: entries by day, filter, entry sheet with limit source and corre
   await page.goto('/protokoll');
   await expect(page.getByRole('status').filter({ hasText: 'Kette intakt' })).toBeVisible();
   await expect(page.locator('.rec-row', { hasText: 'Fleischkühlung' }).first()).toBeVisible();
-  await expect(page.getByText('korrigiert, gilt nicht mehr')).toBeVisible();
+  await expect(page.getByText('korrigiert, gilt nicht mehr').first()).toBeVisible();
 
   await page.getByRole('button', { name: /Filter/ }).click();
   await page.getByLabel('Ergebnis').selectOption('deviation');
-  await expect(page.locator('.rec-row')).toHaveCount(1);
-  await expect(page.locator('.rec-row')).toContainText('12,0 °C');
+  // Earlier specs may have left deviations too; this spec's one is the corrected 12,0 °C.
+  const row = page.locator('.rec-row', { hasText: '12,0 °C' });
+  await expect(row).toHaveCount(1);
+  await expect(page.locator('.rec-row', { hasText: '4,2 °C' })).toHaveCount(0);
 
-  await page.locator('.rec-row').first().click();
+  await row.click();
   const sheet = page.getByRole('dialog');
   await expect(sheet).toContainText('Außerhalb des Grenzwerts');
   await expect(sheet).toContainText('Grundlage:');

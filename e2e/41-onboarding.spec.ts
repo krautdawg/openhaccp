@@ -8,8 +8,8 @@ test('onboarding: Imbiss with its equipment ends on Heute and stays resumable', 
   await page.goto('/einrichtung');
   await expect(page.getByRole('heading', { name: 'Einrichtung', level: 1 })).toBeVisible();
 
-  // A fresh organisation starts with the business type; one that already has equipment resumes at the closed days.
-  if (!before.steps.equipment) {
+  // A fresh organisation starts with the business type; one with type and equipment resumes at the closed days.
+  if (!before.steps.businessType || !before.steps.equipment) {
     await page.getByLabel(/^Imbiss/).check();
     await expect(page.getByRole('heading', { name: 'Das kommt in Deinen Plan' })).toBeVisible();
     await expect(page.getByText('Frittierfett', { exact: true })).toBeVisible();
@@ -18,6 +18,8 @@ test('onboarding: Imbiss with its equipment ends on Heute and stays resumable', 
     await page.getByRole('button', { name: /Weiter zu den Geräten/ }).click();
 
     await expect(page.getByLabel('Name für Kühlschrank').first()).toHaveValue('Kühlschrank 1');
+    // Earlier specs may have a "Kühlschrank 1" already; unit names are unique.
+    await page.getByLabel('Name für Kühlschrank').first().fill('Kühlschrank Theke');
     await page.getByLabel('Name für Kühlschrank').nth(1).fill('Getränkekühlschrank');
     await page.getByRole('button', { name: /Plan anlegen/ }).click();
     await expect(page.getByText('Paket installiert.')).toBeVisible();

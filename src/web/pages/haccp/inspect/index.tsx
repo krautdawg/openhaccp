@@ -29,6 +29,7 @@ export function InspectPage() {
     return (
       <main className="page ins">
         <InsHead />
+        <h1 className="sr-only">Protokoll für die Lebensmittelkontrolle</h1>
         <EmptyState icon={Link2Off} title={gone ? 'Dieser Link ist nicht mehr gültig' : 'Der Ausschnitt lässt sich gerade nicht laden'}>
           {gone ? 'Er ist abgelaufen, wurde widerrufen oder ist unvollständig. Bitte den Betrieb um einen neuen Link.' : 'Versuche es in einer Minute noch einmal.'}
         </EmptyState>

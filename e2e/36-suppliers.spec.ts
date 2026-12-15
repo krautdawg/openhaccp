@@ -6,11 +6,11 @@ test('suppliers: create, change, archive', async ({ page }) => {
   await page.goto('/lieferanten');
   await page.getByRole('button', { name: /Neuer Lieferant|Ersten Lieferanten anlegen/ }).first().click();
   const create = page.getByRole('dialog', { name: 'Neuer Lieferant' });
-  await create.getByLabel('Name').fill('Frischdienst Nord');
+  await create.getByLabel('Name').fill('Hofmolkerei Lindner');
   await create.getByLabel('Was liefert er? (optional)').fill('Molkereiprodukte, Eier');
   await create.getByRole('button', { name: 'Anlegen' }).click();
 
-  const sheet = page.getByRole('dialog', { name: 'Frischdienst Nord' });
+  const sheet = page.getByRole('dialog', { name: 'Hofmolkerei Lindner' });
   await expect(sheet.getByText('Molkereiprodukte, Eier')).toBeVisible();
   await expect(sheet.getByText(/Noch kein Wareneingang/)).toBeVisible();
   await sheet.getByRole('button', { name: 'Angaben ändern' }).click();
@@ -21,7 +21,7 @@ test('suppliers: create, change, archive', async ({ page }) => {
   await sheet.getByRole('button', { name: 'Archivieren' }).click();
   await expect(sheet.getByText(/Archiviert am/)).toBeVisible();
   await sheet.getByRole('button', { name: 'Schließen' }).click();
-  await expect(page.getByRole('list', { name: 'Lieferanten' })).toHaveCount(0);
+  await expect(page.getByRole('list', { name: 'Lieferanten' }).getByText('Hofmolkerei Lindner')).toHaveCount(0);
   await page.getByRole('group', { name: 'Status' }).getByRole('button', { name: 'Archiv' }).click();
-  await expect(page.getByRole('list', { name: 'Lieferanten' }).getByText('Frischdienst Nord')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Lieferanten' }).getByText('Hofmolkerei Lindner')).toBeVisible();
 });

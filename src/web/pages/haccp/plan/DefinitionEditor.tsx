@@ -1,5 +1,6 @@
-import { useId } from 'react';
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { useId, useState } from 'react';
+import { ArrowDown, ArrowUp, ImagePlus, Plus, Trash2 } from 'lucide-react';
+import { ApiError, uploadFile } from '../../../lib/api.ts';
 import type { Field as FieldDef, TemplateDefinition } from '../../../../shared/haccp/fields.ts';
 import { FIELD_TYPE, FIELD_TYPES, RECORD_DUTY, type FieldType, type TemplateCategory } from '../../../../shared/haccp/labels.ts';
 import type { LimitProfileListItem } from '../../../../shared/haccp/plan.ts';
@@ -26,20 +27,28 @@ export interface DField {
   suppliers: boolean;
   options: { uid: string; key?: string; label: string; deviation: boolean }[];
   maxLength?: number;
+  /** Value fields: the answer „trifft nicht zu“ with a reason is allowed. */
+  allowNa: boolean;
+  /** Info fields: the hint text and an optional image. */
+  text: string;
+  imageFileId?: string;
 }
 export interface DRule { uid: string; from: string; to: string; minutes: string; label: string; basis: string; sourceUrl: string }
-export interface Draft { fields: DField[]; rules: DRule[]; actions: { uid: string; key?: string; label: string }[]; legalBasis: string; sourceUrl: string; intro: string }
+export interface Draft { fields: DField[]; rules: DRule[]; actions: { uid: string; key?: string; label: string }[]; legalBasis: string; sourceUrl: string; intro: string; photoOnDeviation: boolean; findings: boolean }
+export const MAX_FIELDS = 60;
+const NO_VALUE = new Set<FieldType>(['heading', 'info']);
 export type FieldError = { field: string; message: string };
 
 let n = 0;
 const uid = () => `u${++n}`;
 
-const blankField = (type: FieldType, label = ''): DField => ({ uid: uid(), type, label, required: type !== 'photo' && type !== 'signature' && type !== 'text', help: '', limitMode: 'none', profile: '', min: '', max: '', basis: '', sourceUrl: '', unit: '', decimals: '1', expected: type === 'yes_no' ? 'yes' : '', suppliers: false, options: type === 'choice' ? [{ uid: uid(), label: '', deviation: false }] : [] });
+const blankField = (type: FieldType, label = ''): DField => ({ uid: uid(), type, label, required: !NO_VALUE.has(type) && type !== 'photo' && type !== 'signature' && type !== 'text', allowNa: false, text: '', help: '', limitMode: 'none', profile: '', min: '', max: '', basis: '', sourceUrl: '', unit: '', decimals: '1', expected: type === 'yes_no' ? 'yes' : '', suppliers: false, options: type === 'choice' ? [{ uid: uid(), label: '', deviation: false }] : [] });
 
 export function toDraft(d: TemplateDefinition): Draft {
   const fields = d.fields.map((f): DField => {
     const x = blankField(f.type, f.label);
-    Object.assign(x, { key: f.key, required: !!f.required, help: f.help ?? '' });
+    Object.assign(x, { key: f.key, required: !!f.required, help: f.help ?? '', allowNa: !!f.allowNa });
+    if (f.type === 'info') Object.assign(x, { text: f.text, imageFileId: f.imageFileId });
     if (f.type === 'temperature' && f.limit) {
       const l = f.limit;
       x.limitMode = l.fromEquipment ? 'equipment' : l.profile ? 'profile' : 'own';
@@ -59,6 +68,8 @@ export function toDraft(d: TemplateDefinition): Draft {
     legalBasis: d.legalBasis,
     sourceUrl: d.sourceUrl,
     intro: d.intro ?? '',
+    photoOnDeviation: !!d.photoOnDeviation,
+    findings: !!d.findings,
   };
 }
 
@@ -74,7 +85,10 @@ export function starterDraft(category: TemplateCategory): Draft {
     cleaning: [{ ...blankField('yes_no', 'Gereinigt und desinfiziert'), expected: 'yes' }],
     pests: [{ ...blankField('choice', 'Befund'), options: [{ uid: uid(), label: 'Nichts gefunden', deviation: false }, { uid: uid(), label: 'Spuren oder Befall', deviation: true }] }],
   };
-  return { fields: fields[category] ?? [], rules: [], actions: [], legalBasis: RECORD_DUTY.basis, sourceUrl: RECORD_DUTY.sourceUrl, intro: '' };
+  const yes = (label: string) => ({ ...blankField('yes_no', label), expected: 'yes' as const, allowNa: true });
+  fields.checklist = [yes('Erledigt')];
+  fields.audit = [{ ...blankField('heading', 'Räume') }, yes('Boden, Wände und Decke sauber und heil')];
+  return { fields: fields[category] ?? [], rules: [], actions: [], legalBasis: RECORD_DUTY.basis, sourceUrl: RECORD_DUTY.sourceUrl, intro: '', photoOnDeviation: false, findings: category === 'audit' };
 }
 
 /** "Temperatur am Ende" → "temperatur_am_ende", unique among `taken`. */
@@ -93,7 +107,8 @@ export function fromDraft(d: Draft): TemplateDefinition {
   const taken = new Set(d.fields.flatMap((f) => (f.key ? [f.key] : [])));
   const keyOf = new Map(d.fields.map((f) => [f.uid, f.key ?? keyFor(f.label, taken, 'feld')]));
   const fields = d.fields.map((f): FieldDef => {
-    const base = { key: keyOf.get(f.uid)!, label: f.label.trim(), ...(f.required ? { required: true } : {}), ...(f.help.trim() ? { help: f.help.trim() } : {}) };
+    const help = f.help.trim() ? { help: f.help.trim() } : {};
+    const base = { key: keyOf.get(f.uid)!, label: f.label.trim(), ...(f.required ? { required: true } : {}), ...(f.allowNa ? { allowNa: true } : {}), ...help };
     switch (f.type) {
       case 'temperature': {
         if (f.limitMode === 'none') return { ...base, type: 'temperature' };
@@ -112,13 +127,12 @@ export function fromDraft(d: Draft): TemplateDefinition {
       }
       case 'text':
         return { ...base, type: 'text', ...(f.maxLength ? { maxLength: f.maxLength } : {}) };
-      // shortcut: heading and info are edited by lane W4's field editor; until then they keep label (and help as text).
       case 'heading':
-        return { key: base.key, label: base.label, type: 'heading' };
+        return { key: base.key, label: base.label, type: 'heading', ...help };
       case 'info':
-        return { key: base.key, label: base.label, type: 'info', text: f.help.trim() || base.label };
+        return { key: base.key, label: base.label, type: 'info', text: f.text.trim(), ...(f.imageFileId ? { imageFileId: f.imageFileId } : {}), ...help };
       default:
-        return { ...base, type: f.type };
+        return { ...base, type: f.type } as FieldDef;
     }
   });
   const usedActions = new Set(d.actions.flatMap((a) => (a.key ? [a.key] : [])));
@@ -130,6 +144,8 @@ export function fromDraft(d: Draft): TemplateDefinition {
     legalBasis: d.legalBasis.trim(),
     sourceUrl: d.sourceUrl.trim(),
     ...(d.intro.trim() ? { intro: d.intro.trim() } : {}),
+    ...(d.photoOnDeviation ? { photoOnDeviation: true } : {}),
+    ...(d.findings ? { findings: true } : {}),
   };
 }
 
@@ -159,10 +175,10 @@ function SourcePair({ basis, sourceUrl, set, why }: { basis: string; sourceUrl: 
   );
 }
 
-interface Props { draft: Draft; onChange: (d: Draft) => void; profiles: LimitProfileListItem[]; errors: FieldError[] }
+interface Props { category: TemplateCategory; draft: Draft; onChange: (d: Draft) => void; profiles: LimitProfileListItem[]; errors: FieldError[] }
 
-/** The field editor: all nine field types, the duration rule, suggested actions, basis and source. */
-export function DefinitionEditor({ draft, onChange, profiles, errors }: Props) {
+/** The field editor: value fields, headings and hints, the duration rule, suggested actions, basis and source. */
+export function DefinitionEditor({ category, draft, onChange, profiles, errors }: Props) {
   const setField = (i: number, p: Partial<DField>) => onChange({ ...draft, fields: draft.fields.map((f, j) => (j === i ? { ...f, ...p } : f)) });
   const move = (i: number, by: number) => {
     const fields = [...draft.fields];
@@ -185,25 +201,31 @@ export function DefinitionEditor({ draft, onChange, profiles, errors }: Props) {
         {draft.fields.length === 0 && <p className="hint">Noch kein Feld. Wähl unten, was gemessen oder abgehakt wird.</p>}
         <ol className="plan-fields">
           {draft.fields.map((f, i) => (
-            <li key={f.uid} className="plan-fieldcard" aria-label={`Feld ${i + 1}: ${FIELD_TYPE[f.type]}`}>
+            <li key={f.uid} className={f.type === 'heading' ? 'plan-fieldcard plan-fieldcard-heading' : 'plan-fieldcard'} aria-label={`Feld ${i + 1}: ${FIELD_TYPE[f.type]}`}>
               <div className="plan-fieldcard-head">
                 <span className="plan-fieldtype">{i + 1}. {FIELD_TYPE[f.type]}</span>
                 <button type="button" className="icon-btn plan-icon-48" aria-label="Nach oben" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={20} aria-hidden /></button>
                 <button type="button" className="icon-btn plan-icon-48" aria-label="Nach unten" disabled={i === draft.fields.length - 1} onClick={() => move(i, 1)}><ArrowDown size={20} aria-hidden /></button>
                 <button type="button" className="icon-btn plan-icon-48" aria-label={`Feld ${f.label || i + 1} entfernen`} onClick={() => remove(i)}><Trash2 size={20} aria-hidden /></button>
               </div>
-              <Text label="Bezeichnung" value={f.label} onChange={(v) => setField(i, { label: v })} placeholder={f.type === 'temperature' ? 'z. B. Temperatur' : ''} invalid={under(errors, `fields.${i}.label`).length > 0} />
+              <Text label={f.type === 'heading' ? 'Überschrift' : f.type === 'info' ? 'Titel des Hinweises' : 'Bezeichnung'} value={f.label} onChange={(v) => setField(i, { label: v })} placeholder={f.type === 'temperature' ? 'z. B. Temperatur' : f.type === 'heading' ? 'z. B. Lager' : ''} invalid={under(errors, `fields.${i}.label`).length > 0} />
               <FieldOptions f={f} set={(p) => setField(i, p)} profiles={profiles} />
-              <label className="check"><input type="checkbox" checked={f.required} onChange={(e) => setField(i, { required: e.target.checked })} />Pflichtfeld</label>
-              <details className="plan-more">
+              {!NO_VALUE.has(f.type) && (
+                <>
+                  <label className="check"><input type="checkbox" checked={f.required} onChange={(e) => setField(i, { required: e.target.checked })} />Pflichtfeld</label>
+                  <label className="check"><input type="checkbox" checked={f.allowNa} onChange={(e) => setField(i, { allowNa: e.target.checked })} />„Trifft nicht zu“ erlauben (mit Begründung)</label>
+                </>
+              )}
+              {f.type !== 'heading' && <details className="plan-more">
                 <summary>Hinweis für die Erfassung</summary>
                 <Text label="Hinweis (optional)" value={f.help} onChange={(v) => setField(i, { help: v })} placeholder="z. B. In der Mitte des Geräts messen" />
-              </details>
+              </details>}
               <Errs list={under(errors, `fields.${i}`)} />
             </li>
           ))}
         </ol>
-        {draft.fields.length < 20 && (
+        <p className="plan-row-meta" aria-live="polite">{draft.fields.length} von {MAX_FIELDS} Feldern</p>
+        {draft.fields.length < MAX_FIELDS && (
           <div className="plan-addfield" role="group" aria-label="Feld hinzufügen">
             {FIELD_TYPES.map((t) => (
               <button key={t} type="button" className="btn" onClick={() => onChange({ ...draft, fields: [...draft.fields, blankField(t, t === 'temperature' ? 'Temperatur' : t === 'signature' ? 'Unterschrift' : t === 'photo' ? 'Foto' : '')] })}>
@@ -254,6 +276,20 @@ export function DefinitionEditor({ draft, onChange, profiles, errors }: Props) {
         </ul>
         {draft.actions.length < 12 && <button type="button" className="btn" onClick={() => onChange({ ...draft, actions: [...draft.actions, { uid: uid(), label: '' }] })}><Plus size={16} aria-hidden />Maßnahme</button>}
         <Errs list={under(errors, 'correctiveActions')} />
+        <fieldset className="plan-flags">
+          <legend>Nachweis</legend>
+          <label className="check plan-check-block">
+            <input type="checkbox" checked={draft.photoOnDeviation} onChange={(e) => onChange({ ...draft, photoOnDeviation: e.target.checked })} />
+            <span>Foto bei Abweichung verlangen<span className="hint">Wer eine Abweichung meldet, macht ein Foto zur Maßnahme.</span></span>
+          </label>
+          {(category === 'audit' || draft.findings) && (
+            <label className="check plan-check-block">
+              <input type="checkbox" checked={draft.findings} disabled={category !== 'audit' && !draft.findings} onChange={(e) => onChange({ ...draft, findings: e.target.checked })} />
+              <span>Jedes „Nein“ kommt in die Mängelliste<span className="hint">Mit Frist von 7 Tagen, unter Abweichungen → Mängel. Nur bei Begehungen.</span></span>
+            </label>
+          )}
+        </fieldset>
+        <Errs list={under(errors, 'findings')} />
       </section>
 
       <section aria-label="Rechtsgrundlage">
@@ -346,7 +382,50 @@ function FieldOptions({ f, set, profiles }: { f: DField; set: (p: Partial<DField
       return <p className="hint">Wird mit der Kamera aufgenommen und im Protokoll gezeigt.</p>;
     case 'signature':
       return <p className="hint">Wird mit dem Finger auf dem Bildschirm unterschrieben.</p>;
+    case 'heading':
+      return <p className="hint">Teilt lange Listen in Abschnitte. Hier wird nichts eingetragen.</p>;
+    case 'info':
+      return <InfoOptions f={f} set={set} />;
     default:
       return null;
   }
+}
+
+/** An info field: the text the team reads, and optionally a photo of how it should look. */
+function InfoOptions({ f, set }: { f: DField; set: (p: Partial<DField>) => void }) {
+  const id = useId();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    setError('');
+    try {
+      set({ imageFileId: (await uploadFile<{ id: string }>('/checks/files', file, { purpose: 'photo' })).id });
+    } catch (err) {
+      setError(err instanceof ApiError ? err.problem.title : 'Das Bild ließ sich nicht hochladen.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <div className="field">
+        <label htmlFor={`${id}-t`}>Text</label>
+        <textarea id={`${id}-t`} className="textarea" value={f.text} maxLength={1000} onChange={(e) => set({ text: e.target.value })} placeholder="z. B. Spülmaschine erst nach dem Abkühlen öffnen." />
+        <span className="hint">Steht bei der Erfassung über den nächsten Feldern. Hier wird nichts eingetragen.</span>
+      </div>
+      <div className="plan-info-img">
+        {f.imageFileId && <img src={`/api/v1/files/${f.imageFileId}/content?inline=true`} alt={`Bild zu: ${f.label || 'Hinweis'}`} />}
+        <label className="btn" htmlFor={`${id}-img`} aria-busy={busy}>
+          <ImagePlus size={18} aria-hidden />{f.imageFileId ? 'Anderes Bild' : 'Bild hinzufügen'}
+        </label>
+        <input id={`${id}-img`} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => void upload(e.target.files?.[0])} />
+        {f.imageFileId && <button type="button" className="btn btn-ghost" onClick={() => set({ imageFileId: undefined })}><Trash2 size={18} aria-hidden />Bild entfernen</button>}
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+    </>
+  );
 }

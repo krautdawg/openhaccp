@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BUSINESS_TYPE } from '../../../../shared/haccp/labels.ts';
 import type { HaccpSettings } from '../../../../shared/haccp/plan.ts';
 import { api } from '../../../lib/api.ts';
-import { Basis, ProblemNote } from './common.tsx';
+import { Basis, ProblemNote, useSites } from './common.tsx';
 
 const GRACE = [15, 30, 60, 120, 240];
 
@@ -14,6 +14,7 @@ export function SettingsPage({ canWrite }: { canWrite: boolean }) {
   const [error, setError] = useState<unknown>();
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const sites = useSites();
   if (!s.data) return null;
   const grace = GRACE.includes(s.data.lateGraceMinutes) ? GRACE : [...GRACE, s.data.lateGraceMinutes].sort((a, b) => a - b);
 
@@ -24,7 +25,7 @@ export function SettingsPage({ canWrite }: { canWrite: boolean }) {
     setError(undefined);
     setSaved(false);
     try {
-      qc.setQueryData(['plan', 'settings'], await api<HaccpSettings>('/plan/settings', { method: 'PATCH', body: { lateGraceMinutes: Number(f.get('grace')), oralAllergenNotice: f.get('oral') === 'on' }, ifMatch: s.data!.version }));
+      qc.setQueryData(['plan', 'settings'], await api<HaccpSettings>('/plan/settings', { method: 'PATCH', body: { lateGraceMinutes: Number(f.get('grace')), oralAllergenNotice: f.get('oral') === 'on', ...(f.get('site') ? { defaultSiteId: String(f.get('site')) } : {}) }, ifMatch: s.data!.version }));
       setSaved(true);
     } catch (err) {
       setError(err);
@@ -45,6 +46,15 @@ export function SettingsPage({ canWrite }: { canWrite: boolean }) {
           </select>
           <span className="hint">Liegt zwischen Messen und Speichern mehr Zeit, steht der Eintrag im Protokoll als „nachgetragen“. Eine Kontrolle nach Ende ihres Zeitfensters gilt immer als nachgetragen.</span>
         </div>
+        {(sites.data?.length ?? 0) > 1 && (
+          <div className="field">
+            <label htmlFor="st-site">Standard-Standort</label>
+            <select id="st-site" name="site" className="select" defaultValue={s.data.defaultSiteId ?? ''}>
+              {sites.data?.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+            <span className="hint">Hier landen neue Geräte, wenn Du nichts anderes wählst, und hier arbeiten Stationen ohne eigenen Standort.</span>
+          </div>
+        )}
         <label className="check plan-check-block">
           <input type="checkbox" name="oral" defaultChecked={s.data.oralAllergenNotice} />
           <span>

@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { orgDay } from '../../src/server/haccp/due.ts';
+import { nextDates } from '../../src/web/pages/haccp/plan/ScheduleEditor.tsx';
 import { reset, testApp } from '../helpers.ts';
 import { wave2Org } from './fixtures.ts';
 
@@ -143,5 +144,14 @@ describe('closed days and settings', () => {
     expect(s.body.defaultSiteId).toBe(k.sites.branch);
     expect((await auditRows('haccp_settings.updated'))[0]!.diff).toMatchObject({ default_site_id: [k.sites.main, k.sites.branch] });
     expect((await k.as('owner').patch('/plan/settings', { defaultSiteId: '00000000-0000-7000-8000-000000000000' })).status).toBe(400);
+  });
+});
+
+describe('schedule preview', () => {
+  it('lists the next five dates of both new kinds', () => {
+    expect(nextDates({ kind: 'months', every: 3, day: 1, anchorMonth: '2027-01' }, '2026-12-15')).toEqual(['2027-01-01', '2027-04-01', '2027-07-01', '2027-10-01', '2028-01-01']);
+    expect(nextDates({ kind: 'months', every: 6, day: 31, anchorMonth: '2026-08' }, '2026-12-15')[0]).toBe('2027-02-28');
+    expect(nextDates({ kind: 'every_n_days', n: 3, anchor: '2026-12-01' }, '2026-12-02')).toEqual(['2026-12-01', '2026-12-04', '2026-12-07', '2026-12-10', '2026-12-13']);
+    expect(nextDates({ kind: 'every_n_days', n: 3, anchor: '2026-12-20' }, '2026-12-02')[0]).toBe('2026-12-20');
   });
 });

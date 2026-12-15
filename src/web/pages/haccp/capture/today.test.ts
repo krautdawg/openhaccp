@@ -5,7 +5,7 @@ import { groupDues, groupOf, limitText, statusOf, when } from './today.ts';
 const due = (over: Partial<DueView>): DueView => ({
   id: crypto.randomUUID(), templateId: crypto.randomUUID(), templateName: 'Kühltemperatur', category: 'chill', equipmentId: null, equipmentName: null,
   dueOn: '2026-12-15', slot: 'day', windowStart: '2026-12-14T23:00:00.000Z', windowEnd: '2026-12-15T23:00:00.000Z', status: 'open',
-  entryId: null, outcome: null, late: null, skipReason: null, followUpOfDeviationId: null, limits: [], ...over,
+  entryId: null, outcome: null, late: null, skipReason: null, followUpOfDeviationId: null, limits: [], siteId: null, areaId: null, origin: 'plan', note: null, postponedFrom: null, postponeReason: null, ...over,
 });
 
 describe('Heute helpers', () => {

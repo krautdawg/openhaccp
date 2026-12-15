@@ -6,6 +6,7 @@ import { templateDefinition } from '../../shared/haccp/fields.ts';
 import type { PackInstallResult } from '../../shared/haccp/packs.ts';
 import { schedule as scheduleSchema } from '../../shared/haccp/schedule.ts';
 import { ensureDefaultProfiles } from '../haccp/limits.ts';
+import { commonPack, COMMON_TEMPLATE_KEYS } from './common.ts';
 import type { BusinessType, EquipmentKind, Pack } from './types.ts';
 
 export interface InstallOptions {
@@ -43,7 +44,9 @@ export async function installPack(tx: Db, actor: Actor, pack: Pack, opts: Instal
   const assign = async (templateId: string, equipmentIds: string[]) => {
     if (equipmentIds.length) await tx.insertInto('check_template_equipment').values(equipmentIds.map((equipment_id) => ({ organization_id: org, template_id: templateId, equipment_id }))).onConflict((oc) => oc.doNothing()).execute();
   };
-  for (const [i, t] of pack.templates.entries()) {
+  // Every trade pack brings the common templates (Vorfall melden, Betriebsbegehung) with pack key 'common'.
+  const templates = pack.key === 'common' ? pack.templates.map((t) => ({ t, packKey: 'common' })) : [...pack.templates.map((t) => ({ t, packKey: pack.key as string })), ...commonPack.templates.map((t) => ({ t, packKey: 'common' }))];
+  for (const [i, { t, packKey }] of templates.entries()) {
     const kinds = new Set<string>(t.equipmentKinds ?? []);
     const old = existing.get(t.key);
     if (old) {
@@ -55,7 +58,7 @@ export async function installPack(tx: Db, actor: Actor, pack: Pack, opts: Instal
     const definition = templateDefinition.parse(t.definition);
     const created = await tx
       .insertInto('check_template')
-      .values({ organization_id: org, key: t.key, name: t.name, category: t.category, scope: t.scope, equipment_kinds: [...kinds], schedule: JSON.stringify(scheduleSchema.parse(t.schedule)), retention_years: t.retentionYears, position: i, pack_key: pack.key })
+      .values({ organization_id: org, key: t.key, name: t.name, category: t.category, scope: t.scope, equipment_kinds: [...kinds], schedule: JSON.stringify(scheduleSchema.parse(t.schedule)), retention_years: t.retentionYears, position: i, pack_key: packKey })
       .returning('id')
       .executeTakeFirstOrThrow();
     await tx.insertInto('check_template_version').values({ organization_id: org, template_id: created.id, version: 1, definition: JSON.stringify(definition), created_by: actor.userId }).execute();
@@ -98,4 +101,22 @@ export async function installPack(tx: Db, actor: Actor, pack: Pack, opts: Instal
   await tx.insertInto('pack_install').values({ organization_id: org, pack_key: pack.key, pack_version: pack.version, result: JSON.stringify({ templates: { added: added.length, kept: kept.length }, equipment: equipmentAdded, profiles }), installed_by: actor.userId }).execute();
   await audit(tx, org, actor, { action: 'pack.installed', entityType: 'pack', entityId: pack.key, diff: { version: [null, pack.version], added: [null, added], kept: [null, kept] } });
   return result;
+}
+
+/**
+ * Once at server start: organisations that finished onboarding but lack a common template get it (additive, audited
+ * `pack.installed` with actor "System"). Returns how many organisations got something.
+ */
+export async function installCommonForAll(db: Db) {
+  const orgs = await db
+    .selectFrom('haccp_settings as s')
+    .select('s.organization_id')
+    .where('s.onboarded_at', 'is not', null)
+    .where(sql<boolean>`(select count(*) from check_template t where t.organization_id = s.organization_id and t.key in (${sql.join(COMMON_TEMPLATE_KEYS)})) < ${COMMON_TEMPLATE_KEYS.length}`)
+    .execute();
+  for (const o of orgs) {
+    const system: Actor = { kind: 'user', id: o.organization_id, userId: null, name: 'System', organizationId: o.organization_id, grants: [] };
+    await db.transaction().execute((tx) => installPack(tx, system, commonPack));
+  }
+  return orgs.length;
 }

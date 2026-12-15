@@ -21,7 +21,7 @@ describe('station', () => {
     const res = await k.as('station').get('/checks/performers');
     expect(res.status).toBe(200);
     const ali = res.body.find((p: { id: string }) => p.id === k.persons.cook);
-    expect(ali).toEqual({ id: k.persons.cook, displayName: 'Ali D.', initials: 'AD', hasPin: false, locked: false });
+    expect(ali).toEqual({ id: k.persons.cook, displayName: 'Ali D.', initials: 'AD', hasPin: false, locked: false, preferredLanguage: null });
     expect(res.body).toHaveLength(4);
   });
 

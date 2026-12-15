@@ -266,6 +266,7 @@ export interface FileTable {
   legal_hold: Generated<boolean>;
   previous_id: string | null;
   superseded_at: Date | null;
+  valid_until: string | null;
   temporary_since: Generated<Date | null>;
   uploaded_by: string | null;
   created_at: Generated<Date>;
@@ -433,6 +434,10 @@ export interface HaccpSettingsTable {
   ifsg_instruction_months: Generated<number>;
   lmhv_refresh_months: number | null;
   oral_allergen_notice: Generated<boolean>;
+  default_site_id: string | null;
+  daily_report_time: Generated<string>;
+  reminder_minutes: Generated<number>;
+  escalation_hours: Generated<number>;
   updated_at: Timestamp;
 }
 
@@ -463,6 +468,9 @@ export interface EquipmentTable {
   identifier: string | null;
   note: string | null;
   position: Generated<number>;
+  /** Filled from the default site by a trigger when an insert names none. */
+  site_id: Generated<string>;
+  area_id: string | null;
   archived_at: Date | null;
   created_at: Timestamp;
   updated_at: Timestamp;
@@ -483,6 +491,9 @@ export interface CheckTemplateTable {
   active: Generated<boolean>;
   archived_at: Date | null;
   pack_key: string | null;
+  /** null = every site */
+  site_id: string | null;
+  area_id: string | null;
   created_at: Timestamp;
   updated_at: Timestamp;
 }
@@ -513,6 +524,8 @@ export interface ClosedDayTable {
   date_from: string | null;
   date_to: string | null;
   reason: string | null;
+  /** null = every site */
+  site_id: string | null;
   created_by: string | null;
   created_at: Timestamp;
 }
@@ -528,6 +541,8 @@ export interface PackInstallTable {
 }
 
 export type DueStatus = 'open' | 'done' | 'missed' | 'skipped';
+export type DueOrigin = 'plan' | 'follow_up' | 'one_off' | 'sensor';
+export type EntryVia = 'personal' | 'station' | 'api' | 'sensor';
 
 export interface CheckDueTable {
   id: Generated<string>;
@@ -544,6 +559,14 @@ export interface CheckDueTable {
   resolved_at: Date | null;
   resolved_by: string | null;
   follow_up_of_deviation_id: string | null;
+  /** Filled from the unit's or the default site by a trigger when an insert names none. */
+  site_id: Generated<string>;
+  origin: Generated<DueOrigin>;
+  note: string | null;
+  postponed_from: Date | null;
+  postpone_reason: string | null;
+  postponed_by: string | null;
+  created_by: string | null;
   created_at: Timestamp;
   updated_at: Timestamp;
 }
@@ -558,10 +581,10 @@ export interface CheckEntryTable {
   due_id: string | null;
   performed_at: Date;
   recorded_at: Date;
-  performed_by_person_id: string;
+  performed_by_person_id: string | null;
   recorded_by_user_id: string | null;
   recorded_by_label: string;
-  via: 'personal' | 'station' | 'api';
+  via: EntryVia;
   values: Json<Record<string, unknown>>;
   evaluation: Json<unknown>;
   outcome: 'ok' | 'deviation';
@@ -571,6 +594,22 @@ export interface CheckEntryTable {
   correction_reason: string | null;
   prev_hash: string;
   hash: string;
+  canonical_version: Generated<1 | 2>;
+  site_id: string | null;
+  note: string | null;
+  capture: Json<EntryCapture | null>;
+}
+
+/** How an entry of canonical form 2 was captured (design.md D2); null = online. Absent keys are left out. */
+export interface EntryCapture {
+  mode: 'offline' | 'sensor';
+  deviceId?: string;
+  queuedAt?: string;
+  clockSkewMs?: number;
+  matchedDue?: boolean;
+  dueConflict?: 'done' | 'skipped';
+  sourceId?: string;
+  readingId?: string;
 }
 
 export interface DeviationTable {
@@ -698,12 +737,152 @@ export interface InspectorLinkTable {
   date_to: string;
   template_ids: string[] | null;
   include_staff: Generated<boolean>;
+  /** null = every site */
+  site_id: string | null;
   expires_at: Date;
   revoked_at: Date | null;
   use_count: Generated<number>;
   last_used_at: Date | null;
   created_by: string | null;
   created_at: Timestamp;
+}
+
+export interface SiteTable {
+  id: Generated<string>;
+  organization_id: string;
+  name: string;
+  street: string | null;
+  postal_code: string | null;
+  city: string | null;
+  position: Generated<number>;
+  archived_at: Date | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export type AreaColor = 'slate' | 'blue' | 'green' | 'amber' | 'red' | 'violet';
+
+export interface AreaTable {
+  id: Generated<string>;
+  organization_id: string;
+  site_id: string;
+  name: string;
+  color: AreaColor | null;
+  position: Generated<number>;
+  archived_at: Date | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface StationProfileTable {
+  user_id: string;
+  organization_id: string;
+  site_id: string;
+  default_language: Generated<string>;
+  languages: Generated<string[]>;
+  updated_at: Timestamp;
+}
+
+export interface SyncReceiptTable {
+  organization_id: string;
+  client_id: string;
+  device_id: string;
+  user_id: string | null;
+  status: 'recorded' | 'obsolete' | 'discarded';
+  entry_id: string | null;
+  created_at: Timestamp;
+}
+
+export interface FindingTable {
+  id: Generated<string>;
+  organization_id: string;
+  entry_id: string;
+  field_key: string;
+  title: string;
+  site_id: string;
+  area_id: string | null;
+  responsible: string | null;
+  due_on: string | null;
+  note: string | null;
+  status: Generated<'open' | 'done'>;
+  done_at: Date | null;
+  done_by: string | null;
+  done_note: string | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export type NotificationKind = 'deviation_alert' | 'due_reminder' | 'daily_report' | 'escalation' | 'sensor_alarm' | 'document_expiry';
+
+export interface NotificationPrefTable {
+  user_id: string;
+  organization_id: string;
+  kind: NotificationKind;
+  enabled: boolean;
+  updated_at: Timestamp;
+}
+
+export interface NotificationTable {
+  id: Generated<string>;
+  organization_id: string;
+  user_id: string;
+  kind: NotificationKind;
+  dedupe_key: string;
+  subject: string;
+  body: string;
+  status: Generated<'queued' | 'sending' | 'sent' | 'failed' | 'skipped'>;
+  attempts: Generated<number>;
+  next_attempt_at: Timestamp;
+  claimed_at: Date | null;
+  error: string | null;
+  sent_at: Date | null;
+  created_at: Timestamp;
+}
+
+export interface SensorSourceTable {
+  id: Generated<string>;
+  organization_id: string;
+  name: string;
+  equipment_id: string;
+  template_id: string;
+  field_key: string;
+  token_prefix: string;
+  token_hash: string;
+  alarm_after_minutes: Generated<number>;
+  silence_minutes: Generated<number>;
+  last_seen_at: Date | null;
+  last_value: number | null;
+  archived_at: Date | null;
+  created_by: string | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface SensorReadingTable {
+  id: Generated<string>;
+  organization_id: string;
+  source_id: string;
+  measured_at: Date;
+  received_at: Timestamp;
+  value: number;
+}
+
+export interface SensorAlarmTable {
+  id: Generated<string>;
+  organization_id: string;
+  source_id: string;
+  kind: 'limit' | 'silent';
+  opened_at: Timestamp;
+  since: Date;
+  peak_value: number | null;
+  due_id: string | null;
+  status: Generated<'open' | 'closed'>;
+  closed_at: Date | null;
+  close_reason: 'recovered' | 'acknowledged' | 'source_archived' | null;
+  close_note: string | null;
+  closed_by: string | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
 }
 
 export interface Database {
@@ -755,6 +934,16 @@ export interface Database {
   haccp_concept_version: HaccpConceptVersionTable;
   haccp_concept_step: HaccpConceptStepTable;
   inspector_link: InspectorLinkTable;
+  site: SiteTable;
+  area: AreaTable;
+  station_profile: StationProfileTable;
+  sync_receipt: SyncReceiptTable;
+  finding: FindingTable;
+  notification_pref: NotificationPrefTable;
+  notification: NotificationTable;
+  sensor_source: SensorSourceTable;
+  sensor_reading: SensorReadingTable;
+  sensor_alarm: SensorAlarmTable;
 }
 
 export type AppUser = Selectable<AppUserTable>;

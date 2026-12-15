@@ -21,7 +21,7 @@ export interface PackTemplate {
 
 export interface Pack {
   /** A business type, or a technical key for packs that are not offered in the wizard (the test pack). */
-  key: BusinessType | 'test';
+  key: BusinessType | 'test' | 'common';
   /** e.g. "2026.12.1" */
   version: string;
   label: string;

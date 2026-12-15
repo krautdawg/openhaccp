@@ -1,4 +1,4 @@
-import type { EvaluationCheck, Field } from './fields.ts';
+import { isNa, type EvaluationCheck, type Field } from './fields.ts';
 import { OUTCOME } from './labels.ts';
 
 /** Value formatting shared by the web app, CSV and PDFs: German decimals, unit always shown. */
@@ -27,6 +27,7 @@ export const formatDate = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d
 /** A field's value as text for lists, CSV and PDF. Photos and signatures show as a word, the file is linked separately. */
 export function formatValue(f: Field | undefined, v: unknown): string {
   if (v === undefined || v === null) return '';
+  if (isNa(v)) return naText(v);
   if (!f) return typeof v === 'object' ? JSON.stringify(v) : String(v);
   switch (f.type) {
     case 'temperature':
@@ -48,6 +49,26 @@ export function formatValue(f: Field | undefined, v: unknown): string {
       return String(v);
   }
 }
+
+/** "trifft nicht zu (Gerät außer Betrieb)". */
+export const naText = (v: { reason: string }) => `trifft nicht zu (${v.reason})`;
+
+/**
+ * The marks of an entry beside "nachgetragen" and "korrigiert" (design.md D2): "offline erfasst", "Fühler",
+ * "Gerätezeit weicht ab (±n min)" (more than 2 minutes) and "Fälligkeit war schon erledigt". Text, never colour only.
+ */
+export function captureMarks(capture: { mode?: string; clockSkewMs?: number; dueConflict?: string } | null | undefined): string[] {
+  if (!capture) return [];
+  const marks: string[] = [];
+  if (capture.mode === 'offline') marks.push('offline erfasst');
+  if (capture.mode === 'sensor') marks.push('Fühler');
+  if (typeof capture.clockSkewMs === 'number' && Math.abs(capture.clockSkewMs) > CLOCK_SKEW_MARK_MS) marks.push(`Gerätezeit weicht ab (${capture.clockSkewMs > 0 ? '+' : '−'}${Math.round(Math.abs(capture.clockSkewMs) / 60_000)} min)`);
+  if (capture.dueConflict === 'done') marks.push('Fälligkeit war schon erledigt');
+  if (capture.dueConflict === 'skipped') marks.push('Fälligkeit war übersprungen');
+  return marks;
+}
+/** Above two minutes the device clock counts as off. */
+export const CLOCK_SKEW_MARK_MS = 120_000;
 
 /** One evaluation line as text: "Temperatur 9,1 °C, höchstens 7 °C". */
 export function checkText(c: EvaluationCheck) {

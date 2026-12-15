@@ -62,3 +62,8 @@ export const inspectionView = z.object({
   staff: z.array(z.object({ name: z.string(), records: z.array(z.object({ kind: z.string(), doneOn: z.string().nullable(), state: z.string() })) })).nullable(),
   chain: chainVerification,
 });
+
+// ---------- Wave 2 schema names (lane W6 fills the routes) ----------
+
+/** Printable empty form of one template for 1..31 days. */
+export const blankFormQuery = z.object({ templateId: z.uuid(), equipmentIds: z.string().max(4000).optional(), from: z.iso.date(), days: z.coerce.number().int().min(1).max(31) });

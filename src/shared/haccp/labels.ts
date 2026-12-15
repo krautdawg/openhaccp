@@ -15,10 +15,15 @@ export const TEMPLATE_CATEGORY = {
   maintenance: 'Wartung und Reparatur',
   water: 'Wasser',
   retained_sample: 'Rückstellproben',
+  incident: 'Vorfall',
+  checklist: 'Checkliste',
+  audit: 'Begehung',
   other: 'Sonstiges',
 } as const;
 export type TemplateCategory = keyof typeof TEMPLATE_CATEGORY;
 export const TEMPLATE_CATEGORIES = Object.keys(TEMPLATE_CATEGORY) as [TemplateCategory, ...TemplateCategory[]];
+/** Dues of these categories may be postponed by one day with a reason; never temperatures, goods-in or incidents. */
+export const POSTPONABLE_CATEGORIES: ReadonlySet<TemplateCategory> = new Set(['cleaning', 'pests', 'calibration', 'maintenance', 'checklist', 'audit', 'other']);
 
 export const EQUIPMENT_KIND = {
   fridge: 'Kühlschrank',
@@ -92,7 +97,31 @@ export type DueStatusKey = keyof typeof DUE_STATUS;
 export const OUTCOME = { ok: 'In Ordnung', deviation: 'Abweichung' } as const;
 export type Outcome = keyof typeof OUTCOME;
 
-export const VIA = { personal: 'Persönlich angemeldet', station: 'Station', api: 'API' } as const;
+export const VIA = { personal: 'Persönlich angemeldet', station: 'Station', api: 'API', sensor: 'Fühler' } as const;
+
+/** How an entry reached the server: online (capture null), through a device queue, or from a sensor. */
+export const CAPTURE_MODE = { online: 'online', offline: 'offline erfasst', sensor: 'Fühler' } as const;
+export type CaptureMode = keyof typeof CAPTURE_MODE;
+
+/** Where a due comes from. */
+export const DUE_ORIGIN = { plan: 'Plan', follow_up: 'Nachkontrolle', one_off: 'Einmalig', sensor: 'Fühler-Alarm' } as const;
+export type DueOriginKey = keyof typeof DUE_ORIGIN;
+
+export const FINDING_STATUS = { open: 'Offen', done: 'Erledigt' } as const;
+
+/** E-mail notification kinds (design.md §7). */
+export const NOTIFICATION_KIND = {
+  deviation_alert: 'Abweichung sofort melden',
+  due_reminder: 'Erinnerung vor Fensterende',
+  daily_report: 'Tagesbericht',
+  escalation: 'Eskalation offener Abweichungen und Mängel',
+  sensor_alarm: 'Fühler-Alarm',
+  document_expiry: 'Dokumente laufen ab',
+} as const;
+export type NotificationKindKey = keyof typeof NOTIFICATION_KIND;
+export const NOTIFICATION_KINDS = Object.keys(NOTIFICATION_KIND) as [NotificationKindKey, ...NotificationKindKey[]];
+
+export const AREA_COLORS = ['slate', 'blue', 'green', 'amber', 'red', 'violet'] as const;
 
 export const DEVIATION_STATUS = { open: 'Offen', closed: 'Abgeschlossen' } as const;
 
@@ -129,6 +158,8 @@ export const FIELD_TYPE = {
   date: 'Datum',
   photo: 'Foto',
   signature: 'Unterschrift',
+  heading: 'Abschnitt',
+  info: 'Hinweis',
 } as const;
 export type FieldType = keyof typeof FIELD_TYPE;
 export const FIELD_TYPES = Object.keys(FIELD_TYPE) as [FieldType, ...FieldType[]];

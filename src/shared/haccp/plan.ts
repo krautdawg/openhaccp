@@ -127,3 +127,8 @@ export const haccpSettingsPatch = z.object({ lateGraceMinutes: z.number().int().
 
 /** Re-exported for forms that edit inline limits. */
 export { httpsUrl, legalBasis };
+
+// ---------- Wave 2 schema names (lane W4 fills the routes) ----------
+
+export const templateCopy = z.object({ name: z.string().trim().min(1).max(120), siteId: z.uuid().nullish() });
+export const equipmentCopy = z.object({ name: z.string().trim().min(1).max(80).optional(), siteId: z.uuid().nullish(), areaId: z.uuid().nullish() });

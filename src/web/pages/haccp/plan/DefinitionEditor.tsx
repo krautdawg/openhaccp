@@ -112,6 +112,11 @@ export function fromDraft(d: Draft): TemplateDefinition {
       }
       case 'text':
         return { ...base, type: 'text', ...(f.maxLength ? { maxLength: f.maxLength } : {}) };
+      // shortcut: heading and info are edited by lane W4's field editor; until then they keep label (and help as text).
+      case 'heading':
+        return { key: base.key, label: base.label, type: 'heading' };
+      case 'info':
+        return { key: base.key, label: base.label, type: 'info', text: f.help.trim() || base.label };
       default:
         return { ...base, type: f.type };
     }

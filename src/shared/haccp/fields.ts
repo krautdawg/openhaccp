@@ -24,7 +24,10 @@ export const limit = z
   });
 export type Limit = z.infer<typeof limit>;
 
-const base = { key: fieldKey, label: z.string().trim().min(1).max(120), required: z.boolean().optional(), help: z.string().trim().max(300).optional() };
+/** Every value field may allow the answer "trifft nicht zu" with a reason (wave 2). */
+const base = { key: fieldKey, label: z.string().trim().min(1).max(120), required: z.boolean().optional(), help: z.string().trim().max(300).optional(), allowNa: z.boolean().optional() };
+/** Heading and info carry no value: never required, never "trifft nicht zu". */
+const noValue = { key: fieldKey, label: z.string().trim().min(1).max(120), required: z.never().optional(), help: z.string().trim().max(300).optional(), allowNa: z.never().optional() };
 
 export const field = z.discriminatedUnion('type', [
   z.object({ ...base, type: z.literal('temperature'), limit: limit.optional() }),
@@ -50,8 +53,20 @@ export const field = z.discriminatedUnion('type', [
   z.object({ ...base, type: z.literal('date') }),
   z.object({ ...base, type: z.literal('photo') }),
   z.object({ ...base, type: z.literal('signature') }),
+  /** Section title of a long checklist. */
+  z.object({ ...noValue, type: z.literal('heading') }),
+  /** A hint for the person capturing (text, optionally an image file of the organisation). */
+  z.object({ ...noValue, type: z.literal('info'), text: z.string().trim().min(1).max(1000), imageFileId: z.uuid().optional() }),
 ]);
 export type Field = z.infer<typeof field>;
+export type ValueField = Exclude<Field, { type: 'heading' | 'info' }>;
+/** Fields that take a value (everything but heading and info). */
+export const isValueField = (f: Field): f is ValueField => f.type !== 'heading' && f.type !== 'info';
+
+/** The answer "trifft nicht zu" of a field with allowNa. */
+export const naValue = z.object({ na: z.literal(true), reason: z.string().trim().min(3).max(200) });
+export type NaValue = z.infer<typeof naValue>;
+export const isNa = (v: unknown): v is NaValue => typeof v === 'object' && v !== null && (v as { na?: unknown }).na === true;
 
 export const rule = z.object({
   type: z.literal('max_duration'),
@@ -69,14 +84,19 @@ export const correctiveActionSuggestion = z.object({ key: fieldKey, label: z.str
 export const templateDefinition = z
   .object({
     schema: z.literal(1),
-    fields: z.array(field).min(1).max(20),
+    fields: z.array(field).min(1).max(60),
     rules: z.array(rule).max(3).default([]),
     correctiveActions: z.array(correctiveActionSuggestion).max(12).default([]),
     legalBasis,
     sourceUrl: httpsUrl,
     intro: z.string().trim().max(300).optional(),
+    /** A deviation needs a photo with the corrective action (correctiveAction.photoFileId). */
+    photoOnDeviation: z.boolean().optional(),
+    /** Only templates of category 'audit' (checked where the category is known): failed lines become findings. */
+    findings: z.boolean().optional(),
   })
   .superRefine((d, ctx) => {
+    if (!d.fields.some(isValueField)) ctx.addIssue({ code: 'custom', path: ['fields'], message: 'Eine Vorlage braucht mindestens ein Feld mit einer Eingabe.' });
     const keys = new Set<string>();
     d.fields.forEach((f, i) => {
       if (keys.has(f.key)) ctx.addIssue({ code: 'custom', path: ['fields', i, 'key'], message: `Das Feld ${f.key} gibt es zweimal.` });
@@ -101,14 +121,14 @@ export type TemplateDefinition = z.infer<typeof templateDefinition>;
 /** A supplier picked in a goods-in check: the id and a snapshot of the name. */
 export const supplierRef = z.object({ id: z.uuid(), name: z.string().min(1).max(200) });
 /** Entry values keyed by field key; their type is checked against the definition by the engine. */
-export const entryValues = z.record(fieldKey, z.union([z.number(), z.boolean(), z.string().max(2000), supplierRef]));
+export const entryValues = z.record(fieldKey, z.union([z.number(), z.boolean(), z.string().max(2000), supplierRef, naValue]));
 export type EntryValues = z.infer<typeof entryValues>;
 
 export const correctiveAction = z
-  .object({ key: fieldKey.optional(), text: z.string().trim().min(1).max(1000).optional() })
+  .object({ key: fieldKey.optional(), text: z.string().trim().min(1).max(1000).optional(), photoFileId: z.uuid().optional() })
   .refine((a) => a.key || a.text, 'Wähle eine Maßnahme oder beschreibe, was Du getan hast.');
 /** As stored on the entry: the text is always set (from the suggestion's label if only a key was sent). */
-export type StoredCorrectiveAction = { key?: string; text: string };
+export type StoredCorrectiveAction = { key?: string; text: string; photoFileId?: string };
 
 /** One judged limit: a field against its range, or a duration rule. */
 export const evaluationCheck = z.object({
@@ -132,6 +152,8 @@ export const evaluation = z.object({
   outcome: z.enum(['ok', 'deviation']),
   checks: z.array(evaluationCheck),
   missingRequired: z.array(z.string()),
+  /** Field keys answered "trifft nicht zu" (no check line). Absent on entries of haccp-core. */
+  notApplicable: z.array(z.string()).optional(),
 });
 export type Evaluation = z.infer<typeof evaluation>;
 

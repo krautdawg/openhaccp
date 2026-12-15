@@ -60,3 +60,17 @@ export const chainVerification = z.object({
   verifiedAt: z.string(),
 });
 export type ChainVerificationDto = z.infer<typeof chainVerification>;
+
+// ---------- Wave 2 schema names (lane W5 fills the routes) ----------
+
+/** Temperature series of one unit, at most 92 days. */
+export const seriesQuery = z.object({ equipmentId: z.uuid(), from: day, to: day });
+export const series = z.object({
+  equipmentId: z.uuid(),
+  from: z.string(),
+  to: z.string(),
+  points: z.array(z.object({ at: z.string(), value: z.number(), entryId: z.uuid().nullable(), ok: z.boolean() })),
+  readings: z.array(z.object({ at: z.string(), value: z.number() })),
+  limit: z.object({ min: z.number().nullable(), max: z.number().nullable(), basis: z.string() }).nullable(),
+  gaps: z.array(z.object({ from: z.string(), to: z.string(), reason: z.enum(['missed', 'closed']) })),
+});

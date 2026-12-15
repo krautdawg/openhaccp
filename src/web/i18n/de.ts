@@ -20,6 +20,8 @@ export const de = {
   'today.new.hint': 'Für Kontrollen ohne festen Zeitpunkt: Wareneingang, Kerntemperatur je Charge, Abkühlen.',
   'today.empty.title': 'Für heute ist nichts geplant',
   'today.empty.staff': 'Hier hängen die Kontrollen des Tages, sobald die Küchenleitung sie eingerichtet hat. Ist heute Ruhetag, bleibt die Liste leer.',
+  'today.empty.owner': 'Hier hängen die Kontrollen des Tages: Kühltemperaturen, Reinigung, Wareneingang. Wähl Deine Betriebsart, dann kommen passende Vorlagen.',
+  'today.setup': 'Kontrollen einrichten',
   'today.progress': '{done} von {total} Kontrollen erledigt',
   'today.progress.label': 'Fortschritt heute',
   'today.limit': 'Grenzwert {limit}',
@@ -37,6 +39,7 @@ export const de = {
   'today.saved': 'Gespeichert: {what}, {verdict}.',
   'today.saved.ok': 'in Ordnung',
   'today.saved.deviation': 'Abweichung mit Maßnahme erfasst',
+  'today.corrected': 'Korrigiert: {what}, {verdict}.',
   'today.skipped': 'Übersprungen: {what}.',
   'today.site': 'Standort',
   'today.site.switch': 'Standort wechseln',
@@ -46,6 +49,9 @@ export const de = {
   'today.sensorDue': 'Fühler meldet Abweichung – bitte von Hand messen',
   'today.postpone': 'Verschieben',
   'today.postpone.reason': 'Warum verschiebst Du um einen Tag?',
+  'today.postpone.open': 'Heute nicht zu schaffen? Um einen Tag verschieben',
+  'today.postpone.hint': 'Geht einmal je Kontrolle, nur bei Reinigung, Schädlingskontrolle, Wartung, Thermometerprüfung, Checklisten und Begehungen. Der Grund steht im Protokoll und im PDF.',
+  'today.postpone.done': 'Um einen Tag verschoben: {what}.',
   'today.oneOff.create': 'Einmalige Kontrolle planen',
   'today.incident': 'Vorfall melden',
   'today.clockWarning': 'Uhr des Geräts prüfen: Sie weicht um mehr als 2 Minuten ab.',
@@ -102,6 +108,7 @@ export const de = {
   'capture.note.hint': 'Was sonst wichtig ist, zum Beispiel „Lieferung kam zu spät“.',
   'capture.offlinePin': 'PIN wird beim Senden geprüft.',
   'capture.close': 'Schließen',
+  'capture.findings': 'Jedes „Nein“ kommt in die Mängelliste, mit einer Frist von 7 Tagen. Eine Sofortmaßnahme brauchst Du hier nicht.',
 
   // Fields
   'field.optional': ' (freiwillig)',
@@ -119,6 +126,9 @@ export const de = {
   'field.na.reasonMissing': 'Schreib kurz dazu, warum es nicht zutrifft (mindestens 3 Zeichen).',
   'field.na.undo': 'Doch beantworten',
   'field.temperature.unit': '°C',
+  'field.sign': 'Vorzeichen wechseln',
+  'field.temp.in': 'Im Grenzwert',
+  'field.temp.out': 'Außerhalb des Grenzwerts: Abweichung erfassen',
   'field.limit': 'Grenzwert {limit}',
   'field.limit.max': 'höchstens {value}',
   'field.limit.min': 'mindestens {value}',
@@ -130,6 +140,10 @@ export const de = {
   'round.save': 'Runde speichern',
   'round.saved': '{count} Werte gespeichert.',
   'round.empty': 'Für diese Vorlage ist gerade nichts offen.',
+  'round.heading': 'Runden',
+  'round.units': '{count} Geräte',
+  'round.count': 'Eingegeben: {count} von {total}',
+  'round.action.own': 'In eigenen Worten …',
 
   // Areas
   'area.complete': 'Bereich abschließen',
@@ -137,6 +151,19 @@ export const de = {
   'area.complete.done': '{count} Kontrollen erledigt.',
   'area.complete.skipped': 'Offen geblieben: {count} (brauchen einen Messwert oder mehr Angaben).',
   'area.none': 'Ohne Bereich',
+  'area.complete.title': 'Bereich abschließen: {area}',
+  'area.complete.hint': 'Jede Kontrolle wird ein eigener Eintrag mit Deinem Namen und der jetzigen Zeit. Kontrollen mit Messwert bleiben offen.',
+
+  // One-off check (managers)
+  'oneOff.hint': 'Für einen Termin außerhalb des Plans, zum Beispiel den Besuch des Schädlingsbekämpfers. Die Kontrolle erscheint an dem Tag auf Heute.',
+  'oneOff.template': 'Welche Kontrolle?',
+  'oneOff.pickTemplate': 'Wähl die Kontrolle.',
+  'oneOff.day': 'Tag',
+  'oneOff.time': 'Uhrzeit (freiwillig)',
+  'oneOff.timeHint': 'Mit Uhrzeit hast Du zwei Stunden Zeit, ohne Uhrzeit den ganzen Tag.',
+  'oneOff.note': 'Notiz (freiwillig)',
+  'oneOff.save': 'Kontrolle planen',
+  'oneOff.done': 'Geplant: {what}.',
 
   // Station
   'station.who': 'Wer hat gemessen?',
@@ -167,6 +194,7 @@ export const de = {
 
   // Sync
   'sync.lastSync': 'Zuletzt gesendet: {time}',
+  'sync.title': 'Senden und Netz',
   'sync.never': 'Noch nichts gesendet.',
   'sync.sending': 'Wird gesendet …',
   'sync.sendNow': 'Jetzt senden',
@@ -200,7 +228,7 @@ export const de = {
   'problem.photo-required': 'Mach ein Foto von der Abweichung.',
   'problem.performer-required': 'Wer hat gemessen? Tipp Deinen Namen an und gib Deine PIN ein.',
   'problem.performer-inactive': 'Diese Person ist nicht mehr im Team.',
-  'problem.pin-invalid': 'Die PIN stimmt nicht. Versuch es noch einmal.',
+  'problem.pin-invalid': 'Name oder PIN stimmt nicht. Versuch es noch einmal.',
   'problem.pin-locked': 'Zu viele falsche PINs. Die Küchenleitung kann entsperren.',
   'problem.pin-missing': 'Für diese Person ist keine PIN gesetzt. Frag die Küchenleitung.',
   'problem.no-staff-person': 'Dein Zugang ist mit keiner Person im Team verknüpft.',

@@ -1,21 +1,26 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
+  areaComplete,
+  areaCompleteResult,
   captureForm,
   captureQuery,
   due,
+  dueCreate,
+  duePostpone,
   dueSkip,
   entry,
   entryCorrection,
   entryCreate,
   entryDraft,
   fileUploadQuery,
+  languageSet,
   performerList,
   todayQuery,
   todayView,
   uploadedFile,
 } from '../../../shared/haccp/checks.ts';
-import { evaluation, templateDefinition } from '../../../shared/haccp/fields.ts';
+import { evaluation, isValueField, templateDefinition } from '../../../shared/haccp/fields.ts';
 import { isLang } from '../../../shared/haccp/i18n.ts';
 import { initialsOf } from '../../../shared/haccp/format.ts';
 import { audit } from '../../audit.ts';
@@ -29,8 +34,10 @@ import { recordEntry } from '../../haccp/entries.ts';
 import { evaluate, normaliseValues } from '../../haccp/evaluate.ts';
 import { captureFormFor, formParts } from '../../haccp/forms.ts';
 import { loadEntry } from '../../haccp/query.ts';
-import { dueViewById, todayFor } from '../../haccp/today.ts';
-import { requirePermission, type Actor } from '../../policy.ts';
+import { dueViewById, siteChoice, todayFor } from '../../haccp/today.ts';
+import { areaCompletable, createOneOffDue, localDay, orgTimeZone, postponeDue } from '../../haccp/due.ts';
+import type { Db } from '../../db.ts';
+import { can, isStation, requirePermission, type Actor } from '../../policy.ts';
 
 const tags = ['checks'];
 const idParam = z.object({ id: z.uuid() });
@@ -126,6 +133,95 @@ export const checkRoutes: FastifyPluginAsyncZod = async (app) => {
     return dueViewById(db, org, req.params.id);
   });
 
+  /** Postponing and one-off dues: `plan` or `deviations` with write (spec check-schedule). */
+  function requireDueManager(actor: Actor) {
+    if (!can(actor, 'deviations', 'write')) requirePermission(actor, 'plan', 'write');
+  }
+
+  app.post('/checks/due/:id/postpone', { schema: { tags, summary: 'Fälligkeit einmal um einen Tag verschieben, mit Grund (nicht für Temperaturen, Wareneingang und feste Uhrzeiten)', params: idParam, body: duePostpone, response: { 200: due } } }, async (req) => {
+    const actor = requireActor(req);
+    requireDueManager(actor);
+    await db.transaction().execute((tx) => postponeDue(tx, actor, req.params.id, req.body.reason));
+    return dueViewById(db, actor.organizationId, req.params.id);
+  });
+
+  app.post('/checks/due', { schema: { tags, summary: 'Einmalige Fälligkeit planen (heute bis in einem Jahr, mit Uhrzeit zwei Stunden Fenster)', body: dueCreate, response: { 201: due } } }, async (req, reply) => {
+    const actor = requireActor(req);
+    requireDueManager(actor);
+    const row = await db.transaction().execute((tx) => createOneOffDue(tx, actor, req.body));
+    reply.status(201);
+    return dueViewById(db, actor.organizationId, row.id);
+  });
+
+  app.post('/checks/areas/:id/complete', { schema: { tags, summary: 'Bereich abschließen: alle offenen Ja/Nein-Kontrollen des Tages im Bereich mit den erwarteten Antworten erfassen (eine Transaktion)', params: idParam, body: areaComplete, response: { 200: areaCompleteResult } } }, async (req) => {
+    const actor = requireActor(req);
+    requirePermission(actor, 'checks', 'write');
+    const org = actor.organizationId;
+    const area = await db.selectFrom('area').select(['id', 'name', 'site_id']).where('id', '=', req.params.id).where('organization_id', '=', org).where('archived_at', 'is', null).executeTakeFirst();
+    if (!area) throw notFound('Bereich');
+    // A station completes only areas of its own site.
+    if (isStation(actor) && (await siteChoice(db, actor)).siteId !== area.site_id) throw notFound('Bereich');
+    // The PIN is checked once, outside the transaction, so a wrong PIN is counted (recordEntry checks it again inside).
+    await resolvePerformer(db, actor, req.body.performer);
+    const now = new Date();
+    const today = localDay(now, await orgTimeZone(db, org));
+    const rows = await db
+      .selectFrom('check_due as d')
+      .innerJoin('check_template as t', 't.id', 'd.template_id')
+      .innerJoin('check_template_version as v', (j) => j.onRef('v.template_id', '=', 't.id').onRef('v.version', '=', 't.current_version'))
+      .leftJoin('equipment as q', 'q.id', 'd.equipment_id')
+      .select(['d.id', 'd.template_id', 'd.equipment_id', 'v.definition'])
+      .where('d.organization_id', '=', org)
+      .where('d.site_id', '=', area.site_id)
+      .where('d.status', '=', 'open')
+      .where('d.due_on', '=', today)
+      .where('d.window_end', '>', now)
+      .where((w) => w.or([w('q.area_id', '=', area.id), w.and([w('q.area_id', 'is', null), w('t.area_id', '=', area.id)])]))
+      .orderBy('d.window_start')
+      .execute();
+    const eligible: { id: string; templateId: string; equipmentId: string | null; values: Record<string, boolean> }[] = [];
+    const skipped: { dueId: string; reason: string }[] = [];
+    for (const r of rows) {
+      const def = templateDefinition.safeParse(r.definition);
+      if (!def.success || !areaCompletable(def.data)) {
+        skipped.push({ dueId: r.id, reason: 'Braucht einen Messwert oder weitere Angaben.' });
+        continue;
+      }
+      const values: Record<string, boolean> = {};
+      for (const f of def.data.fields) if (isValueField(f) && f.type === 'yes_no' && f.expected !== undefined) values[f.key] = f.expected;
+      eligible.push({ id: r.id, templateId: r.template_id, equipmentId: r.equipment_id, values });
+    }
+    const recorded = await db.transaction().execute(async (tx) => {
+      const inner = sameTransaction(tx);
+      const out: { dueId: string; entryId: string }[] = [];
+      for (const d of eligible) {
+        const { entry: e } = await recordEntry(inner, actor, { templateId: d.templateId, equipmentId: d.equipmentId, dueId: d.id, performedAt: now.toISOString(), values: d.values, performer: req.body.performer });
+        out.push({ dueId: d.id, entryId: e.id });
+      }
+      if (out.length) await audit(tx, org, actor, { action: 'due.area_completed', entityType: 'area', entityId: area.id, diff: { area: [null, area.name], count: [null, out.length] } });
+      return out;
+    });
+    return { recorded, skipped };
+  });
+
+  app.patch('/checks/me/language', { schema: { tags, summary: 'Eigene Sprache für die Erfassung speichern (die verknüpfte Person)', body: languageSet, response: { 204: z.null() } } }, async (req, reply) => {
+    const actor = requireActor(req);
+    requirePermission(actor, 'checks', 'write');
+    const noPerson = () => new Problem(409, 'no-staff-person', 'Dein Zugang ist mit keiner Person im Team verknüpft.', 'An der Station wählt jede Person ihre Sprache über ihren Namen.');
+    if (actor.kind !== 'user' || isStation(actor)) throw noPerson();
+    const u = await db.selectFrom('app_user').select('person_id').where('id', '=', actor.id).executeTakeFirstOrThrow();
+    if (!u.person_id) throw noPerson();
+    await db.transaction().execute(async (tx) => {
+      const p = await tx.selectFrom('person').select(['id', 'preferred_language']).where('id', '=', u.person_id!).where('organization_id', '=', actor.organizationId).forUpdate().executeTakeFirst();
+      if (!p) throw noPerson();
+      if (p.preferred_language === req.body.language) return;
+      await tx.updateTable('person').set({ preferred_language: req.body.language }).where('id', '=', p.id).execute();
+      await audit(tx, actor.organizationId, actor, { action: 'staff.updated', entityType: 'person', entityId: p.id, diff: { preferredLanguage: [p.preferred_language, req.body.language] } });
+    });
+    reply.status(204);
+    return null;
+  });
+
   // Photos and signatures arrive as raw bytes (octet-stream needs a CORS preflight, like the document upload).
   app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: MAX_IMAGE_BYTES }, (_req, body, done) => done(null, body));
 
@@ -161,6 +257,20 @@ export const checkRoutes: FastifyPluginAsyncZod = async (app) => {
     return { id: f.id };
   });
 };
+
+/**
+ * The engine's write path opens its own transaction; this view of an open transaction runs nested calls inside it, so
+ * "Bereich abschließen" records every entry or none. shortcut: a tx option on recordEntry would be cleaner (hand-off W1).
+ */
+function sameTransaction(tx: Db): Db {
+  return new Proxy(tx, {
+    get(t, k) {
+      if (k === 'transaction') return () => ({ execute: <T>(fn: (inner: Db) => Promise<T>) => fn(t) });
+      const v = Reflect.get(t, k, t) as unknown;
+      return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(t) : v;
+    },
+  });
+}
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const IMAGE_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };

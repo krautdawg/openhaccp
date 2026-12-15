@@ -9,17 +9,21 @@ import { STATUS } from '../../../components/kit/status.ts';
 import { api, ApiError } from '../../../lib/api.ts';
 import { todayLocal } from '../../../lib/hooks.ts';
 import { dayHead } from './entry.tsx';
+import { useText, useUiLang } from '../../../lang/index.ts';
+import type { UiLang } from '../../../../shared/lang.ts';
 
 type Cov = z.infer<typeof coverage>;
 type Cell = Cov['days'][number]['templates'][number];
 
 const shift = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-const shortDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+const shortDay = (day: string, lang: UiLang) => new Date(`${day}T12:00:00`).toLocaleDateString(lang === 'en' ? 'en-GB' : 'de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
 /** Missed dues of the last 7 days can still be recorded on Heute. */
 const canCatchUp = (day: string) => day >= shift(todayLocal(), -7);
 
 /** Per day and check: how many were due, done (and late), missed, skipped. Missed is what an inspector asks about. */
 export function Coverage() {
+  const tx = useText();
+  const { lang } = useUiLang();
   const today = todayLocal();
   const [from, setFrom] = useState(shift(today, -13));
   const [to, setTo] = useState(today);
@@ -33,40 +37,40 @@ export function Coverage() {
 
   return (
     <>
-      <div className="rec-filters" aria-label="Zeitraum">
-        <div className="field"><label htmlFor={idFrom}>Von</label><input id={idFrom} className="input" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></div>
-        <div className="field"><label htmlFor={idTo}>Bis</label><input id={idTo} className="input" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></div>
+      <div className="rec-filters" aria-label={tx('haccp.cov.period')}>
+        <div className="field"><label htmlFor={idFrom}>{tx('haccp.common.from')}</label><input id={idFrom} className="input" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></div>
+        <div className="field"><label htmlFor={idTo}>{tx('haccp.common.to')}</label><input id={idTo} className="input" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></div>
       </div>
       {q.isError ? (
-        <div className="alert alert-error" role="alert">{q.error instanceof ApiError ? (q.error.problem.detail ?? q.error.problem.title) : 'Die Übersicht lässt sich gerade nicht laden.'}</div>
+        <div className="alert alert-error" role="alert">{q.error instanceof ApiError ? (q.error.problem.detail ?? q.error.problem.title) : tx('haccp.cov.loadFailed')}</div>
       ) : q.isPending ? (
-        <div className="skeleton" style={{ height: 240 }} aria-label="Lädt" />
+        <div className="skeleton" style={{ height: 240 }} aria-label={tx('haccp.rec.loading')} />
       ) : templates.size === 0 ? (
-        <EmptyState icon={CalendarCheck} title="In diesem Zeitraum war nichts fällig." action={<Link className="btn" to="/plan">Zum Plan</Link>}>
-          Lücken zeigen sich hier, sobald der Plan feste Kontrollen hat, etwa die tägliche Kühlmessung.
+        <EmptyState icon={CalendarCheck} title={tx('haccp.cov.empty')} action={<Link className="btn" to="/plan">{tx('haccp.cov.toPlan')}</Link>}>
+          {tx('haccp.cov.emptyHint')}
         </EmptyState>
       ) : (
         <>
           <p className={missed ? 'alert alert-warn' : 'alert alert-ok'} role="status" style={{ marginBottom: 'var(--s-4)' }}>
-            {missed ? `${missed === 1 ? '1 Kontrolle' : `${missed} Kontrollen`} versäumt in diesem Zeitraum.` : 'Keine Kontrolle versäumt in diesem Zeitraum.'}
-            {missed > 0 && <> Versäumtes der letzten 7 Tage kannst Du unter <Link to="/">Heute</Link> nachtragen.</>}
+            {missed ? (missed === 1 ? tx('haccp.cov.missed1') : tx('haccp.cov.missedN', { n: missed })) : tx('haccp.cov.noneMissed')}
+            {missed > 0 && <> {tx('haccp.cov.catchUpPre')} <Link to="/">{tx('haccp.cov.today')}</Link>{lang === 'en' ? '' : ' '}{tx('haccp.cov.catchUpPost')}</>}
           </p>
           <div className="table-wrap cov-wrap">
             <table className="table cov-table">
-              <caption className="sr-only">Erledigt von fällig je Tag und Kontrolle</caption>
+              <caption className="sr-only">{tx('haccp.cov.caption')}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Tag</th>
+                  <th scope="col">{tx('haccp.cov.day')}</th>
                   {[...templates].map(([id, name]) => <th scope="col" key={id}>{name}</th>)}
                 </tr>
               </thead>
               <tbody>
                 {days.map((d) => (
                   <tr key={d.date}>
-                    <th scope="row">{shortDay(d.date)}</th>
+                    <th scope="row">{shortDay(d.date, lang)}</th>
                     {[...templates.keys()].map((tid) => {
                       const c = d.templates.find((t) => t.templateId === tid);
-                      return <td key={tid}>{c ? <CovCell c={c} day={d.date} /> : d.closed ? <span className="cov-closed">Ruhetag</span> : <span className="meta">–</span>}</td>;
+                      return <td key={tid}>{c ? <CovCell c={c} day={d.date} /> : d.closed ? <span className="cov-closed">{tx('haccp.cov.closed')}</span> : <span className="meta">–</span>}</td>;
                     })}
                   </tr>
                 ))}
@@ -76,16 +80,16 @@ export function Coverage() {
           <ul className="cov-days">
             {days.map((d) => (
               <li key={d.date}>
-                <h3>{dayHead(d.date)}</h3>
+                <h3>{dayHead(d.date, lang)}</h3>
                 {d.templates.length === 0 ? (
-                  <p className={d.closed ? 'cov-closed' : 'meta'}>{d.closed ? 'Ruhetag' : 'Nichts fällig'}</p>
+                  <p className={d.closed ? 'cov-closed' : 'meta'}>{tx(d.closed ? 'haccp.cov.closed' : 'haccp.cov.nothingDue')}</p>
                 ) : (
                   <ul>{d.templates.map((t) => <li key={t.templateId}><span>{t.templateName}</span><CovCell c={t} day={d.date} /></li>)}</ul>
                 )}
               </li>
             ))}
           </ul>
-          <p className="cov-legend">Zahlen: erledigt von fällig. Nachgetragene zählen als erledigt und sind extra genannt.</p>
+          <p className="cov-legend">{tx('haccp.cov.legend')}</p>
         </>
       )}
     </>
@@ -93,15 +97,16 @@ export function Coverage() {
 }
 
 function CovCell({ c, day }: { c: Cell; day: string }) {
+  const tx = useText();
   const s = c.missed ? 'overdue' : c.done + c.skipped >= c.due ? 'ok' : 'open';
   const Icon = STATUS[s].icon;
-  const extra = [c.late && `${c.late} nachgetragen`, c.missed && `${c.missed} versäumt`, c.skipped && `${c.skipped} übersprungen`].filter(Boolean).join(', ');
+  const extra = [c.late && tx('haccp.cov.lateN', { n: c.late }), c.missed && tx('haccp.cov.missedShort', { n: c.missed }), c.skipped && tx('haccp.cov.skippedN', { n: c.skipped })].filter(Boolean).join(', ');
   return (
     <span className="cov-cell" data-s={s}>
       <Icon size={16} strokeWidth={2.5} aria-hidden />
-      {c.done} von {c.due} {s === 'open' ? 'erledigt, Rest offen' : 'erledigt'}
+      {tx(s === 'open' ? 'haccp.cov.doneOpen' : 'haccp.cov.done', { done: c.done, due: c.due })}
       {extra && <span style={{ fontWeight: 400 }}>· {extra}</span>}
-      {c.missed > 0 && canCatchUp(day) && <Link to="/" style={{ fontWeight: 400 }}>nachtragen</Link>}
+      {c.missed > 0 && canCatchUp(day) && <Link to="/" style={{ fontWeight: 400 }}>{tx('haccp.cov.catchUp')}</Link>}
     </span>
   );
 }

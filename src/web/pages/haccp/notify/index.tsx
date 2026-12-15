@@ -62,9 +62,13 @@ function OwnKinds() {
 
   async function toggle(kind: NotificationKindKey, enabled: boolean) {
     setError(undefined);
+    const before = qc.getQueryData<Prefs>(['notify', 'prefs']);
+    // Optimistic: the box flips at once; a refusal puts it back and says why.
+    if (before) qc.setQueryData(['notify', 'prefs'], { ...before, kinds: before.kinds.map((k) => (k.kind === kind ? { ...k, enabled } : k)) });
     try {
       qc.setQueryData(['notify', 'prefs'], await api<Prefs>('/notify/prefs', { method: 'PUT', body: { kinds: [{ kind, enabled }] } }));
     } catch (err) {
+      qc.setQueryData(['notify', 'prefs'], before);
       setError(err);
     }
   }

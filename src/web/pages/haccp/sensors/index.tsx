@@ -284,6 +284,7 @@ function SourceSheet({ id, canWrite, onClose }: { id: string | null; canWrite: b
   }
   const close = () => {
     setToken(null);
+    void qc.invalidateQueries({ queryKey: ['sensors'] });
     if (shown) navigate('.', { replace: true, state: null });
     onClose();
   };

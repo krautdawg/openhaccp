@@ -18,6 +18,8 @@ export function waitingRows(c: OverviewCounts | undefined): WaitingRow[] {
   if (!c) return [];
   const rows: WaitingRow[] = [];
   if (c.openDeviations) rows.push({ key: 'deviations', what: n(c.openDeviations, '1 offene Abweichung', '# offene Abweichungen'), why: 'Maßnahme ist notiert, der Abschluss fehlt noch.', to: '/abweichungen', action: 'Abschließen' });
+  if (c.sensorAlarms) rows.push({ key: 'sensors', what: n(c.sensorAlarms, '1 Fühler-Alarm', '# Fühler-Alarme'), why: 'Ein Fühler meldet zu warm oder keine Werte mehr. Miss von Hand nach.', to: '/sensoren', action: 'Ansehen' });
+  if (c.overdueFindings) rows.push({ key: 'findings', what: n(c.overdueFindings, '1 Mangel überfällig', '# Mängel überfällig'), why: 'Aus der Begehung, Frist abgelaufen.', to: '/abweichungen?ansicht=maengel', action: 'Ansehen' });
   if (c.missedDues) rows.push({ key: 'missed', what: n(c.missedDues, '1 versäumte Kontrolle', '# versäumte Kontrollen'), why: 'In den letzten 7 Tagen nicht erfasst. Das bleibt als Lücke im Protokoll sichtbar.', to: '/protokoll', action: 'Ansehen' });
   if (c.staffDue) rows.push({ key: 'staff', what: n(c.staffDue, '1 Person braucht einen Nachweis', '# Personen brauchen einen Nachweis'), why: 'Belehrung oder Schulung fällig, bald fällig oder nicht erfasst.', to: '/team', action: 'Ansehen' });
   const steps = [

@@ -1,4 +1,4 @@
-import { ClipboardCheck, FileDown, FolderOpen, ListTodo, type LucideIcon, ScrollText, Settings, ShieldCheck, TriangleAlert, Truck, Users, Wheat } from 'lucide-react';
+import { ClipboardCheck, FileDown, FolderOpen, ListTodo, type LucideIcon, ScrollText, Settings, ShieldCheck, Thermometer, TriangleAlert, Truck, Users, Wheat } from 'lucide-react';
 import type { OverviewCounts } from '../../shared/auth.ts';
 
 export interface NavItem {
@@ -27,7 +27,8 @@ export const nav: NavItem[] = [
   { label: 'Heute', path: '/', icon: ClipboardCheck, keywords: 'start jetzt fällig kontrolle erfassen messen temperatur', module: 'checks', group: 'top', tab: true, station: true },
   { label: 'Protokoll', path: '/protokoll', icon: ScrollText, keywords: 'einträge verlauf nachweis lücken kette', module: 'checks', group: 'top', tab: true },
   { label: 'Abweichungen', path: '/abweichungen', icon: TriangleAlert, keywords: 'maßnahme korrektur nachkontrolle grenzwert überschritten', module: 'deviations', group: 'top', tab: true },
-  { label: 'Plan', path: '/plan', icon: ListTodo, keywords: 'vorlagen geräte grenzwerte ruhetage zeitplan kontrollplan', module: 'plan', group: 'main' },
+  { label: 'Plan', path: '/plan', icon: ListTodo, keywords: 'vorlagen geräte grenzwerte ruhetage zeitplan kontrollplan standorte bereiche', module: 'plan', group: 'main' },
+  { label: 'Sensoren', path: '/sensoren', icon: Thermometer, keywords: 'fühler messwerte alarm temperatur logger schnittstelle token', module: 'plan', group: 'main' },
   { label: 'Team', path: '/team', icon: Users, keywords: 'mitarbeitende belehrung ifsg schulung pin personal', module: 'staff', group: 'main' },
   { label: 'Allergene', path: '/allergene', icon: Wheat, keywords: 'gerichte speisekarte allergenblatt kennzeichnung', module: 'allergens', group: 'main', station: true },
   { label: 'Lieferanten', path: '/lieferanten', icon: Truck, keywords: 'wareneingang lieferung händler', module: 'suppliers', group: 'main' },
@@ -51,7 +52,8 @@ export function stationAllows(pathname: string): boolean {
 export function navCount(path: string, c: OverviewCounts | undefined): number {
   if (!c) return 0;
   if (path === '/') return c.openDues ?? 0;
-  if (path === '/abweichungen') return c.openDeviations ?? 0;
+  if (path === '/abweichungen') return (c.openDeviations ?? 0) + (c.overdueFindings ?? 0);
+  if (path === '/sensoren') return c.sensorAlarms ?? 0;
   if (path === '/team') return c.staffDue ?? 0;
   return 0;
 }

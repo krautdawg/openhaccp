@@ -40,12 +40,17 @@ import { PlanPage } from './pages/haccp/plan/index.tsx';
 import { RecordPage } from './pages/haccp/record/index.tsx';
 import { SuppliersPage } from './pages/haccp/suppliers/index.tsx';
 import { TeamPage } from './pages/haccp/team/index.tsx';
+import { NotifySettingsPage, NotifyUnsubscribePage } from './pages/haccp/notify/index.tsx';
+import { SensorsPage } from './pages/haccp/sensors/index.tsx';
+import { StationsSettingsPage } from './pages/haccp/stations/index.tsx';
 
 export function App() {
   return (
     <Routes>
       {/* Inspector link: public, works signed in or out, never inside the shell. */}
       <Route path="/pruefung/:token" element={<InspectPage />} />
+      {/* Unsubscribe link of a notification mail: public, works signed in or out. */}
+      <Route path="/benachrichtigungen/abmelden" element={<NotifyUnsubscribePage />} />
       <Route path="*" element={<AdminApp />} />
     </Routes>
   );
@@ -101,6 +106,7 @@ function AdminApp() {
         <Route path="/allergene/:id?" element={<AllergensPage me={me.data} />} />
         <Route path="/haccp-konzept/*" element={<ConceptPage me={me.data} />} />
         <Route path="/export" element={<ExportPage me={me.data} />} />
+        <Route path="/sensoren/:id?" element={<SensorsPage me={me.data} />} />
         <Route path="/einrichtung" element={<OnboardingPage me={me.data} />} />
         <Route path="/aufgaben" element={<Tasks me={me.data} />} />
         {/* One route per list page: opening or closing a sheet must not remount the list (search text, selection). */}
@@ -117,6 +123,8 @@ function AdminApp() {
           <Route path="webhooks" element={<Webhooks me={me.data} />} />
           <Route path="felder" element={<CustomFieldSettings me={me.data} />} />
           <Route path="sicherheit" element={<SecuritySettings me={me.data} />} />
+          <Route path="benachrichtigungen" element={<NotifySettingsPage me={me.data} />} />
+          <Route path="stationen" element={<StationsSettingsPage me={me.data} />} />
           <Route path="zugaenge" element={<Users me={me.data} />} />
           <Route path="rollen" element={<Roles me={me.data} />} />
           <Route path="api" element={<ApiTokens me={me.data} />} />

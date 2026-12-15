@@ -11,7 +11,7 @@ describe('GET /overview/counts', () => {
     const { cookie } = await setupOrganization(ctx.app);
     const admin = client(ctx.app, { cookie });
     let c = (await admin.get('/overview/counts')).body;
-    expect(c).toEqual({ persons: 0, myTasks: 0, openTasks: 0, setup: { mfa: true, orgDetails: false, persons: false, users: false, haccp: false }, openDues: 0, missedDues: 0, openDeviations: 0, staffDue: 0 });
+    expect(c).toEqual({ persons: 0, myTasks: 0, openTasks: 0, setup: { mfa: true, orgDetails: false, persons: false, users: false, haccp: false }, openDues: 0, missedDues: 0, openDeviations: 0, staffDue: 0, openFindings: 0, overdueFindings: 0, sensorAlarms: 0 });
 
     await admin.patch('/organization', { street: 'Lindenweg 1', postalCode: '14542', city: 'Werder', email: 'info@example.org' });
     await admin.post('/persons', { lastName: 'Hoffmann', firstName: 'Clara' });

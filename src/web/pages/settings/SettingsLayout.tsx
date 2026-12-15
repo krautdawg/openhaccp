@@ -6,6 +6,8 @@ export function SettingsLayout({ me }: { me: Me }) {
   const tabs = [
     { to: '/einstellungen', label: 'Organisation', show: true },
     { to: '/einstellungen/sicherheit', label: 'Sicherheit', show: true },
+    { to: '/einstellungen/benachrichtigungen', label: 'Benachrichtigungen', show: !me.station },
+    { to: '/einstellungen/stationen', label: 'Stationen', show: me.permissions.settings !== 'none' },
     { to: '/einstellungen/email', label: 'E-Mail', show: me.permissions.communication !== 'none' },
     { to: '/einstellungen/felder', label: 'Felder', show: me.permissions.settings !== 'none' },
     { to: '/einstellungen/datenschutz', label: 'Datenschutz', show: me.permissions.persons !== 'none' },

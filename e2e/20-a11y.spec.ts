@@ -7,6 +7,7 @@ const ROUTES = [
   '/protokoll', '/abweichungen', '/plan', '/plan/vorlagen/neu', '/plan/geraete', '/plan/grenzwerte', '/plan/ruhetage', '/plan/einstellungen', '/team', '/lieferanten', '/allergene', '/haccp-konzept', '/export', '/einrichtung',
   '/einstellungen', '/einstellungen/email', '/einstellungen/datenschutz', '/einstellungen/export',
   '/einstellungen/felder', '/einstellungen/sicherheit', '/einstellungen/zugaenge', '/einstellungen/rollen', '/einstellungen/api', '/einstellungen/webhooks', '/einstellungen/protokoll', '/design',
+  '/sensoren', '/einstellungen/benachrichtigungen', '/einstellungen/stationen',
 ];
 
 /** Serious and critical WCAG 2.2 A/AA findings on the page as it is now. */

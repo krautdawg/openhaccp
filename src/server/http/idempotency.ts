@@ -14,6 +14,8 @@ export const IDEMPOTENT_ROUTES: Record<string, Module> = {
   // A double tap on Speichern must not record a check twice.
   '/api/v1/checks/entries': 'checks',
   '/api/v1/checks/entries/:id/corrections': 'checks',
+  // The offline queue retries photo uploads with the same key (design.md of haccp-wave-2, §3).
+  '/api/v1/checks/files': 'checks',
 };
 const TTL_HOURS = 24;
 

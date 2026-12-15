@@ -41,6 +41,13 @@ import { conceptRoutes } from './routes/haccp/concept.ts';
 import { exportRoutes } from './routes/haccp/exports.ts';
 import { inspectRoutes } from './routes/haccp/inspect.ts';
 import { packRoutes } from './routes/haccp/packs.ts';
+import { syncRoutes } from './routes/haccp/sync.ts';
+import { siteRoutes } from './routes/haccp/sites.ts';
+import { findingRoutes } from './routes/haccp/findings.ts';
+import { notifyRoutes } from './routes/haccp/notify.ts';
+import { sensorRoutes } from './routes/haccp/sensors.ts';
+import { ingestRoutes } from './routes/haccp/ingest.ts';
+import { manifestRoutes } from './routes/manifest.ts';
 import { BRAND } from '../shared/brand.ts';
 
 declare module 'fastify' {
@@ -97,7 +104,7 @@ export async function buildApp(db: Db, opts: { logger?: boolean; serveWeb?: bool
     openapi: {
       openapi: '3.1.0',
       info: { title: `${BRAND.name} API`, version: '1', description: `${BRAND.tagline}. Jede Aktion der Oberfläche ist auch über diese API möglich. Fehler im Format RFC 9457. POST-Anfragen an Routen, die in IDEMPOTENT_ROUTES (src/server/http/idempotency.ts) stehen, brauchen den Header \`Idempotency-Key\` (8 bis 200 Zeichen): Eine Wiederholung mit demselben Schlüssel und demselben Inhalt liefert 24 Stunden lang die erste Antwort (Header \`Idempotent-Replayed: true\`).` },
-      components: { securitySchemes: { session: { type: 'apiKey', in: 'cookie', name: 'ov_session' }, token: { type: 'http', scheme: 'bearer', description: 'API-Schlüssel aus den Einstellungen (ov_…)' } } },
+      components: { securitySchemes: { session: { type: 'apiKey', in: 'cookie', name: 'ov_session' }, token: { type: 'http', scheme: 'bearer', description: 'API-Schlüssel aus den Einstellungen (ov_…)' }, sensorToken: { type: 'http', scheme: 'bearer', description: 'Token einer Messquelle (ohs_…), nur für POST /ingest/readings' } } },
       security: [{ session: [] }, { token: [] }],
     },
     transform: jsonSchemaTransform,
@@ -148,6 +155,8 @@ export async function buildApp(db: Db, opts: { logger?: boolean; serveWeb?: bool
     if (config.demoMode && !['GET', 'HEAD', 'OPTIONS'].includes(req.method) && (upload || DEMO_LOCKED.test(req.routeOptions.url ?? req.url))) {
       throw new Problem(403, 'demo', 'In der Demo ist das gesperrt.', 'Zugänge, Rollen, API-Schlüssel, Uploads und Mailserver-Einstellungen lassen sich in der öffentlichen Demo nicht ändern.');
     }
+    // Sensor ingest authenticates with the source's own token in its handler: no session, no API key (design.md §4).
+    if ((req.routeOptions.url ?? '') === '/api/v1/ingest/readings') return;
     req.actor = await actorFromRequest(db, req, reply);
   });
   registerIdempotency(app, db);
@@ -183,9 +192,17 @@ export async function buildApp(db: Db, opts: { logger?: boolean; serveWeb?: bool
       await api.register(exportRoutes);
       await api.register(inspectRoutes);
       await api.register(packRoutes);
+      // haccp-wave-2 lane files (design.md §8): W0 registers them, the lanes fill them.
+      await api.register(syncRoutes);
+      await api.register(siteRoutes);
+      await api.register(findingRoutes);
+      await api.register(notifyRoutes);
+      await api.register(sensorRoutes);
+      await api.register(ingestRoutes);
     },
     { prefix: '/api/v1' },
   );
+  await app.register(manifestRoutes);
 
   const serveWeb = opts.serveWeb ?? existsSync(config.webDist);
   // The SPA shell is served from memory, so the robots meta can follow ALLOW_INDEXING (index.html carries noindex).

@@ -58,7 +58,19 @@ export const PERSON_EXPORT: Record<string, string> = {
 /** Technical columns; `custom` goes out as its own section (Weitere Angaben). */
 /** Tables that link to a person: each is in the Art. 15 export, or listed here with the reason (a test checks it). */
 /** A product that adds a table pointing at person adds it to the export below and here. */
-export const ART15_TABLES = ['person', 'consent', 'delivery', 'file', 'task', 'staff_record', 'check_entry', 'app_user'];
+export const ART15_TABLES = ['person', 'consent', 'delivery', 'file', 'task', 'staff_record', 'check_entry', 'app_user', 'notification_pref', 'notification'];
+/**
+ * Wave 2 tables without a person column (the GDPR test checks they have no foreign key to person): account data or
+ * operational data. finding.responsible is free text and, like dish_version.responsible, not searched.
+ */
+export const NO_PERSON_REFERENCE: Record<string, string> = {
+  sync_receipt: 'account data (device id, account, result), pruned after 30 days',
+  station_profile: 'a station account bound to a site and languages, no person',
+  sensor_source: 'a sensor bound to a unit',
+  sensor_reading: 'measured values of a sensor',
+  sensor_alarm: 'alarms of a sensor',
+  finding: 'free-text responsible, not searched (as dish_version.responsible)',
+};
 export const ART15_NOT_EXPORTED: Record<string, string> = { erasure_log: 'records only that an erasure happened (ids), kept to repeat it after a restore' };
 
 /** A PIN hash says nothing about the person; the export states only whether a PIN is set. */
@@ -171,6 +183,14 @@ export const privacyRoutes: FastifyPluginAsyncZod = async (app) => {
       db.selectFrom('check_entry as e').innerJoin('check_template as t', 't.id', 'e.template_id').leftJoin('equipment as q', 'q.id', 'e.equipment_id').select(['e.seq', 't.name as template', 'q.name as equipment', 'e.performed_at', 'e.outcome', 'e.late']).where('e.performed_by_person_id', '=', p.id).orderBy('e.seq').execute(),
       db.selectFrom('app_user').select(['id', 'name', 'email', 'status']).where('person_id', '=', p.id).execute(),
     ]);
+    // Notification settings and mails of the linked account (last 90 days; bodies describe the business, not the person).
+    const accountIds = accounts.map((a) => a.id);
+    const [prefs, notifications] = accountIds.length
+      ? await Promise.all([
+          db.selectFrom('notification_pref').select(['kind as Art', 'enabled as Eingeschaltet', 'updated_at as Geändert']).where('user_id', 'in', accountIds).execute(),
+          db.selectFrom('notification').select(['kind as Art', 'subject as Betreff', 'status as Status', 'created_at as Erstellt', 'sent_at as Gesendet']).where('user_id', 'in', accountIds).where('created_at', '>=', new Date(Date.now() - 90 * 86_400_000)).orderBy('created_at').execute(),
+        ])
+      : [[], []];
     const roles = accounts.length ? await db.selectFrom('role_grant').innerJoin('role', 'role.id', 'role_grant.role_id').select(['role_grant.user_id', 'role.name']).where('role_grant.user_id', 'in', accounts.map((a) => a.id)).execute() : [];
     const auditRows = await db.selectFrom('audit_event').select(['at as Zeit', 'action as Aktion', 'actor_label as Von', 'diff as Änderung']).where('organization_id', '=', actor.organizationId).where('entity_id', '=', p.id).orderBy('id').execute();
     const sections: [string, Row[]][] = [
@@ -183,6 +203,8 @@ export const privacyRoutes: FastifyPluginAsyncZod = async (app) => {
       ['Kontrollen', entries.map((e) => ({ Nummer: e.seq, Kontrolle: e.template, Gerät: e.equipment, Zeitpunkt: e.performed_at.toISOString(), Ergebnis: OUTCOME[e.outcome], Nachgetragen: e.late ? 'ja' : null }))],
       ['Zugang', accounts.map((a) => ({ Name: a.name, 'E-Mail': a.email, Status: a.status, Rollen: roles.filter((r) => r.user_id === a.id).map((r) => r.name).join(', ') }))],
       ['E-Mails', mails as Row[]],
+      ['Benachrichtigungen (Einstellungen)', prefs as Row[]],
+      ['Benachrichtigungen (gesendet)', notifications as Row[]],
       ['Dateien', files as Row[]],
       ['Protokoll', auditRows as Row[]],
     ];

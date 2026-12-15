@@ -35,6 +35,10 @@ export const me = z.object({
   staffPersonId: z.uuid().nullable().default(null),
   /** A shared-device account (only the Station role): the app shows Heute and Allergene only. */
   station: z.boolean().default(false),
+  /** Wave 2: the linked person's capture language, or null (German). */
+  staffLanguage: z.enum(['de', 'en', 'tr', 'pl', 'ro', 'uk', 'ar']).nullable().default(null),
+  /** Wave 2: site and languages of a station account; null for every other account or a station without profile. */
+  stationProfile: z.object({ siteId: z.uuid(), defaultLanguage: z.enum(['de', 'en', 'tr', 'pl', 'ro', 'uk', 'ar']), languages: z.array(z.enum(['de', 'en', 'tr', 'pl', 'ro', 'uk', 'ar'])) }).nullable().default(null),
 });
 
 /** Answer of a password login when the account uses TOTP: no session yet, only a short-lived ticket. */
@@ -86,5 +90,9 @@ export const overviewCounts = z.object({
   openDeviations: z.number().int().nullable().default(null),
   /** Active staff with a record due within 30 days, overdue or missing; null without read access to staff. */
   staffDue: z.number().int().nullable().default(null),
+  /** Wave 2: open and overdue findings (null without read access to deviations), open sensor alarms (null without plan). */
+  openFindings: z.number().int().nullable().default(null),
+  overdueFindings: z.number().int().nullable().default(null),
+  sensorAlarms: z.number().int().nullable().default(null),
 });
 export type OverviewCounts = z.infer<typeof overviewCounts>;

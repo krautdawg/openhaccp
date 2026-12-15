@@ -449,6 +449,9 @@ export const accessRoutes: FastifyPluginAsyncZod = async (app) => {
         missedDues: can(actor, 'checks', 'read') ? haccp!.missedDues : null,
         openDeviations: can(actor, 'deviations', 'read') ? haccp!.openDeviations : null,
         staffDue: can(actor, 'staff', 'read') ? await staffDueCount(db, org, today) : null,
+        openFindings: can(actor, 'deviations', 'read') ? haccp!.openFindings : null,
+        overdueFindings: can(actor, 'deviations', 'read') ? haccp!.overdueFindings : null,
+        sensorAlarms: can(actor, 'plan', 'read') && haccp ? haccp.sensorAlarms : null,
         // Critical actions (new accesses, roles, exports) need the second factor, so it comes first for whoever does them.
         setup: { mfa: actor.mfa && (actor.mfa.required || level(actor, 'settings') === 'write') ? actor.mfa.enrolled : null, orgDetails: !!(o.street && o.postal_code && o.city && o.email), persons: persons === null ? null : persons > 0, users: users === null ? null : users > 1, haccp: settings === null ? null : !!settings?.onboarded_at },
       };

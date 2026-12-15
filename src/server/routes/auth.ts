@@ -1,4 +1,5 @@
 import { BRAND } from '../../shared/brand.ts';
+import { isLang, type Lang } from '../../shared/haccp/i18n.ts';
 import { randomBytes } from 'node:crypto';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { sql } from 'kysely';
@@ -35,6 +36,9 @@ async function meOf(db: Db, user: AppUser, grants?: Grant[], session?: Actor['mf
   const org = await db.selectFrom('organization').selectAll().where('id', '=', user.organization_id).executeTakeFirstOrThrow();
   const g = grants ?? (await loadGrants(db, user.id));
   const actor = { kind: 'user' as const, id: user.id, userId: user.id, name: user.name, organizationId: org.id, grants: g };
+  const station = isStation(actor);
+  const language = user.person_id ? (await db.selectFrom('person').select('preferred_language').where('id', '=', user.person_id).executeTakeFirst())?.preferred_language : null;
+  const profile = station ? await db.selectFrom('station_profile').select(['site_id', 'default_language', 'languages']).where('user_id', '=', user.id).executeTakeFirst() : undefined;
   return {
     id: user.id,
     name: user.name,
@@ -47,7 +51,9 @@ async function meOf(db: Db, user: AppUser, grants?: Grant[], session?: Actor['mf
     mfa: { required: !config.demoMode && !org.is_demo && mfaRequired(g), enrolled: config.demoMode || org.is_demo || !!user.totp_enabled_at || user.passkey_count > 0 || !!session?.oidc, oidc: !!session?.oidc, totp: !!user.totp_enabled_at, passkey: user.passkey_count > 0 },
     overviewLayout: user.overview_layout as { order: string[]; hidden: string[] },
     staffPersonId: user.person_id,
-    station: isStation(actor),
+    station,
+    staffLanguage: isLang(language) ? language : null,
+    stationProfile: profile ? { siteId: profile.site_id, defaultLanguage: profile.default_language as Lang, languages: profile.languages.filter(isLang) } : null,
   };
 }
 

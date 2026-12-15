@@ -12,6 +12,9 @@ import { endOidcMfaSessions } from './auth/session.ts';
 import { replayErasures } from './gdpr/service.ts';
 import { pruneIdempotencyKeys } from './http/idempotency.ts';
 import { generateDueForAll } from './haccp/due.ts';
+import { pruneNotifyAndSync } from './haccp/prune.ts';
+import { runNotifications, sendNotifications } from './notify/index.ts';
+import { installCommonForAll } from './packs/install.ts';
 
 assertDataKey();
 // Every start applies pending migrations first (one migrator at a time, see migrate.ts): a deploy needs no manual step.
@@ -54,6 +57,9 @@ if (config.demoMode) {
 
 await app.listen({ port: config.port, host: '0.0.0.0' });
 
+// Onboarded organisations from before wave 2 get the common templates (Vorfall melden, Betriebsbegehung) once.
+await installCommonForAll(db).then((n) => n && app.log.info(`common templates installed for ${n} organisations`), (err) => app.log.error(err));
+
 // Housekeeping, hourly. A product adds its own date-driven work here.
 const refresh = () =>
   Promise.all([
@@ -61,11 +67,17 @@ const refresh = () =>
     pruneIdempotencyKeys(db),
     pruneWebhookDeliveries(db),
     pruneJobs(db),
+    // Notifications after 90 days, sync receipts after 30 days.
+    pruneNotifyAndSync(db),
     // Today's dues for every organisation, then open dues whose window closed become missed.
     generateDueForAll(db).then((r) => r.missed && app.log.info(`${r.missed} dues missed`)),
   ]).catch((err) => app.log.error(err));
 await refresh();
 setInterval(refresh, 60 * 60 * 1000).unref();
+// E-mail notifications every five minutes: collect triggers into the outbox, then send it (design.md §7).
+const notify = () => runNotifications(db).then(() => sendNotifications(db)).catch((err) => app.log.error(err));
+void notify();
+setInterval(notify, 5 * 60 * 1000).unref();
 startMailWorker(db, config.publicUrl, (err) => app.log.error(err));
 startJobWorker(db, (err) => app.log.error(err));
 startWebhookWorker(db, (err) => app.log.error(err));

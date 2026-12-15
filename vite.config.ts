@@ -10,5 +10,5 @@ export default defineConfig({
     { name: 'brand', transformIndexHtml: (html) => html.replaceAll('%BRAND_NAME%', BRAND.name).replaceAll('%BRAND_THEME%', BRAND.themeColor).replaceAll('%BRAND_FAVICON%', BRAND.favicon) },
   ],
   build: { outDir: '../../dist/web', emptyOutDir: true },
-  server: { port: 5173, proxy: { '/api': 'http://localhost:3401' } },
+  server: { port: 5173, proxy: { '/api': 'http://localhost:3401', '/manifest.webmanifest': 'http://localhost:3401' } },
 });

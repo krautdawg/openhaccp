@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { config } from '../src/server/config.ts';
-import { seedDemo, wipe } from '../src/server/demo/seed.ts';
+import { seedDemo, seedDemoContent, wipe } from '../src/server/demo/seed.ts';
+import { verifyChain } from '../src/server/haccp/chain.ts';
 import { migrate } from '../src/server/migrate.ts';
 import { testDbUrl } from './global-setup.ts';
 import { client, reset, setupOrganization, testApp } from './helpers.ts';
@@ -11,17 +12,48 @@ beforeEach(() => reset(ctx.db));
 
 describe('demo mode', () => {
   it('loads the demo organisation, refuses a second load without reset, and never touches real data', async () => {
-    const r = await seedDemo(ctx.db, { persons: 12 });
-    expect(r.persons).toBe(12);
-    expect((await ctx.db.selectFrom('organization').select('is_demo').executeTakeFirstOrThrow()).is_demo).toBe(true);
-    expect((await ctx.db.selectFrom('task').select('id').execute()).length).toBeGreaterThan(0);
-    await expect(seedDemo(ctx.db, { persons: 12 })).rejects.toThrow(/schon geladen/);
-    await seedDemo(ctx.db, { reset: true, persons: 5 });
-    expect(await ctx.db.selectFrom('person').select('id').execute()).toHaveLength(5);
+    const r = await seedDemo(ctx.db);
+    expect(r.skipped).toBe(false);
+    const org = await ctx.db.selectFrom('organization').select(['id', 'name', 'is_demo']).executeTakeFirstOrThrow();
+    expect(org).toMatchObject({ name: 'Demo-Imbiss', is_demo: true });
+    await expect(seedDemo(ctx.db)).rejects.toThrow(/schon geladen/);
+    await seedDemo(ctx.db, { reset: true });
+    expect(await ctx.db.selectFrom('organization').select('id').execute()).toHaveLength(1);
 
     await reset(ctx.db);
     await setupOrganization(ctx.app);
     await expect(seedDemo(ctx.db, { reset: true })).rejects.toThrow(/echte Daten/);
+  }, 120_000);
+
+  it('fills any organisation with a credible kitchen: 14 days, two deviations, a late and a corrected entry, chain intact', async () => {
+    const { cookie, me } = await setupOrganization(ctx.app, { organizationName: 'Staging-Küche' });
+    const org: string = me.organization.id;
+    const r = await seedDemoContent(ctx.db, org);
+    expect(r.skipped).toBe(false);
+    expect(r.entries).toBeGreaterThan(80);
+
+    const entries = await ctx.db.selectFrom('check_entry').select(['performed_at', 'recorded_at', 'late', 'corrects_entry_id', 'outcome', 'via', 'due_id']).where('organization_id', '=', org).execute();
+    const days = new Set(entries.map((e) => e.performed_at.toISOString().slice(0, 10)));
+    expect(days.size).toBeGreaterThanOrEqual(13);
+    expect(entries.filter((e) => e.late)).toHaveLength(1);
+    expect(entries.filter((e) => e.corrects_entry_id)).toHaveLength(1);
+    expect(entries.every((e) => e.via === 'station' && e.recorded_at >= e.performed_at)).toBe(true);
+    const devs = await ctx.db.selectFrom('deviation').select('status').where('organization_id', '=', org).execute();
+    expect(devs.map((d) => d.status).sort()).toEqual(['closed', 'open']);
+    expect((await verifyChain(ctx.db, org)).ok).toBe(true);
+
+    expect(await ctx.db.selectFrom('person').select('id').where('organization_id', '=', org).where('is_staff', '=', true).where('pin_hash', 'is not', null).execute()).toHaveLength(4);
+    expect(await ctx.db.selectFrom('supplier').select('id').where('organization_id', '=', org).execute()).toHaveLength(3);
+    expect((await ctx.db.selectFrom('dish').select('id').where('organization_id', '=', org).execute()).length).toBeGreaterThanOrEqual(4);
+    expect((await ctx.db.selectFrom('haccp_concept_version').select('status').where('organization_id', '=', org).executeTakeFirstOrThrow()).status).toBe('released');
+    // The owner can record right away (linked person) and Heute has today's dues.
+    const owner = client(ctx.app, { cookie });
+    expect((await owner.get('/overview/counts')).body.setup.haccp).toBe(true);
+    expect(await ctx.db.selectFrom('check_due').select('id').where('organization_id', '=', org).execute()).not.toHaveLength(0);
+
+    // Seeding again is a no-op.
+    expect(await seedDemoContent(ctx.db, org)).toEqual({ skipped: true, entries: 0 });
+    expect(await ctx.db.selectFrom('check_entry').select('id').where('organization_id', '=', org).execute()).toHaveLength(entries.length);
   }, 120_000);
 
   it('locks account and upload routes in the public demo', async () => {

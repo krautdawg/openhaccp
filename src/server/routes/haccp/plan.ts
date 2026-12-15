@@ -27,7 +27,7 @@ import {
 import { audit, diffOf } from '../../audit.ts';
 import { requireActor } from '../../auth/session.ts';
 import type { CheckTemplateTable, ClosedDayTable, Db, EquipmentTable, HaccpSettingsTable, LimitProfileTable } from '../../db.ts';
-import { regenerateDue } from '../../haccp/due.ts';
+import { orgDay, regenerateDue } from '../../haccp/due.ts';
 import { looserThanAllowed } from '../../haccp/limits.ts';
 import { assertIfMatch, setETag, versionOf } from '../../http/concurrency.ts';
 import { notFound, Problem } from '../../http/problem.ts';
@@ -373,6 +373,8 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
     const b = req.body;
     const org = actor.organizationId;
     if (b.kind === 'dates' && b.dateTo < b.dateFrom) throw invalid('dateTo', 'Das Ende liegt vor dem Beginn.');
+    // A closed day turns a gap into "Ruhetag" in the record: only today and later, never for days already past.
+    if (b.kind === 'dates' && b.dateFrom < (await orgDay(db, org))) throw invalid('dateFrom', 'Ruhetage gehen nur ab heute. Vergangene Tage bleiben, wie sie protokolliert sind.');
     const row = await db.transaction().execute(async (tx) => {
       if (b.kind === 'weekly' && (await tx.selectFrom('closed_day').select('id').where('organization_id', '=', org).where('kind', '=', 'weekly').where('weekday', '=', b.weekday).executeTakeFirst())) throw new Problem(409, 'conflict', 'Dieser Wochentag ist schon Ruhetag.');
       const r = await tx.insertInto('closed_day').values({ organization_id: org, kind: b.kind, weekday: b.kind === 'weekly' ? b.weekday : null, date_from: b.kind === 'dates' ? b.dateFrom : null, date_to: b.kind === 'dates' ? b.dateTo : null, reason: b.reason || null, created_by: actor.userId }).returningAll().executeTakeFirstOrThrow();

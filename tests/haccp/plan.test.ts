@@ -192,6 +192,14 @@ describe('closed days and settings', () => {
     expect(await auditRows('closed_day.deleted')).toHaveLength(1);
   });
 
+  it('refuses a closed day in the past (it would hide gaps in the record)', async () => {
+    const today = await orgDay(ctx.db, k.org);
+    const yesterday = new Date(Date.parse(`${today}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+    const res = await k.as('owner').post('/plan/closed-days', { kind: 'dates', dateFrom: yesterday, dateTo: today });
+    expect(res.status).toBe(400);
+    expect(res.body.errors[0].field).toBe('dateFrom');
+  });
+
   it('refuses the same weekday twice', async () => {
     expect((await k.as('owner').post('/plan/closed-days', { kind: 'weekly', weekday: 1 })).status).toBe(201);
     expect((await k.as('owner').post('/plan/closed-days', { kind: 'weekly', weekday: 1 })).status).toBe(409);

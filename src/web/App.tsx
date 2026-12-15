@@ -29,9 +29,26 @@ import { SecuritySettings } from './pages/settings/SecuritySettings.tsx';
 import { SettingsLayout } from './pages/settings/SettingsLayout.tsx';
 import { Users } from './pages/settings/Users.tsx';
 import { Webhooks } from './pages/settings/Webhooks.tsx';
+import { AllergensPage } from './pages/haccp/allergens/index.tsx';
+import { TodayPage } from './pages/haccp/capture/index.tsx';
+import { ConceptPage } from './pages/haccp/concept/index.tsx';
+import { DeviationsPage } from './pages/haccp/deviations/index.tsx';
+import { ExportPage } from './pages/haccp/export/index.tsx';
+import { InspectPage } from './pages/haccp/inspect/index.tsx';
+import { OnboardingPage } from './pages/haccp/onboarding/index.tsx';
+import { PlanPage } from './pages/haccp/plan/index.tsx';
+import { RecordPage } from './pages/haccp/record/index.tsx';
+import { SuppliersPage } from './pages/haccp/suppliers/index.tsx';
+import { TeamPage } from './pages/haccp/team/index.tsx';
 
 export function App() {
-  return <AdminApp />;
+  return (
+    <Routes>
+      {/* Inspector link: public, works signed in or out, never inside the shell. */}
+      <Route path="/pruefung/:token" element={<InspectPage />} />
+      <Route path="*" element={<AdminApp />} />
+    </Routes>
+  );
 }
 
 function AdminApp() {
@@ -73,7 +90,18 @@ function AdminApp() {
   return (
     <Routes>
       <Route element={<Shell me={me.data} demo={!!cfg.data?.demo || me.data.organization.isDemo} />}>
-        <Route index element={<Overview me={me.data} />} />
+        {/* Heute replaces the overview at /; the chassis overview stays reachable at /uebersicht. */}
+        <Route index element={<TodayPage me={me.data} />} />
+        <Route path="/uebersicht" element={<Overview me={me.data} />} />
+        <Route path="/protokoll/:id?" element={<RecordPage me={me.data} />} />
+        <Route path="/abweichungen/:id?" element={<DeviationsPage me={me.data} />} />
+        <Route path="/plan/*" element={<PlanPage me={me.data} />} />
+        <Route path="/team/:id?" element={<TeamPage me={me.data} />} />
+        <Route path="/lieferanten/:id?" element={<SuppliersPage me={me.data} />} />
+        <Route path="/allergene/:id?" element={<AllergensPage me={me.data} />} />
+        <Route path="/haccp-konzept/*" element={<ConceptPage me={me.data} />} />
+        <Route path="/export" element={<ExportPage me={me.data} />} />
+        <Route path="/einrichtung" element={<OnboardingPage me={me.data} />} />
         <Route path="/aufgaben" element={<Tasks me={me.data} />} />
         {/* One route per list page: opening or closing a sheet must not remount the list (search text, selection). */}
         <Route path="/personen/:id?" element={<Persons me={me.data} />} />
@@ -94,7 +122,7 @@ function AdminApp() {
           <Route path="api" element={<ApiTokens me={me.data} />} />
           <Route path="protokoll" element={<AuditLog />} />
         </Route>
-        {/* Right after signing in the app is still on /anmelden: go on to the overview. */}
+        {/* Right after signing in the app is still on /anmelden: go on to Heute. */}
         <Route path="/anmelden" element={<Navigate to="/" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

@@ -8,9 +8,8 @@ test('tasks: add a task for myself, see it on the overview, tick it off', async 
   await form.getByLabel('Aufgabe').fill('Raumplan für 2027 abstimmen');
   await form.getByRole('button', { name: 'Aufgabe anlegen' }).click();
   await expect(page.getByRole('list', { name: 'Aufgaben' })).toContainText('Raumplan für 2027 abstimmen');
-  await page.goto('/');
-  // The rail counts the open task assigned to me.
-  await expect(page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Aufgaben 1 offen' })).toBeVisible();
+  // Aufgaben left the navigation in OpenHACCP; the chassis overview still lists my tasks.
+  await page.goto('/uebersicht');
   const mine = page.getByRole('list', { name: 'Deine Aufgaben' });
   await mine.getByRole('checkbox', { name: 'Raumplan für 2027 abstimmen erledigt' }).click();
   // Done tasks leave "Deine Aufgaben" and show under "Erledigt".

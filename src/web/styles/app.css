@@ -621,6 +621,8 @@ input[type='range'] { accent-color: var(--accent); }
   .tabbar [aria-current='page'] { color: var(--accent); background: var(--accent-soft); }
   .tabbar [aria-current='page']::before { content: ''; position: absolute; top: -1.5px; left: 0; right: 0; height: var(--clip); background: var(--accent); }
   .main main { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
+  /* Open work on a tab: a plain number beside the icon, ink on paper (never a coloured dot alone). */
+  .tabbar .tab-count { position: absolute; top: var(--s-1); left: calc(50% + 12px); min-width: 20px; padding: 0 4px; font-size: var(--text-xs); line-height: 18px; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--paper); border: 1px solid var(--ink-2); border-radius: var(--radius); }
   .job-tray { bottom: calc(var(--tabbar-h) + var(--s-4) + env(safe-area-inset-bottom)); }
 }
 .tab-sheet-list { list-style: none; margin: calc(-1 * var(--s-3)) 0 0; padding: 0; }

@@ -11,7 +11,8 @@ test('first run: set up the organisation, use the command palette, rename it, lo
   await page.getByLabel('Passwort').fill('korrekt-pferd-batterie');
   await page.getByRole('button', { name: 'Organisation anlegen' }).click();
 
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Erika');
+  // Heute is the start page; the rail names who is signed in.
+  await expect(page.locator('.rail-org')).toContainText('Erika');
 
   await page.keyboard.press('Control+k');
   await page.getByRole('combobox', { name: 'Befehl oder Suche' }).fill('einst');
@@ -29,7 +30,8 @@ test('first run: set up the organisation, use the command palette, rename it, lo
   await page.getByLabel('E-Mail').fill('erika@example.org');
   await page.getByLabel('Passwort').fill('korrekt-pferd-batterie');
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Erika');
+  // Heute is the start page; the rail names who is signed in.
+  await expect(page.locator('.rail-org')).toContainText('Erika');
 
   // Admins must use a second factor: the banner asks for it until it is set up.
   await expect(page.getByRole('note').filter({ hasText: 'zweitem Faktor' })).toBeVisible();

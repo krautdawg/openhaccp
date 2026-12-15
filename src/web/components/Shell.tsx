@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { LayoutGrid, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, UserPlus, Users } from 'lucide-react';
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api.ts';
 import { useMenuFlip } from '../lib/hooks.ts';
-import { nav, NAV_GROUPS, navCount, type NavItem } from '../lib/nav.ts';
-import { waitingRows } from '../lib/waiting.ts';
+import { navCount, navFor, NAV_GROUPS, stationAllows, type NavItem } from '../lib/nav.ts';
 import type { Command } from '../lib/commands.ts';
 import type { Me, OverviewCounts } from '../../shared/auth.ts';
 import { CommandPalette } from './CommandPalette.tsx';
@@ -65,21 +64,24 @@ export function Shell({ me, demo }: { me: Me; demo: boolean }) {
     navigate('/anmelden');
   }, [qc, navigate]);
 
-  const items = useMemo(() => nav.filter((n) => !n.module || me.permissions[n.module] !== 'none'), [me.permissions]);
-  const count = (n: NavItem) => (n.path === '/' ? waitingRows(counts).length : navCount(n.path, counts));
+  const items = useMemo(() => navFor(me.permissions, me.station), [me.permissions, me.station]);
+  const count = (n: NavItem) => navCount(n.path, counts);
   const inGroup = (g: NavItem['group']) => items.filter((n) => n.group === g);
-  // "Mehr" holds everything the tabs do not: Aufgaben, the other modules, Einstellungen.
-  const more = items.filter((n) => n.path !== '/' && n.path !== '/personen');
-  const under = (n: NavItem) => n.path !== '/' && (location.pathname === n.path || location.pathname.startsWith(`${n.path}/`));
-  const tabCurrent = location.pathname === '/' ? 'start' : location.pathname.startsWith('/personen') ? 'personen' : 'mehr';
+  const under = (n: NavItem) => (n.path === '/' ? location.pathname === '/' : location.pathname === n.path || location.pathname.startsWith(`${n.path}/`));
+  // Tabs come from the nav's `tab` flag; "Mehr" holds every other entry, so each rail route stays reachable on a phone.
+  const tabs = items.filter((n) => n.tab || (me.station && n.station));
+  const more = items.filter((n) => !tabs.includes(n));
+  const inMore = !tabs.some(under);
   const commands = useMemo<Command[]>(
     () => [
       ...items.map((n) => ({ id: `nav-${n.path}`, label: n.label, hint: 'Gehe zu', icon: n.icon, keywords: n.keywords, run: () => navigate(n.path) })),
-      ...(me.permissions.persons === 'write' ? [{ id: 'new-person', label: 'Person anlegen', icon: UserPlus, keywords: 'neu hinzufügen', run: () => navigate('/personen?neu=1') }] : []),
       { id: 'logout', label: 'Abmelden', icon: LogOut, keywords: 'logout ausloggen', run: () => void logout() },
     ],
-    [items, navigate, logout, me.permissions.persons],
+    [items, navigate, logout],
   );
+
+  // A station account (shared kitchen device) sees Heute and Allergene only; every other route goes to Heute.
+  if (me.station && !stationAllows(location.pathname)) return <Navigate to="/" replace />;
 
   return (
     <div className="shell" data-rail={collapsed ? 'collapsed' : undefined}>
@@ -134,9 +136,13 @@ export function Shell({ me, demo }: { me: Me; demo: boolean }) {
         </main>
       </div>
       <nav className="tabbar" aria-label="Hauptbereiche">
-        <Link to="/" aria-current={tabCurrent === 'start' ? 'page' : undefined}><LayoutGrid size={20} aria-hidden />Übersicht</Link>
-        {items.some((n) => n.path === '/personen') && <Link to="/personen" aria-current={tabCurrent === 'personen' ? 'page' : undefined}><Users size={20} aria-hidden />Personen</Link>}
-        <button aria-haspopup="dialog" aria-expanded={tabSheet === 'mehr'} aria-current={tabCurrent === 'mehr' ? 'page' : undefined} onClick={() => setTabSheet('mehr')}><Menu size={20} aria-hidden />Mehr</button>
+        {tabs.map((n) => (
+          <Link key={n.path} to={n.path} aria-current={under(n) ? 'page' : undefined}>
+            <n.icon size={20} aria-hidden />{n.label}
+            {count(n) > 0 && <span className="tab-count">{count(n)}<span className="sr-only"> offen</span></span>}
+          </Link>
+        ))}
+        {more.length > 0 && <button aria-haspopup="dialog" aria-expanded={tabSheet === 'mehr'} aria-current={inMore ? 'page' : undefined} onClick={() => setTabSheet('mehr')}><Menu size={20} aria-hidden />Mehr</button>}
       </nav>
       <Sheet title="Mehr" open={tabSheet !== null} onClose={() => setTabSheet(null)}>
         <ul className="tab-sheet-list">

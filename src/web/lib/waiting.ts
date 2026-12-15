@@ -10,15 +10,20 @@ export interface WaitingRow {
 
 const n = (count: number, one: string, many: string) => (count === 1 ? one : many.replace('#', String(count)));
 
-/** "Jetzt dran" on the overview: one row per kind of waiting work, built from the counts. Its length is the overview's rail count. */
+/**
+ * "Jetzt dran" on Heute: one row per kind of waiting work, built from the counts (null = no read access, no row).
+ * Order: what endangers food first, then the record, then the team, then setup.
+ */
 export function waitingRows(c: OverviewCounts | undefined): WaitingRow[] {
   if (!c) return [];
   const rows: WaitingRow[] = [];
-  if (c.myTasks) rows.push({ key: 'tasks', what: n(c.myTasks, '1 Aufgabe für Dich', '# Aufgaben für Dich'), why: 'Offen und Dir zugewiesen.', to: '/aufgaben', action: 'Ansehen' });
+  if (c.openDeviations) rows.push({ key: 'deviations', what: n(c.openDeviations, '1 offene Abweichung', '# offene Abweichungen'), why: 'Maßnahme ist notiert, der Abschluss fehlt noch.', to: '/abweichungen', action: 'Abschließen' });
+  if (c.missedDues) rows.push({ key: 'missed', what: n(c.missedDues, '1 versäumte Kontrolle', '# versäumte Kontrollen'), why: 'In den letzten 7 Tagen nicht erfasst. Das bleibt als Lücke im Protokoll sichtbar.', to: '/protokoll', action: 'Ansehen' });
+  if (c.staffDue) rows.push({ key: 'staff', what: n(c.staffDue, '1 Person braucht einen Nachweis', '# Personen brauchen einen Nachweis'), why: 'Belehrung oder Schulung fällig, bald fällig oder nicht erfasst.', to: '/team', action: 'Ansehen' });
   const steps = [
+    { label: 'Betriebsart wählen', done: c.setup.haccp, to: '/einrichtung' },
     { label: 'Zweiten Faktor einrichten', done: c.setup.mfa, to: '/einstellungen/sicherheit' },
-    { label: 'Anschrift und E-Mail der Organisation eintragen', done: c.setup.orgDetails, to: '/einstellungen' },
-    { label: 'erste Personen erfassen', done: c.setup.persons, to: '/personen?neu=1' },
+    { label: 'Anschrift und E-Mail des Betriebs eintragen', done: c.setup.orgDetails, to: '/einstellungen' },
     { label: 'weitere Zugänge einrichten', done: c.setup.users, to: '/einstellungen/zugaenge' },
   ].filter((s) => s.done !== null);
   const open = steps.filter((s) => !s.done);

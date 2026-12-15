@@ -3,7 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './helpers.ts';
 
 const ROUTES = [
-  '/', '/aufgaben', '/personen', '/kommunikation', '/dokumente',
+  '/', '/uebersicht', '/aufgaben', '/personen', '/kommunikation', '/dokumente',
+  '/protokoll', '/abweichungen', '/plan', '/team', '/lieferanten', '/allergene', '/haccp-konzept', '/export', '/einrichtung',
   '/einstellungen', '/einstellungen/email', '/einstellungen/datenschutz', '/einstellungen/export',
   '/einstellungen/felder', '/einstellungen/sicherheit', '/einstellungen/zugaenge', '/einstellungen/rollen', '/einstellungen/api', '/einstellungen/webhooks', '/einstellungen/protokoll', '/design',
 ];
@@ -25,6 +26,12 @@ test('accessibility: no serious or critical axe findings on any admin route', as
     found.push(...(await audit(page, route)));
   }
   expect(found).toEqual([]);
+});
+
+test('accessibility: public inspector page', async ({ page }) => {
+  await page.goto('/pruefung/beispiel-token-ohne-gueltigkeit-0000');
+  await expect(page.locator('main h1').first()).toBeVisible();
+  expect(await audit(page, '/pruefung/:token')).toEqual([]);
 });
 
 test('accessibility: sign-in page and an open person sheet', async ({ page }) => {

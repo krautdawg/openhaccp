@@ -1,0 +1,94 @@
+/* Plan pages (lane L1). Tokens only; the shell's .btn, .field, .subnav, .sheet do the rest. */
+
+.plan .subnav { margin-bottom: var(--s-5); }
+.plan-lede { max-width: 70ch; color: var(--ink-2); margin: 0 0 var(--s-5); }
+.plan-h { font-size: var(--text-lg); margin: 0 0 var(--s-3); }
+.plan-stack { display: grid; gap: var(--s-6); }
+.plan-narrow { max-width: 560px; }
+
+/* Rows: paper on tile, hairlines between, the whole row is the target. */
+.plan-list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.plan-list > li + li { border-top: 1px solid var(--line); }
+.plan-list a, .plan-row-static {
+  display: flex; align-items: center; gap: var(--s-3);
+  min-height: 64px; padding: var(--s-3) var(--s-2) var(--s-3) var(--s-4);
+  color: var(--ink); text-decoration: none;
+}
+.plan-list a:hover { background: var(--surface-sunk); }
+.plan-list a:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.plan-row-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.plan-row-title { font-weight: 700; font-size: var(--text-md); overflow-wrap: break-word; hyphens: auto; }
+.plan-row-meta { color: var(--ink-3); font-size: var(--text-xs); }
+.plan-row-limit { display: grid; justify-items: end; gap: 2px; text-align: right; }
+.plan-chev { color: var(--ink-3); flex: none; }
+.plan-limit { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.plan-limit-big { font-family: var(--font-display); font-stretch: var(--display-stretch); font-size: var(--text-xl); margin: 0 0 var(--s-2); }
+.plan-lock { display: inline-flex; align-items: center; gap: var(--s-1); color: var(--ink-2); }
+.plan-basis a { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+
+/* Forms inside sheets */
+.plan-form { display: grid; gap: var(--s-4); }
+.plan-fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: var(--s-4); min-width: 0; }
+.plan-form-foot { display: grid; gap: var(--s-2); }
+.plan-checks, .plan-seg, .plan-options, .plan-times, .plan-days-pick { border: 0; margin: 0; padding: 0; display: grid; gap: 0; min-width: 0; }
+.plan-checks legend, .plan-seg legend, .plan-options legend, .plan-times legend, .plan-days-pick legend { font-size: var(--text-sm); font-weight: 700; padding: 0; margin-bottom: var(--s-1); }
+.plan-options, .plan-times { gap: var(--s-2); }
+.plan-check-block { align-items: flex-start; }
+.plan-check-block > span { display: grid; gap: var(--s-1); padding-top: 12px; }
+.plan-check-block input { margin-top: 13px; flex: none; }
+.plan-errors { margin: var(--s-1) 0 0; padding-left: var(--s-5); font-size: var(--text-sm); }
+.plan-errors.error { color: var(--danger); }
+.plan-panel { background: var(--surface); border: 1px solid var(--line); padding: var(--s-4); margin-bottom: var(--s-4); border-radius: var(--radius); }
+.plan-schedule { display: grid; gap: var(--s-4); }
+
+/* Weekday picks: seven 48 px toggles, the chosen ones petrol soft with a border, never colour alone (checkbox stays). */
+.plan-days { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.plan-day {
+  display: inline-flex; align-items: center; gap: var(--s-2);
+  min-height: var(--control-h); padding: 0 var(--s-3);
+  background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: var(--radius-control);
+  font-weight: 700; font-size: var(--text-sm); cursor: pointer;
+}
+.plan-day input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.plan-day:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); }
+.plan-day:has(input:disabled) { cursor: default; }
+.plan-day-short { padding: 0 var(--s-2); min-width: 64px; justify-content: center; }
+
+/* Field editor: each field is a sheet of its own, numbered, with its tools on the right. */
+.plan-editor { display: grid; gap: var(--s-6); }
+.plan-editor > section { display: grid; gap: var(--s-3); }
+.plan-fields { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.plan-fieldcard { display: grid; gap: var(--s-3); padding: var(--s-3) var(--s-4) var(--s-4); background: var(--paper); border: 1px solid var(--line); border-top: var(--clip) solid var(--ink-2); }
+.plan-fieldcard-head { display: flex; align-items: center; gap: 0; margin-right: calc(var(--s-2) * -1); }
+.plan-fieldtype { flex: 1; font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: 700; font-size: var(--text-lg); }
+.plan-fieldcard .icon-btn:disabled { opacity: 0.35; cursor: default; }
+.plan-source { display: grid; gap: var(--s-3); }
+.plan-addfield { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+.plan-addfield .btn { padding: 0 var(--s-2); font-size: var(--text-sm); }
+.plan-option { display: flex; align-items: center; gap: var(--s-2); }
+.plan-option .input { flex: 1; min-width: 0; }
+.plan-actions { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.plan-actions li { display: flex; gap: var(--s-2); align-items: center; }
+.plan-actions .input { flex: 1; min-width: 0; }
+.plan-more summary { cursor: pointer; min-height: var(--control-h); display: flex; align-items: center; font-size: var(--text-sm); font-weight: 700; color: var(--ink-2); }
+.plan-more[open] summary { margin-bottom: var(--s-2); }
+
+.plan-versions { list-style: none; margin: 0; padding: 0; }
+.plan-versions li { display: grid; gap: 2px; padding: var(--s-2) 0; border-bottom: 1px solid var(--line); }
+.plan-versions li:last-child { border-bottom: 0; }
+
+@media (max-width: 560px) {
+  .plan-addfield { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plan-list a, .plan-row-static { padding-left: var(--s-3); }
+  /* On a phone the limit goes under the name, so neither column gets squeezed. */
+  .plan-list a { display: grid; grid-template-columns: 1fr auto; column-gap: var(--s-2); }
+  .plan-list a .plan-row-main { grid-column: 1; }
+  .plan-list a .plan-row-limit, .plan-list a > .plan-row-meta { grid-column: 1; justify-items: start; text-align: left; }
+  .plan-list a .plan-row-limit { display: flex; flex-wrap: wrap; gap: 0 var(--s-2); align-items: baseline; }
+  .plan-list a .plan-chev { grid-column: 2; grid-row: 1 / span 2; }
+  .plan-day-short { min-width: 48px; flex: 1; }
+}
+
+/* Grid children may shrink below their content (long option labels), selects take the full row. */
+.plan-form > *, .plan-fieldset > *, .plan-editor > section > *, .plan-fieldcard > *, .plan-schedule > * { min-width: 0; }
+.plan-form .select { width: 100%; max-width: 100%; text-overflow: ellipsis; }

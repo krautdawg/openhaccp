@@ -2,12 +2,14 @@ import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarOff, Trash2 } from 'lucide-react';
 import { formatDate } from '../../../../shared/haccp/format.ts';
-import { WEEKDAY } from '../../../../shared/haccp/labels.ts';
+import { label } from '../../../../shared/haccp/labels.ts';
 import type { ClosedDay } from '../../../../shared/haccp/plan.ts';
 import { EmptyState } from '../../../components/kit/EmptyState.tsx';
 import { Field } from '../../../components/Field.tsx';
 import { api } from '../../../lib/api.ts';
 import { ProblemNote, useSites } from './common.tsx';
+import { useText, useUiLang } from '../../../lang/index.ts';
+
 
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 const localToday = () => new Date().toLocaleDateString('sv-SE');
@@ -15,6 +17,9 @@ const localToday = () => new Date().toLocaleDateString('sv-SE');
 /** Ruhetage: weekly days off and holidays. No dues on those days; the record shows them as Ruhetag, not as a gap. */
 export function ClosedDaysPage({ canWrite }: { canWrite: boolean }) {
   const qc = useQueryClient();
+  const tx = useText();
+  const { lang } = useUiLang();
+  const fd = (d: string) => formatDate(d, lang);
   const list = useQuery({ queryKey: ['plan', 'closed-days'], queryFn: () => api<ClosedDay[]>('/plan/closed-days') });
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
@@ -53,55 +58,55 @@ export function ClosedDaysPage({ canWrite }: { canWrite: boolean }) {
 
   return (
     <div className="plan-stack">
-      <p className="plan-lede">An Ruhetagen entstehen keine Fälligkeiten, und das Kontroll-PDF zeigt den Tag als Ruhetag statt als Lücke. Trägst Du heute nachträglich ein, entfallen die offenen Kontrollen von heute. Vergangene Tage lassen sich nicht nachträglich schließen.</p>
-      <ProblemNote error={error} labels={{ dateFrom: 'Von', dateTo: 'Bis', siteId: 'Standort' }} />
+      <p className="plan-lede">{tx('haccp.closed.lede')}</p>
+      <ProblemNote error={error} labels={{ dateFrom: tx('haccp.common.from'), dateTo: tx('haccp.common.to'), siteId: tx('haccp.common.site') }} />
       {many && (
         <div className="field plan-narrow">
-          <label htmlFor="cd-site">Ruhetage für</label>
+          <label htmlFor="cd-site">{tx('haccp.closed.for')}</label>
           <select id="cd-site" className="select" value={scope} onChange={(e) => setScope(e.target.value)}>
-            <option value="">Alle Standorte</option>
-            {sites.data?.map((x) => <option key={x.id} value={x.id}>nur {x.name}</option>)}
+            <option value="">{tx('haccp.common.allSites')}</option>
+            {sites.data?.map((x) => <option key={x.id} value={x.id}>{tx('haccp.closed.onlySite', { name: x.name })}</option>)}
           </select>
-          <span className="hint">Ruhetage für alle Standorte gelten zusätzlich zu denen eines Standorts.</span>
+          <span className="hint">{tx('haccp.closed.forHint')}</span>
         </div>
       )}
 
       <section aria-labelledby="cd-weekly">
-        <h2 id="cd-weekly" className="plan-h">Jede Woche geschlossen{siteName ? `: ${siteName}` : ''}</h2>
+        <h2 id="cd-weekly" className="plan-h">{tx('haccp.closed.weekly')}{siteName ? `: ${siteName}` : ''}</h2>
         <div className="plan-days" role="group" aria-labelledby="cd-weekly">
           {DAYS.map((d) => (
             <label key={d} className="plan-day">
               <input type="checkbox" checked={weekly.has(d)} disabled={!canWrite || busy || !list.data} onChange={() => void toggle(d)} />
-              <span>{WEEKDAY[d]}</span>
+              <span>{label(lang, 'WEEKDAY', d)}</span>
             </label>
           ))}
         </div>
       </section>
 
       <section aria-labelledby="cd-dates">
-        <h2 id="cd-dates" className="plan-h">Urlaub und Betriebsferien{siteName ? `: ${siteName}` : ''}</h2>
+        <h2 id="cd-dates" className="plan-h">{tx('haccp.closed.holidays')}{siteName ? `: ${siteName}` : ''}</h2>
         {canWrite && (
           <form key={formKey} className="plan-form plan-panel" onSubmit={addRange} noValidate>
             <div className="form-row">
-              <Field label="Von" name="dateFrom" type="date" min={localToday()} required />
-              <Field label="Bis (leer = ein Tag)" name="dateTo" type="date" min={localToday()} />
+              <Field label={tx('haccp.common.from')} name="dateFrom" type="date" min={localToday()} required />
+              <Field label={tx('haccp.closed.toHint')} name="dateTo" type="date" min={localToday()} />
             </div>
-            <Field label="Grund (optional)" name="reason" maxLength={200} placeholder="z. B. Betriebsferien" />
-            <button className="btn btn-primary" disabled={busy}>Ruhetage eintragen</button>
+            <Field label={tx('haccp.closed.reasonOpt')} name="reason" maxLength={200} placeholder={tx('haccp.closed.reasonPh')} />
+            <button className="btn btn-primary" disabled={busy}>{tx('haccp.closed.add')}</button>
           </form>
         )}
         {ranges.length === 0 ? (
-          <EmptyState icon={CalendarOff} title="Keine Ferien eingetragen.">Trag Urlaub und Feiertage ein, an denen der Betrieb zu ist.</EmptyState>
+          <EmptyState icon={CalendarOff} title={tx('haccp.closed.empty')}>{tx('haccp.closed.emptyHint')}</EmptyState>
         ) : (
-          <ul className="plan-list" aria-label="Ruhetage">
+          <ul className="plan-list" aria-label={tx('haccp.closed.list')}>
             {ranges.map((d) => (
               <li key={d.id}>
                 <div className="plan-row-static">
                   <span className="plan-row-main">
-                    <span className="plan-row-title">{d.dateFrom === d.dateTo ? formatDate(d.dateFrom!) : `${formatDate(d.dateFrom!)} bis ${formatDate(d.dateTo!)}`}</span>
+                    <span className="plan-row-title">{d.dateFrom === d.dateTo ? fd(d.dateFrom!) : tx('haccp.common.rangeDates', { from: fd(d.dateFrom!), to: fd(d.dateTo!) })}</span>
                     {d.reason && <span className="plan-row-meta">{d.reason}</span>}
                   </span>
-                  {canWrite && <button className="icon-btn plan-icon-48" aria-label={`Ruhetag ${formatDate(d.dateFrom!)} entfernen`} disabled={busy} onClick={() => void run(() => api(`/plan/closed-days/${d.id}`, { method: 'DELETE' }))}><Trash2 size={20} aria-hidden /></button>}
+                  {canWrite && <button className="icon-btn plan-icon-48" aria-label={tx('haccp.closed.remove', { date: fd(d.dateFrom!) })} disabled={busy} onClick={() => void run(() => api(`/plan/closed-days/${d.id}`, { method: 'DELETE' }))}><Trash2 size={20} aria-hidden /></button>}
                 </div>
               </li>
             ))}

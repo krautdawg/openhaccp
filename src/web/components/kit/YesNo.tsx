@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { Check, X } from 'lucide-react';
+import { useText } from '../../lang/index.ts';
 
 interface Props {
   question: string;
@@ -15,8 +16,9 @@ interface Props {
 }
 
 /** Two large choices (native radios, so keyboard and screen readers work) and an optional reason field. */
-export function YesNo({ question, value, onChange, reasonOn, reason = '', onReasonChange, reasonLabel = 'Begründung', yes = 'Ja', no = 'Nein' }: Props) {
+export function YesNo({ question, value, onChange, reasonOn, reason = '', onReasonChange, reasonLabel, yes, no }: Props) {
   const id = useId();
+  const tx = useText();
   const needsReason = reasonOn !== undefined && value === reasonOn && onReasonChange;
   return (
     <fieldset className="kit-yesno">
@@ -24,16 +26,16 @@ export function YesNo({ question, value, onChange, reasonOn, reason = '', onReas
       <div className="kit-yesno-row">
         <label data-answer="yes">
           <input type="radio" name={id} checked={value === true} onChange={() => onChange(true)} />
-          <Check size={24} strokeWidth={2.5} aria-hidden />{yes}
+          <Check size={24} strokeWidth={2.5} aria-hidden />{yes ?? tx('kit.yes')}
         </label>
         <label data-answer="no">
           <input type="radio" name={id} checked={value === false} onChange={() => onChange(false)} />
-          <X size={24} strokeWidth={2.5} aria-hidden />{no}
+          <X size={24} strokeWidth={2.5} aria-hidden />{no ?? tx('kit.no')}
         </label>
       </div>
       {needsReason && (
         <div className="field">
-          <label htmlFor={`${id}-reason`}>{reasonLabel}</label>
+          <label htmlFor={`${id}-reason`}>{reasonLabel ?? tx('kit.reason')}</label>
           <textarea id={`${id}-reason`} className="textarea" value={reason} onChange={(e) => onReasonChange(e.target.value)} />
         </div>
       )}

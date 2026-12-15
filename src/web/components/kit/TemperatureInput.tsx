@@ -2,6 +2,8 @@ import { useId } from 'react';
 import { CircleCheck, TriangleAlert } from 'lucide-react';
 import { parseTemp, temp } from './status.ts';
 import { Values } from './Values.tsx';
+import { useText, useUiLang, type Tx } from '../../lang/index.ts';
+import type { UiLang } from '../../../shared/lang.ts';
 
 export type TempState = 'empty' | 'invalid' | 'in' | 'out';
 
@@ -13,8 +15,14 @@ export function tempState(value: string, min?: number, max?: number): TempState 
   return (min !== undefined && n < min) || (max !== undefined && n > max) ? 'out' : 'in';
 }
 
-const limitText = (min?: number, max?: number, unit = '°C') =>
-  min !== undefined && max !== undefined ? `zwischen ${temp(min, unit)} und ${temp(max, unit)}` : max !== undefined ? `höchstens ${temp(max, unit)}` : min !== undefined ? `mindestens ${temp(min, unit)}` : '';
+const limitText = (tx: Tx, lang: UiLang, min?: number, max?: number, unit = '°C') =>
+  min !== undefined && max !== undefined
+    ? tx('kit.temp.between', { min: temp(min, unit, lang), max: temp(max, unit, lang) })
+    : max !== undefined
+      ? tx('kit.temp.max', { value: temp(max, unit, lang) })
+      : min !== undefined
+        ? tx('kit.temp.min', { value: temp(min, unit, lang) })
+        : '';
 
 interface Props {
   label: string;
@@ -33,14 +41,16 @@ interface Props {
  */
 export function TemperatureInput({ label, value, onChange, min, max, unit = '°C', autoFocus }: Props) {
   const id = useId();
+  const tx = useText();
+  const { lang } = useUiLang();
   const state = tempState(value, min, max);
-  const limit = limitText(min, max, unit);
+  const limit = limitText(tx, lang, min, max, unit);
   const flip = () => onChange(value.trim().startsWith('-') ? value.trim().slice(1) : `-${value.trim()}`);
   return (
     <div className="kit-temp" data-state={state}>
       <label htmlFor={id} className="kit-temp-label">{label}</label>
       <div className="kit-temp-row">
-        <button type="button" className="kit-temp-sign" onClick={flip} aria-label="Vorzeichen wechseln">±</button>
+        <button type="button" className="kit-temp-sign" onClick={flip} aria-label={tx('kit.temp.sign')}>±</button>
         <div className="kit-temp-box">
           <input
             id={id}
@@ -57,11 +67,11 @@ export function TemperatureInput({ label, value, onChange, min, max, unit = '°C
           <span className="kit-temp-unit" aria-hidden>{unit}</span>
         </div>
       </div>
-      {limit && <p id={`${id}-limit`} className="kit-temp-limit">Grenzwert: <Values text={limit} /></p>}
+      {limit && <p id={`${id}-limit`} className="kit-temp-limit">{tx('kit.temp.limit')} <Values text={limit} /></p>}
       <p id={`${id}-state`} className="kit-temp-state" aria-live="polite">
-        {state === 'in' && <><CircleCheck size={22} aria-hidden /> Im Grenzwert</>}
-        {state === 'out' && <><TriangleAlert size={22} aria-hidden /> Außerhalb des Grenzwerts: Abweichung erfassen</>}
-        {state === 'invalid' && <><TriangleAlert size={22} aria-hidden /> Bitte nur eine Zahl eingeben, z. B. 4,5</>}
+        {state === 'in' && <><CircleCheck size={22} aria-hidden /> {tx('kit.temp.in')}</>}
+        {state === 'out' && <><TriangleAlert size={22} aria-hidden /> {tx('kit.temp.out')}</>}
+        {state === 'invalid' && <><TriangleAlert size={22} aria-hidden /> {tx('kit.temp.invalid')}</>}
       </p>
     </div>
   );

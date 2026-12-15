@@ -1,6 +1,7 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { ClipboardCheck, Siren, TriangleAlert } from 'lucide-react';
+import type { UiLang } from '../../../../shared/lang.ts';
 import type { Me } from '../../../../shared/auth.ts';
 import type { Deviation } from '../../../../shared/haccp/deviations.ts';
 import type { Finding } from '../../../../shared/haccp/findings.ts';
@@ -15,17 +16,20 @@ import '../record/record.css';
 import { DeviationSheet } from './DeviationSheet.tsx';
 import { FindingPill, FindingSheet } from './FindingSheet.tsx';
 import { appPath } from '../../../../shared/appBase.ts';
+import { useText, useUiLang, type Tx, type TextKey } from '../../../lang/index.ts';
+
 
 type Status = '' | 'open' | 'closed';
-const STATUS: Record<Status, string> = { '': 'Alle', open: 'Offen', closed: 'Abgeschlossen' };
+const STATUS: Record<Status, TextKey> = { '': 'haccp.dev.all', open: 'haccp.dev.open', closed: 'haccp.dev.closed' };
 type Kind = '' | 'check' | 'incident';
-const KIND: Record<Kind, string> = { '': 'Alle Arten', check: 'Kontrollen', incident: 'Vorfälle' };
+const KIND: Record<Kind, TextKey> = { '': 'haccp.dev.allKinds', check: 'haccp.dev.kindChecks', incident: 'haccp.dev.kindIncidents' };
 type FStatus = 'open' | 'done' | '';
-const FSTATUS: Record<FStatus, string> = { open: 'Offen', done: 'Erledigt', '': 'Alle' };
+const FSTATUS: Record<FStatus, TextKey> = { open: 'haccp.dev.open', done: 'haccp.dev.done', '': 'haccp.dev.all' };
 
 /** Abweichungen: open ones first; Vorfälle as a kind; Mängel of the Betriebsbegehung as a second view (?ansicht=maengel). */
 export function DeviationsPage({ me }: { me: Me }) {
-  useTitle('Abweichungen');
+  const tx = useText();
+  useTitle(tx('haccp.dev.title'));
   const navigate = useNavigate();
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
@@ -37,13 +41,13 @@ export function DeviationsPage({ me }: { me: Me }) {
   return (
     <div className="page">
       <PageHead
-        title="Abweichungen"
-        intro={findings ? 'Mängel aus der Betriebsbegehung: wer kümmert sich, bis wann. Überfällige stehen oben.' : 'Werte außerhalb der Grenze und gemeldete Vorfälle, mit Sofortmaßnahme, Nachkontrolle und Abschluss. Offene stehen oben.'}
+        title={tx('haccp.dev.title')}
+        intro={tx(findings ? 'haccp.dev.introFindings' : 'haccp.dev.intro')}
       />
       <div className="toolbar">
-        <div className="segmented" role="group" aria-label="Ansicht">
-          <button aria-pressed={!findings} onClick={() => setParams({}, { replace: true })}>Abweichungen</button>
-          <button aria-pressed={findings} onClick={() => setParams({ ansicht: 'maengel' }, { replace: true })}>Mängel</button>
+        <div className="segmented" role="group" aria-label={tx('haccp.common.view')}>
+          <button aria-pressed={!findings} onClick={() => setParams({}, { replace: true })}>{tx('haccp.dev.title')}</button>
+          <button aria-pressed={findings} onClick={() => setParams({ ansicht: 'maengel' }, { replace: true })}>{tx('haccp.dev.findings')}</button>
         </div>
       </div>
       {findings ? (
@@ -62,6 +66,8 @@ export function DeviationsPage({ me }: { me: Me }) {
 }
 
 function DeviationList({ status, kind, set, current, onOpen }: { status: Status; kind: Kind; set: (k: string, v: string) => void; current?: string; onOpen: (id: string) => void }) {
+  const tx = useText();
+  const { lang } = useUiLang();
   const list = useInfiniteQuery({
     queryKey: ['deviations', status, kind],
     queryFn: ({ pageParam }) => api<{ items: Deviation[]; nextCursor: string | null }>(`/deviations?${new URLSearchParams({ ...(status ? { status } : {}), ...(kind ? { kind } : {}), ...(pageParam ? { cursor: pageParam } : {}) })}`),
@@ -76,41 +82,39 @@ function DeviationList({ status, kind, set, current, onOpen }: { status: Status;
   return (
     <>
       <div className="toolbar">
-        <div className="segmented" role="group" aria-label="Art">
-          {(Object.keys(KIND) as Kind[]).map((k) => <button key={k || 'all'} aria-pressed={kind === k} onClick={() => set('art', k)}>{KIND[k]}</button>)}
+        <div className="segmented" role="group" aria-label={tx('haccp.dev.kind')}>
+          {(Object.keys(KIND) as Kind[]).map((k) => <button key={k || 'all'} aria-pressed={kind === k} onClick={() => set('art', k)}>{tx(KIND[k])}</button>)}
         </div>
-        <div className="segmented" role="group" aria-label="Status">
-          {(Object.keys(STATUS) as Status[]).map((f) => <button key={f || 'all'} aria-pressed={status === f} onClick={() => set('status', f)}>{STATUS[f]}</button>)}
+        <div className="segmented" role="group" aria-label={tx('haccp.dev.status')}>
+          {(Object.keys(STATUS) as Status[]).map((f) => <button key={f || 'all'} aria-pressed={status === f} onClick={() => set('status', f)}>{tx(STATUS[f])}</button>)}
         </div>
       </div>
       {list.isPending ? (
-        <div aria-busy="true" aria-label="Lädt">{[0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ height: 72, marginBottom: 'var(--s-2)' }} />)}</div>
+        <div aria-busy="true" aria-label={tx('haccp.rec.loading')}>{[0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ height: 72, marginBottom: 'var(--s-2)' }} />)}</div>
       ) : list.isError ? (
-        <div className="alert alert-error" role="alert">Die Abweichungen lassen sich gerade nicht laden. Lade die Seite neu.</div>
+        <div className="alert alert-error" role="alert">{tx('haccp.dev.loadFailed')}</div>
       ) : items.length === 0 ? (
         kind === 'incident' ? (
-          <EmptyState icon={Siren} title={status === 'closed' ? 'Kein abgeschlossener Vorfall.' : 'Kein Vorfall gemeldet.'}>
-            Glassplitter, Mäusekot, ein ausgefallenes Gerät: Über „Vorfall melden“ unter Heute landet so etwas hier, mit Foto und Maßnahme.
+          <EmptyState icon={Siren} title={tx(status === 'closed' ? 'haccp.dev.noClosedIncident' : 'haccp.dev.noIncident')}>
+            {tx('haccp.dev.incidentHint')}
           </EmptyState>
         ) : (
-          <EmptyState icon={TriangleAlert} title={status === 'closed' ? 'Noch nichts abgeschlossen.' : 'Keine offene Abweichung.'}>
-            {status === 'closed'
-              ? 'Abgeschlossene Abweichungen bleiben hier stehen, mit Maßnahme und Abschlussnotiz.'
-              : 'Liegt ein Wert außerhalb der Grenze, entsteht hier beim Speichern eine Abweichung mit der Sofortmaßnahme.'}
+          <EmptyState icon={TriangleAlert} title={tx(status === 'closed' ? 'haccp.dev.noneClosed' : 'haccp.dev.noneOpen')}>
+            {tx(status === 'closed' ? 'haccp.dev.closedHint' : 'haccp.dev.openHint')}
           </EmptyState>
         )
       ) : (
         <>
-          {open.length > 0 && <Group title="Offen" items={open} multiSite={multiSite} current={current} onOpen={onOpen} />}
-          {closed.length > 0 && <Group title="Abgeschlossen" items={closed} multiSite={multiSite} current={current} onOpen={onOpen} />}
-          {list.hasNextPage && <button className="btn btn-block rec-more" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>Ältere laden</button>}
+          {open.length > 0 && <Group title={tx('haccp.dev.open')} items={open} tx={tx} lang={lang} multiSite={multiSite} current={current} onOpen={onOpen} />}
+          {closed.length > 0 && <Group title={tx('haccp.dev.closed')} items={closed} tx={tx} lang={lang} multiSite={multiSite} current={current} onOpen={onOpen} />}
+          {list.hasNextPage && <button className="btn btn-block rec-more" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>{tx('haccp.dev.older')}</button>}
         </>
       )}
     </>
   );
 }
 
-function Group({ title, items, multiSite, current, onOpen }: { title: string; items: Deviation[]; multiSite: boolean; current?: string; onOpen: (id: string) => void }) {
+function Group({ title, items, tx, lang, multiSite, current, onOpen }: { title: string; items: Deviation[]; tx: Tx; lang: UiLang; multiSite: boolean; current?: string; onOpen: (id: string) => void }) {
   return (
     <section className="rec-day" aria-label={title}>
       <h2>{title} <small>{items.length}</small></h2>
@@ -119,15 +123,15 @@ function Group({ title, items, multiSite, current, onOpen }: { title: string; it
           <li key={d.id}>
             <a className="rec-row dev-row" href={appPath(`/abweichungen/${d.id}`)} aria-current={d.id === current || undefined} onClick={(e) => { e.preventDefault(); onOpen(d.id); }}>
               <span className="rec-what">
-                {d.incident && <span className="dev-kind"><Siren size={14} strokeWidth={2.5} aria-hidden />Vorfall: {d.incident.kind}</span>}
+                {d.incident && <span className="dev-kind"><Siren size={14} strokeWidth={2.5} aria-hidden />{tx('haccp.dev.incident', { kind: d.incident.kind })}</span>}
                 <strong>{d.incident?.description || d.summary}</strong>
-                <span className="dev-action">Maßnahme: {d.correctiveAction.text}</span>
+                <span className="dev-action">{tx('haccp.dev.action', { text: d.correctiveAction.text })}</span>
                 <span className="meta" style={{ display: 'block' }}>
-                  {d.templateName}{multiSite && d.siteName ? ` · ${d.siteName}` : ''} · erkannt {dateTimeOf(d.detectedAt)}
-                  {d.status === 'open' && d.followUpRequired && (d.followUpEntryId ? ' · Nachkontrolle erfasst' : ` · Nachkontrolle um ${timeOf(d.followUpDueAt!)}`)}
+                  {d.templateName}{multiSite && d.siteName ? ` · ${d.siteName}` : ''} · {tx('haccp.dev.detected', { at: dateTimeOf(d.detectedAt, lang) })}
+                  {d.status === 'open' && d.followUpRequired && (d.followUpEntryId ? ` · ${tx('haccp.dev.followUpDone')}` : ` · ${tx('haccp.dev.followUpAt', { time: timeOf(d.followUpDueAt!) })}`)}
                 </span>
               </span>
-              {d.status === 'open' ? <StatusPill status="deviation" label="Offen" /> : <StatusPill status="done" label="Abgeschlossen" />}
+              {d.status === 'open' ? <StatusPill status="deviation" label={tx('haccp.dev.open')} /> : <StatusPill status="done" label={tx('haccp.dev.closed')} />}
             </a>
           </li>
         ))}
@@ -137,6 +141,8 @@ function Group({ title, items, multiSite, current, onOpen }: { title: string; it
 }
 
 function FindingList({ status, onStatus, current, onOpen }: { status: FStatus; onStatus: (s: FStatus) => void; current?: string; onOpen: (id: string) => void }) {
+  const tx = useText();
+  const { lang } = useUiLang();
   const s: FStatus = (status as string) === 'alle' ? '' : status;
   const list = useInfiniteQuery({
     queryKey: ['findings', s],
@@ -151,22 +157,22 @@ function FindingList({ status, onStatus, current, onOpen }: { status: FStatus; o
   return (
     <>
       <div className="toolbar">
-        <div className="segmented" role="group" aria-label="Status">
-          {(Object.keys(FSTATUS) as FStatus[]).map((k) => <button key={k || 'all'} aria-pressed={s === k} onClick={() => onStatus(k)}>{FSTATUS[k]}</button>)}
+        <div className="segmented" role="group" aria-label={tx('haccp.dev.status')}>
+          {(Object.keys(FSTATUS) as FStatus[]).map((k) => <button key={k || 'all'} aria-pressed={s === k} onClick={() => onStatus(k)}>{tx(FSTATUS[k])}</button>)}
         </div>
       </div>
       {overdue > 0 && (
         <div className="alert alert-warn" role="status" style={{ marginBottom: 'var(--s-4)' }}>
-          {overdue === 1 ? '1 Mangel ist überfällig.' : `${overdue} Mängel sind überfällig.`} Setz eine neue Frist oder schließ ihn ab, sobald er behoben ist.
+          {overdue === 1 ? tx('haccp.dev.overdue1') : tx('haccp.dev.overdueN', { n: overdue })} {tx('haccp.dev.overdueHint')}
         </div>
       )}
       {list.isPending ? (
-        <div aria-busy="true" aria-label="Lädt">{[0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ height: 72, marginBottom: 'var(--s-2)' }} />)}</div>
+        <div aria-busy="true" aria-label={tx('haccp.rec.loading')}>{[0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ height: 72, marginBottom: 'var(--s-2)' }} />)}</div>
       ) : list.isError ? (
-        <div className="alert alert-error" role="alert">Die Mängel lassen sich gerade nicht laden. Lade die Seite neu.</div>
+        <div className="alert alert-error" role="alert">{tx('haccp.dev.findingsFailed')}</div>
       ) : items.length === 0 ? (
-        <EmptyState icon={ClipboardCheck} title={s === 'done' ? 'Noch kein Mangel erledigt.' : 'Kein offener Mangel.'}>
-          Jeder Punkt, den Du bei der Betriebsbegehung mit „Nein“ beantwortest, landet hier als Mangel mit Frist in 7 Tagen.
+        <EmptyState icon={ClipboardCheck} title={tx(s === 'done' ? 'haccp.dev.noneDone' : 'haccp.dev.noneOpenFinding')}>
+          {tx('haccp.dev.findingsHint')}
         </EmptyState>
       ) : (
         <ul className="rec-list">
@@ -176,11 +182,11 @@ function FindingList({ status, onStatus, current, onOpen }: { status: FStatus; o
                 <span className="rec-what">
                   <strong>{f.title}</strong>
                   <span className="fnd-due">
-                    {f.status === 'done' ? `Erledigt ${dateTimeOf(f.doneAt!)}` : f.dueOn ? `Frist ${formatDate(f.dueOn)}` : 'Ohne Frist'}
-                    {f.responsible ? ` · ${f.responsible}` : f.status === 'open' ? ' · noch niemand zuständig' : ''}
+                    {f.status === 'done' ? tx('haccp.dev.doneAt', { at: dateTimeOf(f.doneAt!, lang) }) : f.dueOn ? tx('haccp.dev.deadline', { date: formatDate(f.dueOn, lang) }) : tx('haccp.dev.noDeadline')}
+                    {f.responsible ? ` · ${f.responsible}` : f.status === 'open' ? ` · ${tx('haccp.dev.nobody')}` : ''}
                   </span>
                   <span className="meta" style={{ display: 'block' }}>
-                    Nicht in Ordnung · {f.auditName} vom {new Date(f.auditAt).toLocaleDateString('de-DE')}{multiSite ? ` · ${f.siteName}` : ''}{f.areaName ? ` · ${f.areaName}` : ''}
+                    {tx('haccp.dev.fromAudit', { audit: f.auditName, date: new Date(f.auditAt).toLocaleDateString(lang === 'en' ? 'en-GB' : 'de-DE') })}{multiSite ? ` · ${f.siteName}` : ''}{f.areaName ? ` · ${f.areaName}` : ''}
                   </span>
                 </span>
                 <FindingPill f={f} />
@@ -189,7 +195,7 @@ function FindingList({ status, onStatus, current, onOpen }: { status: FStatus; o
           ))}
         </ul>
       )}
-      {list.hasNextPage && <button className="btn btn-block rec-more" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>Weitere laden</button>}
+      {list.hasNextPage && <button className="btn btn-block rec-more" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>{tx('haccp.dev.more')}</button>}
     </>
   );
 }

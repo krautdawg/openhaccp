@@ -877,6 +877,14 @@ Read-only for L1-L7: the whole engine (`src/server/haccp/**`), `src/shared/haccp
 through `record.ts`. L7 calls `installPack()` from `install.ts`; it does not touch tables directly except through the
 public API in `seed.ts`.
 
+Files no lane lists are shared and read-only for L1-L7 as well: the chassis (`src/web/components/**` with the kit,
+`src/web/styles/**`, `src/web/lib/**`, `src/server/http/**`, `src/server/pdf/{brand,record}.ts`, `src/server/routes/*.ts`
+outside `haccp/`), `tests/helpers.ts` and `tests/haccp/fixtures.ts`. A lane that needs a change there writes it into
+`HANDOFF-<lane>.md`; L8 applies it. The engine also holds `src/server/haccp/staffDue.ts` (due states of staff records,
+used by the counts; L4 builds on it). L0 created every lane-owned file listed above that registration needs (the
+eleven route files, the shared schema files, `src/server/packs/index.ts`, one placeholder page per web folder); from
+then on the owning lane changes them. Checked by L0 with a script over this table: no overlap between any two lanes.
+
 How disjointness was checked: every owned path above is either a distinct file or a distinct folder; no folder of one
 lane contains a file of another (`routes/haccp/` is split by file name, `src/web/pages/haccp/` by sub-folder,
 `src/shared/haccp/` by file, `tests/haccp/` by file, `e2e/` by number). L0 creates every file in this table, so no

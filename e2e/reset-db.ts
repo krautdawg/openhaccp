@@ -2,7 +2,7 @@ import pg from 'pg';
 
 /** Fresh, empty database per e2e run; the server migrates it on start. */
 export async function resetDb() {
-  const url = new URL(process.env.E2E_DATABASE_URL ?? 'postgres://openapps:openapps@127.0.0.1:55440/chassis_e2e');
+  const url = new URL(process.env.E2E_DATABASE_URL ?? 'postgres://openapps:openapps@127.0.0.1:55440/openhaccp_e2e');
   const name = url.pathname.slice(1);
   url.pathname = '/postgres';
   const admin = new pg.Client({ connectionString: url.toString() });

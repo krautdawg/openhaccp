@@ -5,7 +5,7 @@ import { sql } from 'kysely';
 import { buildApp } from '../src/server/app.ts';
 import { createDb, type Db } from '../src/server/db.ts';
 
-const url = process.env.TEST_DATABASE_URL ?? 'postgres://openapps:openapps@127.0.0.1:55440/chassis_test';
+const url = process.env.TEST_DATABASE_URL ?? 'postgres://openapps:openapps@127.0.0.1:55440/openhaccp_test';
 
 export async function testApp() {
   const db = createDb(url);

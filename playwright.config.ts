@@ -1,13 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const port = Number(process.env.E2E_PORT ?? 3401);
-const dbUrl = process.env.E2E_DATABASE_URL ?? 'postgres://openapps:openapps@127.0.0.1:55440/chassis_e2e';
+const dbUrl = process.env.E2E_DATABASE_URL ?? 'postgres://openapps:openapps@127.0.0.1:55440/openhaccp_e2e';
 
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: false,
   // Specs share one database and build on the first spec's admin, so they run in order. Never more than 2 (laptop).
-  workers: 1,
+  workers: 1, // cap is 2 on this laptop
   retries: process.env.CI ? 1 : 0,
   use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure', locale: 'de-DE', timezoneId: 'Europe/Berlin' },
   projects: [

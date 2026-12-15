@@ -115,11 +115,11 @@ describe('request guards', () => {
 
 describe('migrations', () => {
   it('can run concurrently on an empty database', async () => {
-    const url = (process.env.TEST_DATABASE_URL ?? 'postgres://openapps:openapps@127.0.0.1:55440/chassis_test').replace(/\/[^/]+$/, '/chassis_migrate_test');
-    await sql.raw('drop database if exists chassis_migrate_test with (force)').execute(ctx.db);
-    await sql.raw('create database chassis_migrate_test').execute(ctx.db);
+    const url = (process.env.TEST_DATABASE_URL ?? 'postgres://openapps:openapps@127.0.0.1:55440/openhaccp_test').replace(/\/[^/]+$/, '/openhaccp_migrate_test');
+    await sql.raw('drop database if exists openhaccp_migrate_test with (force)').execute(ctx.db);
+    await sql.raw('create database openhaccp_migrate_test').execute(ctx.db);
     await Promise.all([migrate(url, () => {}), migrate(url, () => {}), migrate(url, () => {})]);
-    await sql.raw('drop database chassis_migrate_test with (force)').execute(ctx.db);
+    await sql.raw('drop database openhaccp_migrate_test with (force)').execute(ctx.db);
   });
 });
 

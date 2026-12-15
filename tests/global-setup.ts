@@ -1,7 +1,7 @@
 import pg from 'pg';
 import { migrate } from '../src/server/migrate.ts';
 
-export const testDbUrl = process.env.TEST_DATABASE_URL ?? 'postgres://openapps:openapps@127.0.0.1:55440/chassis_test';
+export const testDbUrl = process.env.TEST_DATABASE_URL ?? 'postgres://openapps:openapps@127.0.0.1:55440/openhaccp_test';
 
 /** Recreates the test database from scratch and runs every migration once per test run. */
 export default async function setup() {

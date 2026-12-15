@@ -1,8 +1,8 @@
-# OpenApp chassis
+# OpenHACCP
 
-Produktneutrale Basis für kleine deutsche Verwaltungs-Apps: Anmeldung mit zweitem Faktor, Zugänge und Rollen, Personen, Aufgaben, Dokumente, E-Mail und Briefe, Audit-Protokoll, DSGVO-Auskunft und -Löschung, Gesamtexport, Webhooks, Demo-Modus und eine vollständige REST-API mit OpenAPI. Abgeleitet aus [OpenVerein](https://github.com/KI-Klub-Werder-e-V/openverein) (`a90c228`), ohne die Vereinsfunktionen (`MODULES.md`).
+Freie Web-App für die HACCP-Eigenkontrolle kleiner Lebensmittelbetriebe: Restaurant, Imbiss, Café, Bäckerei, Metzgerei, Catering, Kantine, Kita- und Schulküche, Hofladen. Dein Team trägt Kühl- und Kerntemperaturen, Wareneingang, Reinigung, Schädlingskontrolle, Frittierölprüfung und Hygieneschulungen am Handy oder am Wandtablet ein. Du legst Kontrollpläne an, siehst, was überfällig ist, hältst Abweichungen mit ihrer Korrekturmaßnahme fest und gibst der Lebensmittelkontrolle ein sauberes PDF.
 
-Geplante Produkte auf dieser Basis: HACCP-Eigenkontrolle, Betreuungsverwaltung, Friedhofsverwaltung, Jagdgenossenschaft, Ganztagsbetreuung.
+Stand: Marke, Gestaltung und Bausteine für die Kontrollseiten stehen (`DESIGN.md`, `/design`); das Kontrollmodul selbst entsteht gerade. Aufgebaut auf dem OpenApp-Chassis, abgeleitet aus [OpenVerein](https://github.com/KI-Klub-Werder-e-V/openverein) (`a90c228`, `MODULES.md`). Quellcode: https://github.com/krautdawg/openhaccp
 
 Lizenz: [AGPL-3.0-only](LICENSE), Herkunft in [NOTICE](NOTICE).
 
@@ -18,7 +18,7 @@ npm ci
 npm run dev                       # startet Postgres und Mailpit (docker compose), migriert, API + Vite
 ```
 
-App: http://localhost:5173 (Vite, leitet `/api` an 3400 weiter). Mailpit: http://localhost:18126. API-Doku: http://localhost:3400/api/docs.
+App: http://localhost:5173 (Vite, leitet `/api` an 3401 weiter). API-Doku: http://localhost:3401/api/docs.
 
 Beim ersten Aufruf legst Du die Organisation und den ersten Admin an. Ohne Klicken: `ADMIN_EMAIL=… ADMIN_PASSWORD=… npm run seed:accounts` (optional `TEST_EMAIL`/`TEST_PASSWORD`). Demo-Daten: `DEMO_MODE=true npm run seed:demo`.
 
@@ -29,7 +29,7 @@ npm run typecheck
 npm run lint
 npm test                          # vitest, braucht Postgres (TEST_DATABASE_URL) und Mailpit
 npm run test:e2e                  # Playwright, baut und startet die App auf 3401
-npm run build && docker build -t openapps-chassis .
+npm run build && docker build -t openhaccp .
 npx @fission-ai/openspec validate --all --strict
 ```
 

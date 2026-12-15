@@ -1,8 +1,8 @@
 {
-  "name": "openapps-chassis",
+  "name": "openhaccp",
   "version": "0.1.0",
   "private": true,
-  "description": "Product-neutral chassis for small German administration apps (derived from OpenVerein)",
+  "description": "OpenHACCP: open-source HACCP self-check documentation for small food businesses",
   "license": "AGPL-3.0-only",
   "type": "module",
   "engines": {
@@ -29,8 +29,9 @@
     "@fastify/static": "^10.1.7",
     "@fastify/swagger": "^9.9.2",
     "@fastify/swagger-ui": "^6.1.2",
-    "@fontsource-variable/source-sans-3": "^5.3.1",
-    "@fontsource/barlow-semi-condensed": "^5.3.0",
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
+    "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
     "@node-rs/argon2": "^2.2.2",
     "@simplewebauthn/browser": "^14.0.0",
     "@simplewebauthn/server": "^14.1.0",

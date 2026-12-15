@@ -8,7 +8,7 @@ Das Chassis ist die produktneutrale Basis für kleine Verwaltungs-Apps. Produkte
 - Bearbeite nie eine ausgelieferte Migration; lege eine neue nummerierte Datei in `migrations/` an.
 - Rechtlich relevante Tage sind `date`-Spalten und `YYYY-MM-DD`-Strings. Beträge, falls ein Produkt sie braucht, in ganzzahligen Cent.
 - Tabellen mit Bezug auf `person` gehören in den Auskunftsexport (Art. 15) und in die Anonymisierung; die Tests prüfen das.
-- Branding nur in `src/shared/brand.ts` und `src/web/styles/tokens.css`. UI-Texte sind deutsch und verwenden „Du“. Styling nur mit Tokens.
-- Lokal: PostgreSQL auf `127.0.0.1:55440` (Datenbanken mit Präfix `chassis_`), Mailpit SMTP 11125 / UI 18125, App 3400. Tests: vitest mit höchstens 4 Workern, Playwright mit 1 Worker. Starte nie zwei Testsuiten gleichzeitig.
+- Branding nur in `src/shared/brand.ts` und `src/web/styles/tokens.css`. UI-Texte sind deutsch und verwenden „Du“. Styling nur mit Tokens. Gestaltung: `DESIGN.md`; Bausteine für Fachseiten in `src/web/components/kit/` (Referenz unter `/design`).
+- Lokal: PostgreSQL auf `127.0.0.1:55440` (Datenbanken mit Präfix `openhaccp_`), Mailpit SMTP 11125 / UI 18125, App 3401. Tests: vitest mit höchstens 4 Workern, Playwright mit höchstens 2 Workern. Starte nie zwei Testsuiten gleichzeitig.
 - Befehle: `npm run dev`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:e2e`, `npm run build`, `npm run seed:accounts`, `npm run seed:demo`.
 - Geheimnisse nie ausgeben, loggen oder committen.

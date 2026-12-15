@@ -16,6 +16,8 @@ Was drin ist:
 - **Export**: Kontroll-PDF für die Lebensmittelkontrolle (mit Vorfällen, Mängeln und Fühler-Alarmen), CSV, XLSX, Papierformular zum Ausdrucken für den Notfall und zeitlich begrenzte Prüf-Links ohne Konto, auch je Standort.
 - **Einrichtung**: Assistent mit sieben Paketen je Betriebsart (Restaurant, Imbiss, Foodtruck, Bäckerei, Fleischerei, Gemeinschaftsverpflegung, Hofladen).
 
+Öffentliche Demo: https://haccp.saas-killer.de (Landingpage unter `/`, die App unter `/app`, zwei öffentliche Zugänge, jeden Tag zurückgesetzt).
+
 Aufgebaut auf dem OpenApp-Chassis, abgeleitet aus [OpenVerein](https://github.com/KI-Klub-Werder-e-V/openverein) (`a90c228`, `MODULES.md`). Quellcode: https://github.com/krautdawg/openhaccp
 
 Lizenz: [AGPL-3.0-only](LICENSE), Herkunft in [NOTICE](NOTICE).
@@ -32,7 +34,7 @@ npm ci
 npm run dev                       # startet Postgres und Mailpit (docker compose), migriert, API + Vite
 ```
 
-App: http://localhost:5173 (Vite, leitet `/api` an 3401 weiter). API-Doku: http://localhost:3401/api/docs.
+App: http://localhost:5173/app/ (Vite, leitet `/api` an 3401 weiter). Landingpage nach `npm run build`: http://localhost:3401/ (Texte in `src/landing/`). API-Doku: http://localhost:3401/api/docs.
 
 Beim ersten Aufruf legst Du die Organisation und den ersten Admin an. Ohne Klicken: `ADMIN_EMAIL=… ADMIN_PASSWORD=… npm run seed:accounts` (optional `TEST_EMAIL`/`TEST_PASSWORD`; mit `SEED_DEMO_DATA=true` bekommt die Organisation zusätzlich die Demo-Küche mit 14 Tagen Einträgen, Bereichen, einem Vorfall, einer Betriebsbegehung mit Mangel, einem Fühler und einem bald ablaufenden Dokument; ein zweiter Lauf ergänzt nur, was fehlt). Öffentliche Demo-Instanz: `DEMO_MODE=true npm run seed:demo`.
 

@@ -69,5 +69,7 @@ describe('onboarding', () => {
     expect(again.body.onboardedAt).toBe(done.body.onboardedAt);
     expect(await ctx.db.selectFrom('audit_event').select('id').where('organization_id', '=', org).where('action', '=', 'haccp_settings.updated').execute()).toHaveLength(1);
     expect((await owner.get('/overview/counts')).body.setup.haccp).toBe(true);
+    // The owner who finished the wizard can record checks: the account has a team person now.
+    expect((await owner.get('/auth/me')).body.staffPersonId).toBeTruthy();
   });
 });

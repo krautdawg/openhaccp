@@ -10,6 +10,7 @@ import { notFound } from '../../http/problem.ts';
 import { PACKS, packByKey } from '../../packs/index.ts';
 import { installPack } from '../../packs/install.ts';
 import type { Pack } from '../../packs/types.ts';
+import { ensureStaffPerson } from '../../seedAccounts.ts';
 import { requirePermission } from '../../policy.ts';
 
 const tags = ['packs'];
@@ -76,6 +77,11 @@ export const packRoutes: FastifyPluginAsyncZod = async (app) => {
       const at = new Date();
       const r = await tx.updateTable('haccp_settings').set({ onboarded_at: at }).where('organization_id', '=', actor.organizationId).where('onboarded_at', 'is', null).executeTakeFirst();
       if (Number(r.numUpdatedRows)) await audit(tx, actor.organizationId, actor, { action: 'haccp_settings.updated', entityType: 'organization', entityId: actor.organizationId, diff: { onboardedAt: [null, at.toISOString()] } });
+      // Whoever finishes the wizard records checks from then on, so their account needs a team person.
+      if (actor.kind === 'user') {
+        const u = await tx.selectFrom('app_user').select('email').where('id', '=', actor.id).executeTakeFirstOrThrow();
+        await ensureStaffPerson(tx, actor.organizationId, u.email, 'owner');
+      }
     });
     return onboarding(db, actor.organizationId);
   });

@@ -9,7 +9,8 @@ import { initialsOf } from '../shared/haccp/format.ts';
 type Account = { email: string; password: string; name: string };
 
 /** Links a staff person to the account if it has none, so the account can record checks. Returns whether it did. */
-async function ensureStaffPerson(tx: Db, organizationId: string, email: string, kitchenRole: 'owner' | 'cook') {
+/** Links the account with that e-mail to a new team person, so it can record checks; false when already linked. */
+export async function ensureStaffPerson(tx: Db, organizationId: string, email: string, kitchenRole: 'owner' | 'cook') {
   const u = await tx.selectFrom('app_user').select(['id', 'name', 'person_id']).where(sql<string>`lower(email)`, '=', email.toLowerCase()).executeTakeFirstOrThrow();
   if (u.person_id) return false;
   const parts = u.name.trim().split(/\s+/);

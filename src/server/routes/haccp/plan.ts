@@ -7,6 +7,7 @@ import {
   closedDayCreate,
   closedDayList,
   equipment,
+  equipmentCopy,
   equipmentCreate,
   equipmentList,
   equipmentListQuery,
@@ -17,6 +18,7 @@ import {
   limitProfileChange,
   limitProfileList,
   limitProfileVersions,
+  templateCopy,
   templateCreate,
   templateDetail,
   templateList,
@@ -32,6 +34,7 @@ import { looserThanAllowed } from '../../haccp/limits.ts';
 import { assertIfMatch, setETag, versionOf } from '../../http/concurrency.ts';
 import { notFound, Problem } from '../../http/problem.ts';
 import { requirePermission, type Actor } from '../../policy.ts';
+import { assertSite, defaultSiteOf } from './sites.ts';
 
 const tags = ['plan'];
 const idParam = z.object({ id: z.uuid() });
@@ -42,10 +45,10 @@ const invalid = (field: string, message: string) => new Problem(400, 'validation
 const iso = (d: Date | null) => d?.toISOString() ?? null;
 
 const profileDto = (r: Selectable<LimitProfileTable>) => ({ id: r.id, key: r.key, version: r.version, label: r.label, min: r.min_c, max: r.max_c, loosestMin: r.loosest_min_c, loosestMax: r.loosest_max_c, basis: r.legal_basis, sourceUrl: r.source_url, changeReason: r.change_reason, createdAt: r.created_at.toISOString() });
-const equipmentDto = (r: Selectable<EquipmentTable>, templateIds: string[]) => ({ id: r.id, name: r.name, kind: r.kind as z.infer<typeof equipment>['kind'], location: r.location, limitProfileKey: r.limit_profile_key, identifier: r.identifier, note: r.note, position: r.position, archivedAt: iso(r.archived_at), templateIds, updatedAt: r.updated_at.toISOString(), version: versionOf(r.updated_at) });
-const templateDto = (r: Selectable<CheckTemplateTable>, equipmentIds: string[]) => ({ id: r.id, key: r.key, name: r.name, category: r.category as z.infer<typeof templateDetail>['template']['category'], scope: r.scope, equipmentKinds: r.equipment_kinds, schedule: r.schedule as z.infer<typeof templateDetail>['template']['schedule'], currentVersion: r.current_version, retentionYears: r.retention_years, position: r.position, active: r.active, archivedAt: iso(r.archived_at), packKey: r.pack_key, equipmentIds, updatedAt: r.updated_at.toISOString(), version: versionOf(r.updated_at) });
-const closedDayDto = (r: Selectable<ClosedDayTable>) => ({ id: r.id, kind: r.kind, weekday: r.weekday, dateFrom: r.date_from, dateTo: r.date_to, reason: r.reason });
-const settingsDto = (r: Selectable<HaccpSettingsTable>) => ({ businessType: r.business_type, onboardedAt: iso(r.onboarded_at), lateGraceMinutes: r.late_grace_minutes, oralAllergenNotice: r.oral_allergen_notice, updatedAt: r.updated_at.toISOString(), version: versionOf(r.updated_at) });
+const equipmentDto = (r: Selectable<EquipmentTable>, templateIds: string[]) => ({ id: r.id, name: r.name, kind: r.kind as z.infer<typeof equipment>['kind'], location: r.location, limitProfileKey: r.limit_profile_key, identifier: r.identifier, note: r.note, position: r.position, archivedAt: iso(r.archived_at), templateIds, siteId: r.site_id, areaId: r.area_id, updatedAt: r.updated_at.toISOString(), version: versionOf(r.updated_at) });
+const templateDto = (r: Selectable<CheckTemplateTable>, equipmentIds: string[]) => ({ id: r.id, key: r.key, name: r.name, category: r.category as z.infer<typeof templateDetail>['template']['category'], scope: r.scope, equipmentKinds: r.equipment_kinds, schedule: r.schedule as z.infer<typeof templateDetail>['template']['schedule'], currentVersion: r.current_version, retentionYears: r.retention_years, position: r.position, active: r.active, archivedAt: iso(r.archived_at), packKey: r.pack_key, equipmentIds, siteId: r.site_id, areaId: r.area_id, updatedAt: r.updated_at.toISOString(), version: versionOf(r.updated_at) });
+const closedDayDto = (r: Selectable<ClosedDayTable>) => ({ id: r.id, kind: r.kind, weekday: r.weekday, dateFrom: r.date_from, dateTo: r.date_to, reason: r.reason, siteId: r.site_id });
+const settingsDto = (r: Selectable<HaccpSettingsTable>) => ({ businessType: r.business_type, onboardedAt: iso(r.onboarded_at), lateGraceMinutes: r.late_grace_minutes, oralAllergenNotice: r.oral_allergen_notice, defaultSiteId: r.default_site_id, updatedAt: r.updated_at.toISOString(), version: versionOf(r.updated_at) });
 
 /** "Kühlschrank prüfen" → "kuehlschrank_pruefen": a stable key for a template created by hand. */
 function slug(name: string) {
@@ -72,6 +75,23 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
   /** Every profile a definition names must exist; a missing one would break capture. */
   async function assertDefinitionProfiles(conn: Db, org: string, def: TemplateDefinition) {
     for (const [i, f] of def.fields.entries()) if (f.type === 'temperature' && f.limit?.profile) await assertProfile(conn, org, f.limit.profile, `definition.fields.${i}.limit.profile`);
+  }
+
+  /** An active area of the organisation, and of `siteId` when the target is bound to a site. */
+  async function assertArea(conn: Db, org: string, areaId: string, siteId: string | null) {
+    const a = await conn.selectFrom('area').select('site_id').where('id', '=', areaId).where('organization_id', '=', org).where('archived_at', 'is', null).executeTakeFirst();
+    if (!a) throw invalid('areaId', 'Diesen Bereich gibt es nicht oder er ist archiviert.');
+    if (siteId && a.site_id !== siteId) throw invalid('areaId', 'Der Bereich gehört zu einem anderen Standort.');
+  }
+
+  /** Wave-2 flags and files of a definition: the findings list only for audits, info images of the organisation. */
+  async function assertDefinitionWave2(conn: Db, org: string, category: string, def: TemplateDefinition) {
+    if (def.findings && category !== 'audit') throw invalid('definition.findings', 'Eine Mängelliste gibt es nur bei Vorlagen der Art „Begehung“.');
+    for (const [i, f] of def.fields.entries()) {
+      if (f.type !== 'info' || !f.imageFileId) continue;
+      const file = await conn.selectFrom('file').select('id').where('id', '=', f.imageFileId).where('organization_id', '=', org).executeTakeFirst();
+      if (!file) throw invalid(`definition.fields.${i}.imageFileId`, 'Das Bild gibt es nicht.');
+    }
   }
 
   /** Templates to assign must belong to the organisation, be per unit and not archived. */
@@ -133,9 +153,13 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
     const id = await db.transaction().execute(async (tx) => {
       if (b.limitProfileKey) await assertProfile(tx, org, b.limitProfileKey, 'limitProfileKey');
       await assertTemplates(tx, org, b.templateIds ?? []);
-      const e = await tx.insertInto('equipment').values({ organization_id: org, name: b.name, kind: b.kind, location: b.location ?? null, limit_profile_key: b.limitProfileKey ?? null, identifier: b.identifier ?? null, note: b.note ?? null, position: b.position ?? 0 }).returning('id').executeTakeFirstOrThrow();
+      const siteId = b.siteId ?? (await defaultSiteOf(tx, org));
+      if (!siteId) throw new Problem(409, 'no-site', 'Der Betrieb hat keinen Standort.');
+      await assertSite(tx, org, siteId);
+      if (b.areaId) await assertArea(tx, org, b.areaId, siteId);
+      const e = await tx.insertInto('equipment').values({ organization_id: org, site_id: siteId, area_id: b.areaId ?? null, name: b.name, kind: b.kind, location: b.location ?? null, limit_profile_key: b.limitProfileKey ?? null, identifier: b.identifier ?? null, note: b.note ?? null, position: b.position ?? 0 }).returning('id').executeTakeFirstOrThrow();
       await setAssignments(tx, org, { equipmentId: e.id }, (b.templateIds ?? []).map((t) => ({ template_id: t, equipment_id: e.id })));
-      await audit(tx, org, actor, { action: 'equipment.created', entityType: 'equipment', entityId: e.id, diff: { name: [null, b.name], kind: [null, b.kind], limitProfileKey: [null, b.limitProfileKey ?? null], templateIds: [null, b.templateIds ?? []] } });
+      await audit(tx, org, actor, { action: 'equipment.created', entityType: 'equipment', entityId: e.id, diff: { name: [null, b.name], kind: [null, b.kind], limitProfileKey: [null, b.limitProfileKey ?? null], templateIds: [null, b.templateIds ?? []], siteId: [null, siteId], areaId: [null, b.areaId ?? null] } });
       return e.id;
     });
     if (b.templateIds?.length) await regenerateDue(db, org, { equipmentId: id });
@@ -154,14 +178,20 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
       assertIfMatch(req, versionOf(before.updated_at));
       if (before.archived_at) throw new Problem(409, 'archived', 'Dieses Gerät ist archiviert.');
       if (b.limitProfileKey) await assertProfile(tx, org, b.limitProfileKey, 'limitProfileKey');
-      const values = { name: b.name, kind: b.kind, location: b.location, limit_profile_key: b.limitProfileKey, identifier: b.identifier, note: b.note, position: b.position };
+      const siteId = b.siteId ?? before.site_id;
+      if (siteId !== before.site_id) await assertSite(tx, org, siteId);
+      // A unit moved to another site leaves its area behind unless a new one is named.
+      const areaId = b.areaId !== undefined ? b.areaId : siteId !== before.site_id ? null : undefined;
+      if (areaId) await assertArea(tx, org, areaId, siteId);
+      const values = { name: b.name, kind: b.kind, location: b.location, limit_profile_key: b.limitProfileKey, identifier: b.identifier, note: b.note, position: b.position, site_id: b.siteId, area_id: areaId };
       const diff: Record<string, unknown> = diffOf(before as unknown as Record<string, unknown>, values);
-      let changed = false;
+      let changed = siteId !== before.site_id;
       if (b.templateIds) {
         await assertTemplates(tx, org, b.templateIds);
         const old = (await assignments(tx, org, { equipmentIds: [before.id] })).map((a) => a.template_id);
-        changed = await setAssignments(tx, org, { equipmentId: before.id }, b.templateIds.map((t) => ({ template_id: t, equipment_id: before.id })));
-        if (changed) diff.templateIds = [old, b.templateIds];
+        const assignChanged = await setAssignments(tx, org, { equipmentId: before.id }, b.templateIds.map((t) => ({ template_id: t, equipment_id: before.id })));
+        if (assignChanged) diff.templateIds = [old, b.templateIds];
+        changed ||= assignChanged;
       }
       if (Object.keys(diff).length) {
         await tx.updateTable('equipment').set({ ...Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined)), updated_at: new Date() }).where('id', '=', before.id).execute();
@@ -187,6 +217,33 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
     });
     if (archived) await regenerateDue(db, org, { equipmentId: req.params.id });
     return equipmentOut(actor, req.params.id);
+  });
+
+  app.post('/plan/equipment/:id/copy', { schema: { tags, summary: 'Gerät kopieren: Art, Grenzwert, Bereich und Vorlagen („<Name> (Kopie)“, optional anderer Standort)', params: idParam, body: equipmentCopy, response: { 201: equipment } } }, async (req, reply) => {
+    const actor = requireActor(req);
+    requirePermission(actor, 'plan', 'write');
+    const org = actor.organizationId;
+    const b = req.body;
+    const id = await db.transaction().execute(async (tx) => {
+      const src = await tx.selectFrom('equipment').selectAll().where('id', '=', req.params.id).where('organization_id', '=', org).executeTakeFirst();
+      if (!src) throw notFound('Gerät');
+      if (src.archived_at) throw new Problem(409, 'archived', 'Dieses Gerät ist archiviert.');
+      const siteId = b.siteId ?? src.site_id;
+      if (siteId !== src.site_id) await assertSite(tx, org, siteId);
+      const areaId = b.areaId !== undefined ? b.areaId : siteId === src.site_id ? src.area_id : null;
+      if (areaId) await assertArea(tx, org, areaId, siteId);
+      const name = b.name ?? `${src.name} (Kopie)`.slice(0, 80);
+      // Only templates still in use come along; archived ones make no dues anyway.
+      const templateIds = (await tx.selectFrom('check_template_equipment as a').innerJoin('check_template as t', 't.id', 'a.template_id').select('a.template_id').where('a.equipment_id', '=', src.id).where('t.archived_at', 'is', null).execute()).map((a) => a.template_id);
+      const e = await tx.insertInto('equipment').values({ organization_id: org, site_id: siteId, area_id: areaId, name, kind: src.kind, location: src.location, limit_profile_key: src.limit_profile_key, position: src.position }).returning('id').executeTakeFirstOrThrow();
+      await setAssignments(tx, org, { equipmentId: e.id }, templateIds.map((t) => ({ template_id: t, equipment_id: e.id })));
+      await audit(tx, org, actor, { action: 'equipment.copied', entityType: 'equipment', entityId: e.id, diff: { copiedFrom: [null, src.id], name: [src.name, name], siteId: [src.site_id, siteId], areaId: [src.area_id, areaId], templateIds: [null, templateIds] } });
+      return e.id;
+    });
+    // The assignments are new, so only windows still open from now on get dues (ensureDue counts from created_at).
+    await regenerateDue(db, org, { equipmentId: id });
+    reply.status(201);
+    return equipmentOut(actor, id);
   });
 
   // ---------- Limit profiles ----------
@@ -263,7 +320,10 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
     if (equipmentIds.length && b.scope !== 'equipment') throw invalid('equipmentIds', 'Geräte gibt es nur bei Vorlagen „je Gerät“.');
     const id = await db.transaction().execute(async (tx) => {
       await assertDefinitionProfiles(tx, org, b.definition);
+      await assertDefinitionWave2(tx, org, b.category, b.definition);
       await assertEquipment(tx, org, equipmentIds);
+      if (b.siteId) await assertSite(tx, org, b.siteId);
+      if (b.areaId) await assertArea(tx, org, b.areaId, b.siteId ?? null);
       // Hand-made templates get a key from the name; a taken key gets a number.
       await sql`select pg_advisory_xact_lock(hashtext(${`haccp-template-key:${org}`}))`.execute(tx);
       const keys = new Set((await tx.selectFrom('check_template').select('key').where('organization_id', '=', org).execute()).map((t) => t.key));
@@ -271,7 +331,7 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
       let key = b.key ?? slug(b.name);
       for (let n = 2; keys.has(key); n++) key = `${slug(b.name).slice(0, 55)}_${n}`;
       const position = Number((await tx.selectFrom('check_template').select(sql<number>`coalesce(max(position), -1) + 1`.as('p')).where('organization_id', '=', org).executeTakeFirstOrThrow()).p);
-      const t = await tx.insertInto('check_template').values({ organization_id: org, key, name: b.name, category: b.category, scope: b.scope, equipment_kinds: b.equipmentKinds ?? [], schedule: JSON.stringify(b.schedule), retention_years: b.retentionYears ?? 2, position }).returning('id').executeTakeFirstOrThrow();
+      const t = await tx.insertInto('check_template').values({ organization_id: org, key, name: b.name, category: b.category, scope: b.scope, equipment_kinds: b.equipmentKinds ?? [], schedule: JSON.stringify(b.schedule), retention_years: b.retentionYears ?? 2, position, site_id: b.siteId ?? null, area_id: b.areaId ?? null }).returning('id').executeTakeFirstOrThrow();
       await tx.insertInto('check_template_version').values({ organization_id: org, template_id: t.id, version: 1, definition: JSON.stringify(b.definition), created_by: actor.userId }).execute();
       await setAssignments(tx, org, { templateId: t.id }, equipmentIds.map((e) => ({ template_id: t.id, equipment_id: e })));
       await audit(tx, org, actor, { action: 'template.created', entityType: 'template', entityId: t.id, diff: { name: [null, b.name], schedule: [null, b.schedule], equipmentIds: [null, equipmentIds] } });
@@ -292,7 +352,12 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
       if (!before) throw notFound('Vorlage');
       assertIfMatch(req, versionOf(before.updated_at));
       if (before.archived_at) throw new Problem(409, 'archived', 'Diese Vorlage ist archiviert.');
-      const diff: Record<string, unknown> = diffOf(before as unknown as Record<string, unknown>, { name: b.name, active: b.active, position: b.position, retention_years: b.retentionYears });
+      const siteId = b.siteId !== undefined ? b.siteId : before.site_id;
+      const siteChanged = siteId !== before.site_id;
+      if (siteChanged && siteId) await assertSite(tx, org, siteId);
+      const areaId = b.areaId !== undefined ? b.areaId : siteChanged && siteId ? null : undefined;
+      if (areaId) await assertArea(tx, org, areaId, siteId);
+      const diff: Record<string, unknown> = diffOf(before as unknown as Record<string, unknown>, { name: b.name, active: b.active, position: b.position, retention_years: b.retentionYears, site_id: b.siteId, area_id: areaId });
       const scheduleChanged = b.schedule !== undefined && JSON.stringify(b.schedule) !== JSON.stringify(before.schedule);
       if (scheduleChanged) diff.schedule = [before.schedule, b.schedule];
       let assignChanged = false;
@@ -312,13 +377,15 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
             ...(b.position !== undefined ? { position: b.position } : {}),
             ...(b.retentionYears !== undefined ? { retention_years: b.retentionYears } : {}),
             ...(scheduleChanged ? { schedule: JSON.stringify(b.schedule) } : {}),
+            ...(siteChanged ? { site_id: siteId } : {}),
+            ...(areaId !== undefined ? { area_id: areaId } : {}),
             updated_at: new Date(),
           })
           .where('id', '=', before.id)
           .execute();
         await audit(tx, org, actor, { action: 'template.updated', entityType: 'template', entityId: before.id, diff });
       }
-      return scheduleChanged || assignChanged || (b.active !== undefined && b.active !== before.active);
+      return scheduleChanged || assignChanged || siteChanged || (b.active !== undefined && b.active !== before.active);
     });
     if (regenerate) await regenerateDue(db, org, { templateId: req.params.id });
     return templateOut(actor, req.params.id);
@@ -329,10 +396,11 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
     requirePermission(actor, 'plan', 'write');
     const org = actor.organizationId;
     await db.transaction().execute(async (tx) => {
-      const t = await tx.selectFrom('check_template').select(['id', 'current_version', 'archived_at']).where('id', '=', req.params.id).where('organization_id', '=', org).forUpdate().executeTakeFirst();
+      const t = await tx.selectFrom('check_template').select(['id', 'current_version', 'archived_at', 'category']).where('id', '=', req.params.id).where('organization_id', '=', org).forUpdate().executeTakeFirst();
       if (!t) throw notFound('Vorlage');
       if (t.archived_at) throw new Problem(409, 'archived', 'Diese Vorlage ist archiviert.');
       await assertDefinitionProfiles(tx, org, req.body.definition);
+      await assertDefinitionWave2(tx, org, t.category, req.body.definition);
       const version = t.current_version + 1;
       await tx.insertInto('check_template_version').values({ organization_id: org, template_id: t.id, version, definition: JSON.stringify(req.body.definition), change_note: req.body.changeNote, created_by: actor.userId }).execute();
       await tx.updateTable('check_template').set({ current_version: version, updated_at: new Date() }).where('id', '=', t.id).execute();
@@ -358,6 +426,36 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
     return templateOut(actor, req.params.id);
   });
 
+  app.post('/plan/templates/:id/copy', { schema: { tags, summary: 'Prüfvorlage kopieren: neuer Name, Version 1 mit der aktuellen Definition, ohne Geräte und Paketbezug', params: idParam, body: templateCopy, response: { 201: templateDetail } } }, async (req, reply) => {
+    const actor = requireActor(req);
+    requirePermission(actor, 'plan', 'write');
+    const org = actor.organizationId;
+    const b = req.body;
+    const id = await db.transaction().execute(async (tx) => {
+      const src = await tx.selectFrom('check_template').selectAll().where('id', '=', req.params.id).where('organization_id', '=', org).executeTakeFirst();
+      if (!src) throw notFound('Vorlage');
+      const def = await tx.selectFrom('check_template_version').select('definition').where('template_id', '=', src.id).where('version', '=', src.current_version).executeTakeFirstOrThrow();
+      const siteId = b.siteId !== undefined ? b.siteId : src.site_id;
+      if (siteId && siteId !== src.site_id) await assertSite(tx, org, siteId);
+      const areaId = siteId === src.site_id ? src.area_id : null;
+      await sql`select pg_advisory_xact_lock(hashtext(${`haccp-template-key:${org}`}))`.execute(tx);
+      const keys = new Set((await tx.selectFrom('check_template').select('key').where('organization_id', '=', org).execute()).map((t) => t.key));
+      let key = slug(b.name);
+      for (let n = 2; keys.has(key); n++) key = `${slug(b.name).slice(0, 55)}_${n}`;
+      const t = await tx
+        .insertInto('check_template')
+        .values({ organization_id: org, key, name: b.name, category: src.category, scope: src.scope, equipment_kinds: src.equipment_kinds, schedule: JSON.stringify(src.schedule), retention_years: src.retention_years, position: src.position, active: src.active, site_id: siteId, area_id: areaId })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      await tx.insertInto('check_template_version').values({ organization_id: org, template_id: t.id, version: 1, definition: JSON.stringify(def.definition), change_note: `Kopie von „${src.name}“ (Version ${src.current_version})`, created_by: actor.userId }).execute();
+      await audit(tx, org, actor, { action: 'template.copied', entityType: 'template', entityId: t.id, diff: { copiedFrom: [null, src.id], copiedVersion: [null, src.current_version], name: [src.name, b.name], siteId: [src.site_id, siteId] } });
+      return t.id;
+    });
+    await regenerateDue(db, org, { templateId: id });
+    reply.status(201);
+    return templateOut(actor, id);
+  });
+
   // ---------- Closed days ----------
 
   app.get('/plan/closed-days', { schema: { tags, summary: 'Ruhetage', response: { 200: closedDayList } } }, async (req) => {
@@ -376,8 +474,9 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
     // A closed day turns a gap into "Ruhetag" in the record: only today and later, never for days already past.
     if (b.kind === 'dates' && b.dateFrom < (await orgDay(db, org))) throw invalid('dateFrom', 'Ruhetage gehen nur ab heute. Vergangene Tage bleiben, wie sie protokolliert sind.');
     const row = await db.transaction().execute(async (tx) => {
-      if (b.kind === 'weekly' && (await tx.selectFrom('closed_day').select('id').where('organization_id', '=', org).where('kind', '=', 'weekly').where('weekday', '=', b.weekday).executeTakeFirst())) throw new Problem(409, 'conflict', 'Dieser Wochentag ist schon Ruhetag.');
-      const r = await tx.insertInto('closed_day').values({ organization_id: org, kind: b.kind, weekday: b.kind === 'weekly' ? b.weekday : null, date_from: b.kind === 'dates' ? b.dateFrom : null, date_to: b.kind === 'dates' ? b.dateTo : null, reason: b.reason || null, created_by: actor.userId }).returningAll().executeTakeFirstOrThrow();
+      if (b.siteId) await assertSite(tx, org, b.siteId);
+      if (b.kind === 'weekly' && (await tx.selectFrom('closed_day').select('id').where('organization_id', '=', org).where('kind', '=', 'weekly').where('weekday', '=', b.weekday).where(sql<boolean>`site_id is not distinct from ${b.siteId ?? null}`).executeTakeFirst())) throw new Problem(409, 'conflict', 'Dieser Wochentag ist schon Ruhetag.');
+      const r = await tx.insertInto('closed_day').values({ organization_id: org, site_id: b.siteId ?? null, kind: b.kind, weekday: b.kind === 'weekly' ? b.weekday : null, date_from: b.kind === 'dates' ? b.dateFrom : null, date_to: b.kind === 'dates' ? b.dateTo : null, reason: b.reason || null, created_by: actor.userId }).returningAll().executeTakeFirstOrThrow();
       await audit(tx, org, actor, { action: 'closed_day.created', entityType: 'closed_day', entityId: r.id, diff: { closedDay: [null, closedDayDto(r)] } });
       return r;
     });
@@ -423,7 +522,8 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
       await settingsRow(tx, org);
       const before = await tx.selectFrom('haccp_settings').selectAll().where('organization_id', '=', org).forUpdate().executeTakeFirstOrThrow();
       assertIfMatch(req, versionOf(before.updated_at));
-      const values = { late_grace_minutes: b.lateGraceMinutes, oral_allergen_notice: b.oralAllergenNotice };
+      if (b.defaultSiteId) await assertSite(tx, org, b.defaultSiteId, 'defaultSiteId');
+      const values = { late_grace_minutes: b.lateGraceMinutes, oral_allergen_notice: b.oralAllergenNotice, default_site_id: b.defaultSiteId };
       const diff = diffOf(before as unknown as Record<string, unknown>, values);
       if (Object.keys(diff).length) {
         await tx.updateTable('haccp_settings').set({ ...Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined)), updated_at: new Date() }).where('organization_id', '=', org).execute();

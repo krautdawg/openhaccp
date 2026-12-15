@@ -65,7 +65,7 @@ describe('inspector PDF', () => {
     expect(chill.rows[2]!.action).toBe('Regler nachgestellt, in 30 Minuten erneut messen');
     expect(chill.note).toContain('Tier-LMHV');
     expect(doc.sections.find((s) => s.heading === 'Abweichungen')!.rows).toHaveLength(1);
-    expect(text).toContain('Kette intakt: 5 Einträge geprüft');
+    expect(text).toContain('Kette rechnerisch stimmig: 5 Einträge geprüft');
     expect(text).toContain('Nachweise des Teams');
     expect(text).not.toContain('2026-12-02');
     expect(doc.footer).toContain('Export 2026-0009');

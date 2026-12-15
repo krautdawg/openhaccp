@@ -83,8 +83,9 @@ function TodayInner({ me, setLang }: { me: Me; setLang: (l: Lang) => void }) {
     void qc.invalidateQueries({ queryKey: ['overview-counts'] });
   };
   const uiText = useText();
+  const uiLang = useUiLang().lang;
   // Jetzt dran for managers: deviations and staff records; missed checks are on this page already.
-  const waiting = manager ? waitingRows(counts.data).filter((r) => r.key !== 'missed') : [];
+  const waiting = manager ? waitingRows(counts.data, uiLang).filter((r) => r.key !== 'missed') : [];
   const date = new Date().toLocaleDateString(`${lang}-u-nu-latn`, { weekday: 'long', day: 'numeric', month: 'long' });
   const ticket = (d: DueView, big: string, until: string) => <li key={d.id}><Ticket d={d} big={big} until={until} t={t} onOpen={openDue(d)} /></li>;
   const timed = (d: DueView) => {

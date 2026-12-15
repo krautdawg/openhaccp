@@ -11,38 +11,38 @@
 
 ## 2. L1 Landing page
 
-- [ ] 2.1 German and English landing page in `src/landing/` (static HTML, `landing.css` on the tokens), phone first, "Demo öffnen" as the main path
-- [ ] 2.2 Planned prices of the hosted version from the competitor data, marked as planned, interest only via `%CONTACT_URL%`
-- [ ] 2.3 Section on the MCP server and the Claude plugin
-- [ ] 2.4 `tests/landing.test.ts`, `e2e/80-landing.spec.ts`, screenshots at 390 and 1280 px
+- [x] 2.1 German and English landing page in `src/landing/` (static HTML, `landing.css` on the tokens), phone first, "Demo öffnen" as the main path
+- [x] 2.2 Planned prices of the hosted version from the competitor data, marked as planned, interest only via `%CONTACT_URL%`
+- [x] 2.3 Section on the MCP server (the plugin sentence follows with 7.2, once the plugin exists)
+- [x] 2.4 `tests/landing.test.ts`, `e2e/80-landing.spec.ts`, screenshots at 390 and 1280 px
 
 ## 3. L2 MCP server
 
-- [ ] 3.1 Port tokens, MCP server and OAuth from OpenVerein into `src/server/agents/` (product-neutral), migrations 0015 and 0016
-- [ ] 3.2 API routes for personal tokens, revoking, call log and OAuth consent
-- [ ] 3.3 Settings page Agenten and consent page `/app/verbinden`, texts in the agents catalogs (de, en)
-- [ ] 3.4 Demo-mode rules for agents
-- [ ] 3.5 Tests (`tests/agents/`), `e2e/81-agents.spec.ts`, `docs/agents.md`
+- [x] 3.1 Port tokens, MCP server and OAuth from OpenVerein into `src/server/agents/` (product-neutral), migrations 0015 and 0016
+- [x] 3.2 API routes for personal tokens, revoking, call log and OAuth consent
+- [x] 3.3 Settings page Agenten and consent page `/app/verbinden`, texts in the agents catalogs (de, en)
+- [x] 3.4 Demo-mode rules for agents
+- [x] 3.5 Tests (`tests/agents/`), `e2e/81-agents.spec.ts`, `docs/agents.md`
 
 ## 4. L3 English: shell and platform pages
 
-- [ ] 4.1 Shell, navigation, command palette, sign-in, setup, invitation, password reset in the shell catalog
-- [ ] 4.2 Settings pages and platform pages (persons, documents, tasks, communication, overview)
-- [ ] 4.3 Dates and numbers formatted in the UI language
-- [ ] 4.4 Tests, `e2e/62-english-shell.spec.ts`, screenshots
+- [x] 4.1 Shell, navigation, command palette, sign-in, setup, invitation, password reset in the shell catalog
+- [x] 4.2 Settings pages and platform pages (persons, documents, tasks, communication, overview)
+- [x] 4.3 Dates and numbers formatted in the UI language
+- [x] 4.4 Tests, `e2e/62-english-shell.spec.ts`, screenshots
 
 ## 5. L4 English: HACCP pages and UI kit
 
-- [ ] 5.1 Every page under `src/web/pages/haccp/` and the kit in the product catalog
-- [ ] 5.2 Capture default language follows the UI language for personal accounts; station profiles unchanged
-- [ ] 5.3 Tests, `e2e/63-english-haccp.spec.ts`, screenshots
+- [x] 5.1 Every page under `src/web/pages/haccp/` and the kit in the product catalog
+- [x] 5.2 Capture default language follows the UI language for personal accounts; station profiles unchanged
+- [x] 5.3 Tests, `e2e/63-english-haccp.spec.ts`, screenshots
 
 ## 6. L5 English: server texts
 
-- [ ] 6.1 Problem documents and validation messages in the server catalog
-- [ ] 6.2 System and notification mails in the recipient's language
-- [ ] 6.3 PDFs and CSV/XLSX exports in the requester's language, legal basis named as in German
-- [ ] 6.4 `tests/english-server.test.ts`
+- [x] 6.1 Problem documents and validation messages in the server catalog
+- [x] 6.2 System and notification mails in the recipient's language
+- [x] 6.3 PDFs and CSV/XLSX exports in the requester's language, legal basis named as in German
+- [x] 6.4 `tests/english-server.test.ts`
 
 ## 7. Integration, plugin, chassis
 

@@ -93,6 +93,7 @@ describe('demo mode', () => {
     try {
       expect((await admin.post('/api-tokens', { name: 'x', roleId: '01a00000-0000-7000-8000-000000000000' })).status).toBe(403);
       expect((await admin.post('/users', { name: 'X', email: 'x@example.org', grants: [] })).status).toBe(403);
+      expect((await admin.post('/exports/inspector-links', { label: 'x' })).status).toBe(403);
       // The demo password is public: nobody may change it for everyone else.
       expect((await admin.post('/auth/password', { currentPassword: 'x', newPassword: 'ein-ganz-neues-passwort' })).status).toBe(403);
       expect((await admin.get('/users')).status).toBe(200);
@@ -111,7 +112,7 @@ describe('demo mode', () => {
 
   it('tells the web app about the demo (both accounts, reset interval) only in demo mode', async () => {
     const off = (await ctx.app.inject({ url: '/api/v1/config' })).json();
-    expect(off).toEqual({ demo: false, demoLogins: null, demoResetHours: null, language: 'de', languages: ['de', 'en'] });
+    expect(off).toMatchObject({ demo: false, demoLogins: null, demoResetHours: null, language: 'de', languages: ['de', 'en'] });
     config.demoMode = true;
     try {
       const on = (await ctx.app.inject({ url: '/api/v1/config' })).json();

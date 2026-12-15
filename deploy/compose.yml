@@ -12,6 +12,7 @@ services:
     volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddy_data:/data, caddy_config:/config]
     depends_on: [app]
   app:
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
     build: ..
     restart: unless-stopped
     environment:
@@ -33,6 +34,9 @@ services:
       DEMO_MODE: ${DEMO_MODE:-false}
       EN_HOSTS: ${EN_HOSTS:-}
       CONTACT_URL: ${CONTACT_URL:-}
+      OPERATOR_LINE: ${OPERATOR_LINE:-}
+      IMPRINT_URL: ${IMPRINT_URL:-}
+      PRIVACY_URL: ${PRIVACY_URL:-}
       DEMO_RESET_HOURS: ${DEMO_RESET_HOURS:-24}
       WEBHOOKS_ALLOW_PRIVATE: ${WEBHOOKS_ALLOW_PRIVATE:-false}
       OIDC_ALLOW_HTTP: ${OIDC_ALLOW_HTTP:-false}
@@ -45,6 +49,7 @@ services:
     depends_on:
       db: { condition: service_healthy }
   db:
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
     image: postgres:18
     restart: unless-stopped
     environment:

@@ -2,6 +2,7 @@
 # `docker compose --profile app up` also runs the app itself on :3400.
 services:
   db:
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
     image: postgres:18
     environment:
       POSTGRES_USER: openapps
@@ -17,6 +18,7 @@ services:
     image: axllent/mailpit:v1.27
     ports: ["11126:1025", "18126:8025"]
   app:
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
     profiles: [app]
     build: .
     environment:
@@ -27,6 +29,9 @@ services:
       DEMO_MODE: ${DEMO_MODE:-false}
       EN_HOSTS: ${EN_HOSTS:-}
       CONTACT_URL: ${CONTACT_URL:-}
+      OPERATOR_LINE: ${OPERATOR_LINE:-}
+      IMPRINT_URL: ${IMPRINT_URL:-}
+      PRIVACY_URL: ${PRIVACY_URL:-}
       DEMO_RESET_HOURS: ${DEMO_RESET_HOURS:-24}
     ports: ["3400:3400"]
     volumes: [files:/data]

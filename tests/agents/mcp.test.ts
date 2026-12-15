@@ -77,6 +77,9 @@ describe('tools/call', () => {
     const warm = await call(ctx.app, t, 'postChecksEntries', { body });
     expect(warm.isError).toBe(true);
     expect(warm.content[0]!.text).toContain('corrective-action-required');
+    // No backfilling through an agent: a measurement older than an hour is refused.
+    const old = await call(ctx.app, t, 'postChecksEntries', { body: { ...body, performedAt: new Date(Date.now() - 3 * 3_600_000).toISOString(), correctiveAction: { text: 'x' } } });
+    expect(old.content[0]!.text).toContain('agent-performed-now');
     const ok = await call(ctx.app, t, 'postChecksEntries', { body: { ...body, correctiveAction: { text: 'Ware in Kühlschrank 2 umgelagert' } } });
     expect(ok.isError, ok.content[0]!.text).toBeFalsy();
     const entry = json(ok) as unknown as { id: string; outcome: string; performerId: string; deviationId: string };

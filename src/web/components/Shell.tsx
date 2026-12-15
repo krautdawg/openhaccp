@@ -13,6 +13,7 @@ import { JobTray } from './JobTray.tsx';
 import { StepUpPrompt } from './StepUp.tsx';
 import { Sheet } from './Sheet.tsx';
 import { LangSwitch } from './LangSwitch.tsx';
+import { LegalFooter } from './LegalFooter.tsx';
 import { useText } from '../lang/index.ts';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -120,6 +121,7 @@ export function Shell({ me, demo }: { me: Me; demo: boolean }) {
           {inGroup('foot').map((n) => <NavLink key={n.path} to={n.path} title={collapsed ? tx(n.label) : undefined}><n.icon size={16} aria-hidden /> <span className="rail-label">{tx(n.label)}</span></NavLink>)}
           <LangSwitch className="lang-switch" collapsed={collapsed} />
           <button title={collapsed ? tx('shell.signOut') : undefined} onClick={() => void logout()}><LogOut size={16} aria-hidden className="rail-icon-collapsed" /><span className="rail-label">{tx('shell.signOut')}</span></button>
+          {!collapsed && <LegalFooter className="rail-legal" />}
         </div>
       </aside>
       <div className="main">
@@ -164,6 +166,7 @@ export function Shell({ me, demo }: { me: Me; demo: boolean }) {
           <li><LangSwitch iconSize={18} /></li>
           <li><button onClick={() => void logout()}><LogOut size={18} aria-hidden />{tx('shell.signOut')}</button></li>
         </ul>
+        <LegalFooter className="sheet-legal" />
       </Sheet>
       <JobTray />
       <StepUpPrompt />

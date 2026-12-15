@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { BRAND } from '../../shared/brand.ts';
 import { useBranding } from '../lib/branding.ts';
 import { LangSwitch } from './LangSwitch.tsx';
+import { LegalFooter } from './LegalFooter.tsx';
 import { useText, type TextKey } from '../lang/index.ts';
 
 /** The kinds of check OpenHACCP records, hung on the sign-in page's rail. Words only: no figures to invent. */
@@ -35,6 +36,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
       <main className="auth-main">
         <LangSwitch className="auth-lang" iconSize={18} />
         <div className="auth-card">{children}</div>
+        <LegalFooter className="auth-legal" />
       </main>
     </div>
   );

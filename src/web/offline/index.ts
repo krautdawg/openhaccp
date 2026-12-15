@@ -3,7 +3,7 @@ import type { Me } from '../../shared/auth.ts';
 import type { CaptureForm, DueView, Entry, EntryCreate, PerformerList, TodayView } from '../../shared/haccp/checks.ts';
 import type { Lang } from '../../shared/haccp/i18n.ts';
 import type { OfflineBundle, SyncResponse } from '../../shared/haccp/sync.ts';
-import { ApiError, uploadFile, type ApiProblem } from '../lib/api.ts';
+import { ApiError, own, uploadFile, type ApiProblem } from '../lib/api.ts';
 import { applyResult, backoffMs, CLOCK_WARN_MS, hasRoom, nextBatch, queueSummary, resetSending, type PhotoRef, type QueueItem } from './queue.ts';
 import { decryptPin, deviceId, encryptPin, idb, putItem, queueItems } from './store.ts';
 
@@ -397,7 +397,7 @@ async function pass() {
         try {
           for (const p of it.photos.filter((x) => !x.fileId)) {
             const blob = await idb.get<Blob>('blobs', p.blobId);
-            if (!blob) throw new ApiError({ type: 'photo-missing', title: 'Das Foto fehlt auf dem Gerät.', status: 400 });
+            if (!blob) throw new ApiError({ type: 'photo-missing', title: own('shell.api.photoMissing'), status: 400 });
             p.fileId = await upload(blob, it.entry!.templateId, p.blobId);
             await putItem(it);
           }

@@ -7,6 +7,7 @@ import { Field } from '../../../components/Field.tsx';
 import { PageHead } from '../../../components/PageHead.tsx';
 import { Sheet } from '../../../components/Sheet.tsx';
 import { api, ApiError } from '../../../lib/api.ts';
+import { useInstanceConfig } from '../../../lib/session.tsx';
 import { useTitle } from '../../../lib/useTitle.ts';
 import { text, useText, useUiLang, type TextKey, type Tx } from '../../../lang/index.ts';
 import type { UiLang } from '../../../../shared/lang.ts';
@@ -250,6 +251,8 @@ function LinkSection({ range, templateIds, includeStaff, siteId, siteName, disab
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  // The public demo mints no public links on its domain (anyone could put text there).
+  const demo = !!useInstanceConfig().data?.demo;
 
   async function create(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -292,7 +295,8 @@ function LinkSection({ range, templateIds, includeStaff, siteId, siteName, disab
             {[1, 7, 14, 30].map((d) => <button key={d} type="button" aria-pressed={validDays === d} onClick={() => setValidDays(d)}>{d === 1 ? tx('haccp.xp.day1') : tx('haccp.xp.daysN', { n: d })}</button>)}
           </div>
         </div>
-        <button className="btn btn-primary" disabled={busy || disabled} aria-busy={busy}><Link2 size={20} strokeWidth={2.25} aria-hidden />{tx('haccp.xp.linkBtn')}</button>
+        <button className="btn btn-primary" disabled={busy || disabled || demo} aria-busy={busy} aria-describedby={demo ? 'xp-link-demo' : undefined}><Link2 size={20} strokeWidth={2.25} aria-hidden />{tx('haccp.xp.linkBtn')}</button>
+        {demo && <p className="muted" id="xp-link-demo">{tx('haccp.xp.linkDemo')}</p>}
       </form>
       {error && <div className="alert alert-error" role="alert">{error}</div>}
 

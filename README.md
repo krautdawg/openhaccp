@@ -6,17 +6,47 @@ Was drin ist:
 
 - **Heute**: die fälligen Kontrollen des Tages als Karten, in drei Tipps erfasst; Grenzwerte mit Rechtsgrundlage; bei einer Abweichung ist die Sofortmaßnahme Pflicht. Am Wandtablet mit Name und PIN. Dazu Bereiche mit „Bereich abschließen“, Runden über mehrere Geräte, „Vorfall melden“ mit Foto, Checklisten mit „trifft nicht zu“, einmalige und um einen Tag verschobene Kontrollen.
 - **Ohne Netz**: OpenHACCP lässt sich als App installieren (im Browser „Zum Startbildschirm“). Fällt das Netz aus, erfasst Ihr weiter; die Einträge warten verschlüsselt auf dem Gerät und gehen beim nächsten Netz raus, markiert als „offline erfasst“. Was der Server ablehnt (etwa eine falsche PIN), erscheint unter „Nicht gesendet“ und wird neu gesendet oder mit Grund verworfen.
-- **Sprachen beim Erfassen**: Deutsch, Englisch, Türkisch, Polnisch, Rumänisch, Ukrainisch und Arabisch (von rechts nach links), je Person oder je Wandtablet. Die Übersetzungen sind noch nicht von Muttersprachler:innen geprüft. Verwaltung, Protokoll und PDF bleiben auf Deutsch.
+- **Sprachen beim Erfassen**: Deutsch, Englisch, Türkisch, Polnisch, Rumänisch, Ukrainisch und Arabisch (von rechts nach links), je Person oder je Wandtablet. Die Übersetzungen sind noch nicht von Muttersprachler:innen geprüft.
 - **Standorte und Bereiche**: mehrere Filialen in einer Organisation, jeweils mit eigenen Geräten, Ruhetagen und Wandtablets; Protokoll und Export lassen sich auf einen Standort beschränken.
 - **Fühler**: Temperaturfühler schicken Werte über `POST /api/v1/ingest/readings`; ein Wert im Grenzwert erledigt die offene Kontrolle, bleibt ein Gerät zu warm, kommt ein Alarm und eine Handmessung auf Heute.
 - **E-Mails**: Abweichungen sofort, Erinnerung vor Fristende, Tagesbericht, Eskalation, Fühler-Alarme, ablaufende Dokumente; jede Art einzeln abbestellbar.
 - **Betriebsbegehung** mit Mängelliste (Frist, zuständig, abschließen).
-- **Protokoll**: jeder Eintrag mit beiden Zeiten, wer gemessen hat, Grenzwert und Quelle; Korrekturen bleiben sichtbar, nichts wird gelöscht; die Einträge sind per Prüfsumme verkettet. Ansicht „Lücken“ zeigt Versäumtes.
+- **Protokoll**: jeder Eintrag mit beiden Zeiten, wer gemessen hat, Grenzwert und Quelle. Korrekturen bleiben sichtbar, nichts wird überschrieben oder gelöscht. Jeder Eintrag ist per Prüfsumme (SHA-256) mit dem vorherigen verkettet; wird einer nachträglich verändert oder entfernt, zeigt die Prüfung der Kette, an welcher Stelle. Ansicht „Lücken“ zeigt Versäumtes.
 - **Abweichungen** mit Nachkontrolle und Abschluss, **Plan** (Vorlagen, Geräte, Grenzwerte, Ruhetage), **Team** (IfSG-Belehrung, PIN), **Lieferanten**, **Allergene** (14 Gruppen, Allergenblatt als PDF), **HACCP-Konzept** mit Versionen.
 - **Export**: Kontroll-PDF für die Lebensmittelkontrolle (mit Vorfällen, Mängeln und Fühler-Alarmen), CSV, XLSX, Papierformular zum Ausdrucken für den Notfall und zeitlich begrenzte Prüf-Links ohne Konto, auch je Standort.
 - **Einrichtung**: Assistent mit sieben Paketen je Betriebsart (Restaurant, Imbiss, Foodtruck, Bäckerei, Fleischerei, Gemeinschaftsverpflegung, Hofladen).
 
-Öffentliche Demo: https://haccp.saas-killer.de (Landingpage unter `/`, die App unter `/app`, zwei öffentliche Zugänge, jeden Tag zurückgesetzt).
+**Demo öffnen:** https://haccp.saas-killer.de/app/anmelden (ein erfundener Imbiss, zwei öffentliche Zugänge, ein Tipp meldet an, alle 24 Stunden zurückgesetzt; bitte keine echten Daten eintragen). Die Landingpage liegt unter https://haccp.saas-killer.de/, auf Englisch unter https://haccp.saas-killer.com/.
+
+> **Grenzwerte und Vorlagen sind Voreinstellungen mit Quellenangabe, keine Rechtsberatung.** Sie ersetzen weder Dein eigenes HACCP-Konzept noch die Abstimmung mit Deiner Lebensmittelüberwachung. Prüfe jeden Grenzwert vor dem ersten Einsatz und passe ihn an Deine Produkte, Herstellerangaben und Abläufe an. Verantwortlich für die Lebensmittelsicherheit und die Eigenkontrolle bleibt der Betrieb (Art. 17 VO (EG) Nr. 178/2002, Art. 5 VO (EG) Nr. 852/2004). OpenHACCP ist nicht behördlich geprüft oder zertifiziert.
+
+## Sprachen
+
+Die ganze Oberfläche gibt es auf Deutsch und Englisch, dazu Mails, PDFs, CSV und Fehlermeldungen der API. Eine Installation bedient beide: Hosts in `EN_HOSTS` starten auf Englisch, alle anderen auf Deutsch, und jede:r kann umschalten. Die englische Fassung ist eine Übersetzung mit derselben EU- und deutschen Rechtsgrundlage. Beim Erfassen gibt es weiter sieben Sprachen (siehe oben).
+
+## KI-Assistenten (MCP-Server)
+
+OpenHACCP hat einen MCP-Server unter `/mcp`. Claude und andere Assistenten verbinden sich per OAuth oder mit einem persönlichen Token, sehen nur, was die verbindende Person darf, und können zum Beispiel den Tagesstand lesen und eine Kontrolle mit Sofortmaßnahme eintragen (nur aktuelle Messungen, nie nachträglich). Unter Einstellungen → Agenten siehst Du jede Verbindung und jeden Aufruf und trennst sie. Anleitung: [docs/agents.md](docs/agents.md).
+
+```sh
+claude mcp add --transport http openhaccp https://haccp.saas-killer.de/mcp
+```
+
+## Selbst betreiben
+
+```sh
+git clone https://github.com/krautdawg/openhaccp && cd openhaccp
+install -m 600 /dev/null deploy/.env
+# in deploy/.env eintragen: DOMAIN, POSTGRES_PASSWORD, DATA_KEY (openssl rand -base64 32), SMTP_URL, MAIL_FROM
+docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
+# https://<DOMAIN>/app/ öffnen und die Organisation anlegen
+```
+
+Details (Coolify, Backups, Betreiberangaben im Fuß jeder Seite): [docs/operations.md](docs/operations.md).
+
+## Gehostete Version (geplant)
+
+Wer keinen eigenen Server hat, soll OpenHACCP gehostet nutzen können. Geplanter Preis: 12 € pro Standort und Monat, netto zzgl. 19 % MwSt. (14,28 € brutto), alle Funktionen, beliebig viele Mitarbeitende und Geräte. Noch nicht buchbar; Preis und Leistungsumfang sind geplant und unverbindlich. Nur für Unternehmer (§ 14 BGB). Interesse über „Interesse melden“ auf der Landingpage.
 
 Aufgebaut auf dem OpenApp-Chassis, abgeleitet aus [OpenVerein](https://github.com/KI-Klub-Werder-e-V/openverein) (`a90c228`, `MODULES.md`). Quellcode: https://github.com/krautdawg/openhaccp
 
@@ -65,3 +95,18 @@ Starte immer nur eine Testsuite auf einmal.
 ## Ein Produkt bauen
 
 `docs/BUILDING-A-PRODUCT.md`: umbenennen (Name, Logo, Farben, Schriften) und ein Fachmodul hinzufügen (Migration, Route, Audit, Seite, Navigation, Berechtigung, Test, E2E, Demo-Seed). Regeln für Agenten und Menschen: `AGENTS.md`. Entscheidungen: `docs/decisions.md`. Betrieb (Coolify, Compose, Caddy, Managed Hosting): `docs/operations.md`.
+
+## English
+
+OpenHACCP is a free, open-source web app for the HACCP self-check records of small food businesses: staff record chill and core temperatures, goods-in, cleaning, pest and frying-oil checks on a phone or a wall tablet; the owner sets up the plan, sees gaps and deviations and hands the food inspector a clean PDF.
+
+- **Demo:** https://haccp.saas-killer.com/app/anmelden (invented snack bar, two public accounts, reset every 24 hours; enter no real data).
+- **Languages:** the whole interface, mails, PDFs and API errors in German and English; hosts in `EN_HOSTS` default to English. The English version is a translation and keeps the EU and German legal basis (Regulation (EC) No 852/2004, LMHV, IfSG).
+- **MCP server** at `/mcp` (OAuth or personal tokens, the permissions of the connecting person, every call visible under Settings → Agents): [docs/agents.md](docs/agents.md).
+- **Self-hosting:** one Docker image plus PostgreSQL, see "Selbst betreiben" above and [docs/operations.md](docs/operations.md).
+- **Hosted version (planned):** €12 per site per month, net, plus 19 % German VAT (€14.28 gross); not available to book yet, non-binding, businesses only.
+
+> **Limits and templates are defaults with their sources, not legal advice.** They replace neither your own HACCP plan nor agreement with your local food authority. Check every limit before first use and adapt it to your products, manufacturer instructions and processes. The food business remains responsible for food safety and its own checks (Art. 17 Regulation (EC) No 178/2002, Art. 5 Regulation (EC) No 852/2004). OpenHACCP is not officially approved or certified.
+
+Licence: [AGPL-3.0-only](LICENSE), origin in [NOTICE](NOTICE).
+

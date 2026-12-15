@@ -873,3 +873,17 @@ input[type='range'] { accent-color: var(--accent); }
 .design-swatches li { display: grid; gap: var(--s-1); }
 .design-swatches span { display: block; height: 56px; border: 1px solid var(--line); border-radius: var(--radius); }
 @media (max-width: 1024px) { .design-spec { grid-template-columns: 1fr; } }
+
+/* Operator line and legal links (LegalFooter): sign-in pages, rail foot, the phone's "Mehr" sheet. */
+.legal-foot { font-size: var(--text-sm); color: var(--ink-2); line-height: 1.45; }
+.legal-foot p { margin: 0 0 var(--s-1); }
+.legal-foot nav { display: flex; flex-wrap: wrap; column-gap: var(--s-4); }
+.legal-foot a { color: inherit; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; }
+.legal-foot a:hover { color: var(--ink); }
+.auth-legal { width: 100%; max-width: 420px; margin-top: var(--s-5); }
+.sheet-legal { margin-top: var(--s-4); }
+.rail-legal { flex-basis: 100%; color: var(--rail-ink-muted); padding-bottom: var(--s-2); }
+.rail-legal a { min-height: 32px; }
+.rail-legal a:hover { color: var(--rail-ink); }
+.demo-notice { margin: var(--s-3) 0; color: var(--ink); border-color: var(--warn); line-height: 1.45; }
+.demo-notice a { color: inherit; font-weight: 700; text-underline-offset: 3px; }

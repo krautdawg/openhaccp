@@ -8,8 +8,8 @@ const day = z.iso.date();
 const flag = z.enum(['true', 'false']).transform((v) => v === 'true');
 
 export const entryListQuery = z.object({
-  from: day.optional(),
-  to: day.optional(),
+  from: day.optional().describe('Day YYYY-MM-DD'),
+  to: day.optional().describe('Day YYYY-MM-DD'),
   templateId: z.uuid().optional(),
   equipmentId: z.uuid().optional(),
   personId: z.uuid().optional(),
@@ -36,7 +36,7 @@ export const entryDetail = z.object({
   templateVersion: z.object({ id: z.uuid(), version: z.number(), definition: templateDefinition }),
 });
 
-export const coverageQuery = z.object({ from: day, to: day });
+export const coverageQuery = z.object({ from: day.describe('Day YYYY-MM-DD'), to: day.describe('Day YYYY-MM-DD') });
 export const coverage = z.object({
   from: z.string(),
   to: z.string(),

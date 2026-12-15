@@ -31,6 +31,16 @@ Legt bei leerer Datenbank die Organisation (`ORGANIZATION_NAME`, sonst der Marke
 
 Ohne `ALLOW_INDEXING=true` trägt jede Antwort `X-Robots-Tag: noindex, nofollow` und jede Seite das passende Meta-Tag. Setze es erst, wenn das Produkt öffentlich gefunden werden soll.
 
+## Betreiber, Impressum, Datenschutz
+
+Die Fußzeile der Landingpage, der Anmeldeseiten und der App nennt, wer diese Installation betreibt, und verlinkt Impressum, Datenschutz und den Quellcode (AGPL-3.0, Abschnitt 13). Name und Adressen stehen nie im Code, sondern in der Umgebung:
+
+- `OPERATOR_LINE`: freier Text, zum Beispiel Name und Anschrift. Leer: keine Betreiberzeile.
+- `IMPRINT_URL`, `PRIVACY_URL`: Adressen von Impressum und Datenschutzerklärung; `%LANG%` wird zu `de` oder `en`. Leer: kein Link. Mit `PRIVACY_URL` steht unter „Interesse melden“ ein Hinweis auf die Datenschutzerklärung.
+- `CONTACT_URL`: Ziel von „Interesse melden“ und „Problem melden“. Eine `mailto:`-Adresse bekommt Betreff und Text vorbelegt; ohne Wert geht der Link zu den GitHub-Issues, wo Anfragen öffentlich wären.
+
+Das Server-Protokoll enthält Methode, Adresse und Host jeder Anfrage, aber keine IP-Adresse. Alle drei Compose-Dateien begrenzen die Container-Protokolle auf drei Dateien zu je 10 MB.
+
 ## Sichern und zurückspielen
 
 Sichere Datenbank (`pg_dump`) und das Datei-Volume (`/data`) zusammen und kopiere beides vom Server weg. Bewahre `DATA_KEY` getrennt auf: Ohne ihn sind TOTP-Geheimnisse, OIDC- und Webhook-Geheimnisse nicht lesbar, und mit einem anderen Schlüssel startet der Server nicht.

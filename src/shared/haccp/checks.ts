@@ -86,11 +86,11 @@ export const entryDraft = z.object({ templateId: z.uuid(), equipmentId: z.uuid()
 export const entryCreate = z.object({
   templateId: z.uuid(),
   equipmentId: z.uuid().nullish(),
-  dueId: z.uuid().nullish(),
-  performedAt: z.iso.datetime({ offset: true }),
-  values: entryValues,
-  correctiveAction: correctiveAction.nullish(),
-  performer: performerInput.nullish(),
+  dueId: z.uuid().nullish().describe('From getChecksToday'),
+  performedAt: z.iso.datetime({ offset: true }).describe('When the person measured: now, ISO 8601 with offset'),
+  values: entryValues.describe('Field key → value, keys from the template definition (getChecksTemplatesId)'),
+  correctiveAction: correctiveAction.nullish().describe('Required when a value breaks its limit (422 corrective-action-required): what was done straight away'),
+  performer: performerInput.nullish().describe('Only for station accounts and API keys: person and PIN'),
   /** Wave 2: remark (in the hash) and the site, used only when neither due nor unit names one. */
   note: z.string().trim().min(1).max(1000).nullish(),
   siteId: z.uuid().nullish(),

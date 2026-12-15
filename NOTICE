@@ -1,10 +1,13 @@
-OpenApp chassis
-Copyright (C) 2026 KI Katapult and the OpenVerein contributors
+OpenHACCP
+Copyright (C) 2026 the OpenHACCP authors and contributors (see the git history)
 
-This chassis is derived from OpenVerein (https://github.com/KI-Klub-Werder-e-V/openverein),
-commit a90c228, licensed under the GNU Affero General Public License v3.0 only.
-The association domain (members, fees, SEPA, bookkeeping, events, portal and more) was removed;
-MODULES.md lists every removed module with its OpenVerein paths.
+OpenHACCP is built on the OpenApp chassis, which is derived from OpenVerein
+(https://github.com/KI-Klub-Werder-e-V/openverein), commit a90c228, and has been
+modified since December 2026. Portions Copyright (C) 2026 the OpenVerein contributors
+(https://github.com/KI-Klub-Werder-e-V/openverein/graphs/contributors).
+The association domain was removed; MODULES.md lists every removed module.
 
-This work is distributed under the same license, AGPL-3.0-only (see LICENSE). If you run a modified
-version as a network service, you must offer its source code to its users (section 13).
+Licensed under the GNU Affero General Public License v3.0 only (see LICENSE).
+If you run a modified version as a network service, you must offer its source
+code to its users (section 13).
+The name "OpenHACCP" and its logo are not licensed under the AGPL (section 7(e)).

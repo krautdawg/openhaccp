@@ -87,8 +87,12 @@ export function waitText(ms: number) {
   return `${m} Minuten`;
 }
 
+/** Request log lines carry method, url and host only: no visitor address (the privacy policy promises that). */
+export const reqSerializer = (r: { method: string; url: string; host?: string; hostname?: string }) => ({ method: r.method, url: r.url, host: r.host ?? r.hostname });
+
 export async function buildApp(db: Db, opts: { logger?: boolean; serveWeb?: boolean; authRateLimit?: number; demoSeed?: boolean } = {}) {
-  const app = Fastify({ logger: opts.logger ?? false, trustProxy: config.trustProxy.length ? config.trustProxy : false }).withTypeProvider<ZodTypeProvider>();
+  const logger = opts.logger ? { serializers: { req: reqSerializer } } : false;
+  const app = Fastify({ logger, trustProxy: config.trustProxy.length ? config.trustProxy : false }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   app.setErrorHandler(errorHandler);
@@ -116,7 +120,7 @@ export async function buildApp(db: Db, opts: { logger?: boolean; serveWeb?: bool
   });
   await app.register(swaggerUi, { routePrefix: '/api/docs' });
 
-  const DEMO_LOCKED = /^\/api\/v1\/(auth\/password|users|roles|api-tokens|webhooks|files|mail\/test|mail\/resume|settings\/oidc)(\/|$)/;
+  const DEMO_LOCKED = /^\/api\/v1\/(auth\/password|users|roles|api-tokens|webhooks|files|mail\/test|mail\/resume|settings\/oidc|exports\/inspector-links)(\/|$)/;
   const isApi = (url: string) => {
     const path = url.split('?')[0]!;
     return path === '/api' || path.startsWith('/api/');

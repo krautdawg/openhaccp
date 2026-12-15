@@ -33,6 +33,11 @@ export const config = {
   landingDir: env.LANDING_DIR ?? fileURLToPath(new URL('../landing', import.meta.url)),
   /** Where the landing page's contact links point (%CONTACT_URL% in its HTML); a web address, never stored in the repo as a mail address. */
   contactUrl: env.CONTACT_URL || `${BRAND.sourceUrl}/issues`,
+  /** Who runs this installation (free text, e.g. name and postal address), shown in the footer; empty = no operator line. */
+  operatorLine: env.OPERATOR_LINE ?? '',
+  /** Legal notice and privacy policy of the operator; "%LANG%" becomes de or en. Empty = no link. */
+  imprintUrl: env.IMPRINT_URL ?? '',
+  privacyUrl: env.PRIVACY_URL ?? '',
   /** Managed hosting: several organisations, each under its own host name; organisations are created through the operator API. */
   multiTenant: env.MULTI_TENANT === 'true',
   /** Secret for the operator API (header X-Operator-Token), at least 32 characters; only used with MULTI_TENANT. */

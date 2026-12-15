@@ -2,7 +2,7 @@ import { isUiLang } from '../../shared/lang.ts';
 import { text, type TextKey } from '../lang/index.ts';
 
 /** Texts the client makes up itself (no server answer), in the language the page shows (UiLangProvider sets <html lang>). */
-const own = (key: TextKey) => text(isUiLang(document.documentElement.lang) ? document.documentElement.lang : 'de', key);
+export const own = (key: TextKey) => text(isUiLang(document.documentElement.lang) ? document.documentElement.lang : 'de', key);
 
 /** Problem document (RFC 9457) as returned by the API. */
 export interface ApiProblem {

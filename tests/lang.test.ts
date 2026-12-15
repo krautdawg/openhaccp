@@ -78,7 +78,7 @@ describe('interface language (decision D15)', () => {
   });
 });
 
-describe('agent URL space (decision D16, stubs until lane L2)', () => {
+describe('agent URL space (decision D16)', () => {
   it('reserves /mcp, OAuth and discovery endpoints', async () => {
     for (const [method, url] of [['POST', '/mcp'], ['GET', '/.well-known/oauth-protected-resource'], ['GET', '/.well-known/oauth-authorization-server'], ['POST', '/oauth/register'], ['GET', '/oauth/authorize'], ['POST', '/oauth/token']] as const) {
       expect((await ctx.app.inject({ method, url })).statusCode, url).not.toBe(404);

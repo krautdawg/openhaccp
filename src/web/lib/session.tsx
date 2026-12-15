@@ -24,7 +24,7 @@ export function useMe() {
 }
 
 export function useInstanceConfig() {
-  return useQuery({ queryKey: ['config'], queryFn: () => api<{ demo: boolean; demoLogins: { role: string; hint: string; email: string; password: string }[] | null; demoResetHours: number | null; language: 'de' | 'en'; languages: ('de' | 'en')[] }>('/config'), staleTime: Infinity });
+  return useQuery({ queryKey: ['config'], queryFn: () => api<{ demo: boolean; demoLogins: { role: string; hint: string; email: string; password: string }[] | null; demoResetHours: number | null; language: 'de' | 'en'; languages: ('de' | 'en')[]; operator: { line: string; imprintUrl: string; privacyUrl: string; sourceUrl: string; contactUrl: string } }>('/config'), staleTime: Infinity });
 }
 
 export function useSetMe() {

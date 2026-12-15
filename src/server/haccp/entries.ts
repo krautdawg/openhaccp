@@ -49,6 +49,8 @@ export interface CorrectionInput {
 }
 
 export const FUTURE_TOLERANCE_MS = 5 * 60_000;
+/** How old a measurement an agent (personal token, MCP) may still record. */
+export const AGENT_MAX_AGE_MS = 60 * 60_000;
 export const MAX_AGE_MS = 30 * 86_400_000;
 
 const validation = (errors: { field: string; message: string }[]) => new Problem(400, 'validation', 'Die Eingaben sind nicht gültig.', errors[0]?.message, { errors });
@@ -163,6 +165,8 @@ export async function recordEntry(db: Db, actor: Actor, input: EntryInput, corre
       // A device clock that runs ahead must not turn a fresh measurement into one "in the future" (sync rule 2).
       if (performedAt.getTime() - (sync?.skewMs ?? 0) > recordedAt.getTime() + FUTURE_TOLERANCE_MS) throw new Problem(422, 'performed-in-future', 'Die Messzeit liegt in der Zukunft.', 'Prüf die Uhr dieses Geräts.');
       if (performedAt.getTime() < recordedAt.getTime() - MAX_AGE_MS) throw new Problem(422, 'performed-too-old', 'Die Messzeit ist älter als 30 Tage.', 'So alte Messungen lassen sich nicht mehr erfassen.');
+      // An agent records only what was just measured, so nobody fills in past days through it (rule: records stay credible).
+      if (actor.kind === 'user' && actor.via === 'token' && performedAt.getTime() < recordedAt.getTime() - AGENT_MAX_AGE_MS) throw new Problem(422, 'agent-performed-now', 'Ein Agent erfasst nur, was gerade gemessen wurde.', 'Trag ältere Messungen selbst in der App nach.');
     }
     const settings = await tx.selectFrom('haccp_settings').select(['late_grace_minutes', 'default_site_id']).where('organization_id', '=', org).executeTakeFirst();
 

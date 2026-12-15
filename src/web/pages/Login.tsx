@@ -142,10 +142,12 @@ export function Login() {
       <h1>{tx('auth.signIn.title')}</h1>
       {demo ? (
         <>
-          <p>
-            {tx('auth.demo.intro')}{' '}
-            {cfg?.demoResetHours ? (cfg.demoResetHours === 1 ? tx('auth.demo.resetHourly') : tx('auth.demo.resetHours', { hours: cfg.demoResetHours })) : tx('auth.demo.noRealData')}
-          </p>
+          <p>{tx('auth.demo.intro')}</p>
+          <div className="alert alert-warn demo-notice" role="note">
+            <strong>{tx('auth.demo.notice.title')}</strong> {tx('auth.demo.notice.body')}{' '}
+            {cfg?.demoResetHours ? (cfg.demoResetHours === 1 ? tx('auth.demo.notice.resetHourly') : tx('auth.demo.notice.reset', { hours: cfg.demoResetHours })) : ''}{' '}
+            {cfg?.operator.contactUrl && <a href={cfg.operator.contactUrl}>{tx('auth.demo.notice.report')}</a>}
+          </div>
           <ul className="demo-ways">
             {demo.map((d) => (
               <li key={d.email}>

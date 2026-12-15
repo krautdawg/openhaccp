@@ -10,8 +10,8 @@ const span = (from: string, to: string) => (Date.parse(`${to}T00:00:00Z`) - Date
 
 export const inspectionExportRequest = z
   .object({
-    from: day,
-    to: day,
+    from: day.describe('Day YYYY-MM-DD, at most 366 days before to'),
+    to: day.describe('Day YYYY-MM-DD'),
     templateIds: z.array(z.uuid()).max(200).optional(),
     includeStaff: z.boolean().default(true),
     includeAllergens: z.boolean().default(false),

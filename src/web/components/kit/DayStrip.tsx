@@ -16,9 +16,11 @@ export function DayStrip({ items, onSelect }: { items: DayStripItem[]; onSelect?
   const tx = useText();
   const sorted = [...items].sort((a, b) => a.due.getTime() - b.due.getTime());
   const settled = sorted.filter((i) => i.status === 'done' || i.status === 'ok' || i.status === 'deviation').length;
+  // The done count stays bold inside the one catalog sentence.
+  const [before, after] = tx('kit.day.count', { done: '\u0000', total: sorted.length }).split('\u0000');
   return (
     <section className="kit-day" aria-label={tx('kit.day.label')}>
-      <p className="kit-day-count">{tx('kit.day.count', { done: settled, total: sorted.length })}</p>
+      <p className="kit-day-count">{before}<strong>{settled}</strong>{after}</p>
       <ol className="kit-day-rail">
         {sorted.map((i) => {
           const { key, icon: Icon } = STATUS[i.status];

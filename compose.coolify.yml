@@ -2,6 +2,7 @@
 # All ${...} values are environment variables of the Coolify application. The database is reachable only inside the stack.
 services:
   app:
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
     build: .
     restart: unless-stopped
     # Creates the admin and test accounts when ADMIN_EMAIL etc. are set (safe to repeat), then starts the server.
@@ -27,11 +28,15 @@ services:
       DEMO_MODE: ${DEMO_MODE:-false}
       EN_HOSTS: ${EN_HOSTS:-}
       CONTACT_URL: ${CONTACT_URL:-}
+      OPERATOR_LINE: ${OPERATOR_LINE:-}
+      IMPRINT_URL: ${IMPRINT_URL:-}
+      PRIVACY_URL: ${PRIVACY_URL:-}
       DEMO_RESET_HOURS: ${DEMO_RESET_HOURS:-24}
     volumes: [files:/data]
     depends_on:
       db: { condition: service_healthy }
   db:
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
     image: postgres:18
     restart: unless-stopped
     environment:

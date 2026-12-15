@@ -122,13 +122,10 @@ p { margin: 0; }
 .lp-price { padding: var(--s-4) var(--s-4) calc(var(--s-5) + var(--perf) / 2); }
 .lp-status { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 32px; padding: 0 var(--s-3) 0 var(--s-2); border: 1.5px solid var(--open); border-radius: var(--radius); background: var(--open-soft); color: var(--open); font-size: var(--text-sm); font-weight: 700; }
 .lp-status .lp-icon { width: 18px; height: 18px; }
-.lp-price table { width: 100%; border-collapse: collapse; margin-top: var(--s-4); font-size: var(--text-sm); }
-.lp-price th, .lp-price td { text-align: start; padding: var(--s-2) var(--s-2) var(--s-2) 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-.lp-price thead th { border-bottom: 1.5px solid var(--ink); font-family: var(--font-display); font-stretch: var(--display-stretch); font-size: var(--text-lg); color: var(--ink); }
-.lp-price tbody th { font-weight: 400; color: var(--ink-2); width: 34%; }
-.lp-price td { font-weight: 700; }
 .lp-price .lp-amount { font-family: var(--font-display); font-stretch: var(--display-stretch); font-size: var(--text-2xl); line-height: 1; }
-.lp-price-note + p { margin-top: var(--s-4); }
+.lp-price > p:not(.lp-status) { margin-top: var(--s-2); max-width: 60ch; }
+.lp-price .lp-price-head { margin-top: var(--s-4); display: flex; align-items: baseline; gap: var(--s-2); flex-wrap: wrap; font-weight: 700; }
+.lp-price .lp-price-ask { margin-top: var(--s-4); }
 .lp-price-note { margin-top: var(--s-3); font-size: var(--text-xs); color: var(--ink-3); }
 .lp-mail { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 48px; margin-top: var(--s-2); font-weight: 700; color: var(--accent); font-size: var(--text-lg); }
 .lp-aside { padding: var(--s-4); border-top: 1.5px solid var(--ink); }

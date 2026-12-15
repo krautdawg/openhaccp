@@ -8,7 +8,7 @@ test('landing: / shows the landing page in German and leads into the app under /
   await page.context().clearCookies();
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
-  await page.getByRole('link', { name: 'Demo öffnen' }).click();
+  await page.getByRole('link', { name: 'Demo öffnen' }).first().click();
   await expect(page).toHaveURL(/\/app\/anmelden$/);
   await expect(page.getByRole('heading', { name: 'Anmelden', level: 1 })).toBeVisible();
 });

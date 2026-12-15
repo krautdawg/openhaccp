@@ -43,6 +43,8 @@ export function UiLangProvider({ initial, children }: { initial: UiLang | null |
     await api('/language', { method: 'PUT', body: { language: next } }).catch(() => undefined);
     qc.setQueryData(['me'], (me: { uiLanguage?: UiLang | null } | null | undefined) => (me ? { ...me, uiLanguage: next } : me));
     qc.setQueryData(['config'], (c: { language?: UiLang } | undefined) => (c ? { ...c, language: next } : c));
+    // Server texts in the instance answer (demo accounts, legal links) follow the new cookie.
+    void qc.invalidateQueries({ queryKey: ['config'] });
   }, [qc]);
   const value = useMemo(() => ({ lang, setLang }), [lang, setLang]);
   return createElement(LangContext.Provider, { value }, children);

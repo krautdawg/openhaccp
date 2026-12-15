@@ -25,11 +25,12 @@
     <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json">
       {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
-        {"@type":"Question","name":"What does OpenHACCP cost?","acceptedAnswer":{"@type":"Answer","text":"The app is open source (AGPL-3.0) and free if you run it on your own server. A hosted version is planned: €49 a month for the first site, €25 for each further site, €89 with phone support and a joint set-up. Prices exclude VAT and are for businesses only. It cannot be booked yet."}},
+        {"@type":"Question","name":"What does OpenHACCP cost?","acceptedAnswer":{"@type":"Answer","text":"The app is open source (AGPL-3.0) and free if you run it on your own server. A hosted version is planned: €12 per site per month, net, plus 19 % German VAT (€14.28 gross), for businesses only. It cannot be booked yet."}},
         {"@type":"Question","name":"Which law does it follow?","acceptedAnswer":{"@type":"Answer","text":"EU and German food hygiene law, named as it is: Regulation (EC) No 852/2004, the German LMHV, Tier-LMHV and IfSG, and the guidance of the German Federal Institute for Risk Assessment (BfR). The English version is a translation, not an adaptation to UK or US rules."}},
         {"@type":"Question","name":"What happens without a connection?","acceptedAnswer":{"@type":"Answer","text":"OpenHACCP installs as an app on a phone or tablet. If the network drops, your team keeps recording. Entries wait encrypted on the device, go out with the next connection, and are marked as recorded offline."}},
         {"@type":"Question","name":"My staff speak different languages. Does that work?","acceptedAnswer":{"@type":"Answer","text":"Checks can be recorded in seven languages: German, English, Turkish, Polish, Romanian, Ukrainian and Arabic, set per person or per wall tablet. Native speakers have not reviewed the translations yet."}},
-        {"@type":"Question","name":"Is OpenHACCP certified or legally approved?","acceptedAnswer":{"@type":"Answer","text":"No. OpenHACCP helps you keep the records in order and names the source of every limit. You remain responsible for your HACCP plan and for whether the checks fit your business."}},
+        {"@type":"Question","name":"Has an authority checked OpenHACCP?","acceptedAnswer":{"@type":"Answer","text":"Limits and templates are defaults with their sources, not legal advice. They replace neither your own HACCP plan nor agreement with your local food authority. Check every limit before first use and adapt it to your products, manufacturer instructions and processes. The food business remains responsible for food safety and its own checks (Art. 17 Regulation (EC) No 178/2002, Art. 5 Regulation (EC) No 852/2004). OpenHACCP is not officially approved or certified."}},
+        {"@type":"Question","name":"Does OpenHACCP cover what the inspector asks for?","acceptedAnswer":{"@type":"Answer","text":"OpenHACCP covers the records food inspectors usually ask small businesses for: chill and core temperatures, goods-in checks, cleaning, pest checks, training and instruction records, corrective actions. The law does not prescribe the form of these records. Ask your local authority what else it expects."}},
         {"@type":"Question","name":"Where is my data?","acceptedAnswer":{"@type":"Answer","text":"If you run OpenHACCP yourself, on your server and nowhere else. The public demo is open to everyone and resets every day, so do not enter real data there."}}
       ]}
     </script>
@@ -109,7 +110,7 @@
             </tbody>
           </table>
           <ul class="lp-facts">
-            <li><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg><span><strong>Corrections stay visible.</strong> No entry is ever deleted. A correction keeps the old value and the reason, and the entries are chained by checksum.</span></li>
+            <li><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg><span><strong>Corrections stay visible; nothing is overwritten or deleted.</strong> Each entry is chained to the previous one by a SHA-256 checksum. If an entry is changed or removed later, the chain check shows where.</span></li>
             <li><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h.01" /><path d="M8.5 16.43a5 5 0 0 1 7 0" /><path d="M5 12.86a10 10 0 0 1 5.17-2.69" /><path d="M2 8.82a15 15 0 0 1 4.17-2.65" /><path d="m2 2 20 20" /></svg><span><strong>No signal, no problem.</strong> Entries wait on the device and go out with the next connection.</span></li>
             <li><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 6 6" /><path d="m4 14 6-6 2-3" /><path d="M2 5h12" /><path d="M7 2h1" /><path d="m22 22-5-10-5 10" /><path d="M14 18h6" /></svg><span><strong>Seven languages for recording:</strong> German, English, Turkish, Polish, Romanian, Ukrainian, Arabic.</span></li>
             <li><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="m9 15 2 2 4-4" /></svg><span><strong>More than temperatures:</strong> deliveries, cleaning plan, pest checks, frying oil, the health briefing under § 43 IfSG, hygiene training under § 4 LMHV and the allergen sheet.</span></li>
@@ -126,27 +127,20 @@
             </div>
             <div class="lp-aside">
               <h3>A subscription, from SaaS Killer?</h3>
-              <p>Yes, but one you can leave: take your data with you as a full export, and the code stays free.</p>
+              <p>Yes, but one you can leave: the code stays free, and you can run OpenHACCP yourself at any time.</p>
             </div>
           </div>
           <div class="lp-railed"><div class="lp-hang">
             <div class="lp-ticket lp-price">
-              <p class="lp-status"><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>Planned, not bookable yet</p>
-              <table>
-                <thead><tr><td></td><th scope="col">Kitchen</th><th scope="col">Kitchen with phone</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row">First site</th><td><span class="lp-amount">€49</span><br />a month</td><td><span class="lp-amount">€89</span><br />a month</td></tr>
-                  <tr><th scope="row">Each further site</th><td>+ €25</td><td>+ €25</td></tr>
-                  <tr><th scope="row">Staff and devices</th><td>unlimited</td><td>unlimited</td></tr>
-                  <tr><th scope="row">Features</th><td>all</td><td>all</td></tr>
-                  <tr><th scope="row">Hosting, updates, backups</th><td>yes</td><td>yes</td></tr>
-                  <tr><th scope="row">Data processing agreement</th><td>yes</td><td>yes</td></tr>
-                  <tr><th scope="row">Help</th><td>Email</td><td>Email and phone, plus a joint set-up</td></tr>
-                </tbody>
-              </table>
-              <p class="lp-price-note">Prices exclude VAT. For businesses only. As of 15 December 2026.</p>
-              <p>Tell us what kind of kitchen you run and how many sites. We will get back to you when it starts.</p>
-              <a class="lp-mail" href="%CONTACT_URL%?subject=Hosted%20version%20of%20OpenHACCP&amp;body=Hello%2C%0A%0AI%20am%20interested%20in%20the%20hosted%20version%20of%20OpenHACCP.%0A%0AType%20of%20business%3A%20%0ANumber%20of%20sites%3A%20%0A%0ABest%20regards%0A"><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>Register your interest</a>
+              <p class="lp-status"><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>Not available to book yet</p>
+              <p class="lp-price-head"><span class="lp-amount">€12</span> per site per month</p>
+              <p><strong>Planned price: €12 per site per month, net, plus 19 % German VAT (€14.28 gross).</strong> All functions, unlimited staff and devices.</p>
+              <p>Not available to book yet. Price and scope are planned and non-binding; only the offer at launch is binding.</p>
+              <p>Offered to businesses, legal entities and public institutions only (Unternehmer within the meaning of § 14 BGB). No sales to consumers.</p>
+              <p>As of December 2026.</p>
+              <p class="lp-price-ask">Tell us what kind of kitchen you run and how many sites. We will get back to you when it starts.</p>
+              <a class="lp-mail" href="%CONTACT_URL%?subject=Interested%20in%20hosted%20OpenHACCP&amp;body=Hello%2C%20I%20am%20interested%20in%20the%20hosted%20version%20of%20OpenHACCP.%0A%0AType%20of%20business%3A%20%E2%80%A6%0ANumber%20of%20sites%3A%20%E2%80%A6%0A%0APlease%20let%20me%20know%20when%20it%20can%20be%20booked."><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>Register your interest</a>
+              %INTEREST_NOTE%
             </div>
           </div></div>
         </div>
@@ -177,7 +171,7 @@
               <li><span><strong>Allow</strong>You sign in and decide whether it may only read or also record. An assistant can never do more than the person who connected it.</span></li>
               <li><span><strong>Review</strong>Under Settings, Agents you see every connection and every call, and you can cut one off with a tap.</span></li>
             </ol>
-            <p>For Claude there is a plugin in the <a href="https://github.com/krautdawg/openhaccp">repository</a>.</p>
+            <p>If you connect an AI assistant (for example Claude), it acts with your permissions: it can read and record what you yourself may. What it retrieves, such as the day’s status with the names of the people who measured, goes to the provider of your assistant. You choose that provider, and you are responsible for that disclosure: for your business, use a business plan with a data processing agreement and tell your team. You see every call and can end the connection at any time. Check what the assistant records.</p>
           </div>
         </div>
       </section>
@@ -186,11 +180,12 @@
         <div class="lp-wrap">
           <div class="lp-head"><h2 id="questions">Short answers</h2></div>
           <div class="lp-faq">
-            <details><summary>What does OpenHACCP cost?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>The app is open source (AGPL-3.0) and free if you run it on your own server. A hosted version is planned: €49 a month for the first site, €25 for each further site, €89 with phone support and a joint set-up. Prices exclude VAT and are for businesses only. It cannot be booked yet.</p></details>
+            <details><summary>What does OpenHACCP cost?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>The app is open source (AGPL-3.0) and free if you run it on your own server. A hosted version is planned: €12 per site per month, net, plus 19 % German VAT (€14.28 gross), for businesses only. It cannot be booked yet.</p></details>
             <details><summary>Which law does it follow?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>EU and German food hygiene law, named as it is: Regulation (EC) No 852/2004, the German LMHV, Tier-LMHV and IfSG, and the guidance of the German Federal Institute for Risk Assessment (BfR). The English version is a translation, not an adaptation to UK or US rules.</p></details>
             <details><summary>What happens without a connection?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>OpenHACCP installs as an app on a phone or tablet. If the network drops, your team keeps recording. Entries wait encrypted on the device, go out with the next connection, and are marked as recorded offline.</p></details>
             <details><summary>My staff speak different languages. Does that work?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>Checks can be recorded in seven languages: German, English, Turkish, Polish, Romanian, Ukrainian and Arabic, set per person or per wall tablet. Native speakers have not reviewed the translations yet.</p></details>
-            <details><summary>Is OpenHACCP certified or legally approved?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>No. OpenHACCP helps you keep the records in order and names the source of every limit. You remain responsible for your HACCP plan and for whether the checks fit your business.</p></details>
+            <details><summary>Has an authority checked OpenHACCP?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p><strong>Limits and templates are defaults with their sources, not legal advice.</strong> They replace neither your own HACCP plan nor agreement with your local food authority. Check every limit before first use and adapt it to your products, manufacturer instructions and processes. The food business remains responsible for food safety and its own checks (Art. 17 Regulation (EC) No 178/2002, Art. 5 Regulation (EC) No 852/2004). OpenHACCP is not officially approved or certified.</p></details>
+            <details><summary>Does OpenHACCP cover what the inspector asks for?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>OpenHACCP covers the records food inspectors usually ask small businesses for: chill and core temperatures, goods-in checks, cleaning, pest checks, training and instruction records, corrective actions. The law does not prescribe the form of these records. Ask your local authority what else it expects.</p></details>
             <details><summary>Where is my data?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>If you run OpenHACCP yourself, on your server and nowhere else. The public demo is open to everyone and resets every day, so do not enter real data there.</p></details>
           </div>
         </div>
@@ -208,12 +203,8 @@
     </section>
 
     <footer class="lp-wrap lp-foot">
-      <p>OpenHACCP is a SaaS Killer project from Werder (Havel), Germany. This page sets no tracking cookies and loads nothing from third parties. Only if you switch the language does a cookie remember your choice.</p>
-      <nav aria-label="Legal">
-        <a href="https://saas-killer.com/en/impressum">Legal notice</a>
-        <a href="https://saas-killer.com/en/datenschutz">Privacy policy</a>
-        <a href="https://github.com/krautdawg/openhaccp">Source code (AGPL-3.0)</a>
-      </nav>
+      <p>This page sets no tracking cookies and loads nothing from third parties. Only if you switch the language does a cookie remember your choice.</p>
+      %FOOTER%
     </footer>
   </body>
 </html>

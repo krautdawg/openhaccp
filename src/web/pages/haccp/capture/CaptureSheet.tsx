@@ -14,6 +14,7 @@ import { CaptureScope, useLang, useT } from '../../../i18n/index.ts';
 import { api, uploadFile } from '../../../lib/api.ts';
 import { loadCaptureForm, submitEntry, submitSkip, type EntryInput, type PerformerPin } from '../../../offline/index.ts';
 import { FieldInput, isNaRaw, nowHHMM, PhotoInput, toApi, todayISO, type Raw } from './FieldInput.tsx';
+import { rawFromEntry } from './correct.ts';
 import { problemText } from './lang.ts';
 import { PerformerStep, type Performer as Person } from './PerformerStep.tsx';
 import { dayIn, numberText, type T } from './today.ts';
@@ -100,6 +101,12 @@ function SheetInner({ target, station, canWrite, canPostpone, siteId, onClose, o
     queryFn: () => loadCaptureForm(templateId, equipmentId, lang),
     enabled: !needsUnit,
   });
+  // A correction starts with the values of the entry it corrects.
+  const corrected = useQuery({
+    queryKey: ['record-entry', target.kind === 'correct' ? target.entryId : null],
+    queryFn: () => api<{ entry: Entry }>(`/record/entries/${target.kind === 'correct' ? target.entryId : ''}`),
+    enabled: target.kind === 'correct',
+  });
   const name = form.data?.texts.name ?? (target.kind === 'due' ? target.due.templateName : target.kind === 'new' ? target.title : form.data?.templateName ?? target.title);
   const unit = target.kind === 'due' ? target.due.equipmentName : form.data?.equipment?.name;
   const title = target.kind === 'correct' ? t('capture.correctTitle', { title: target.title }) : `${name}${unit ? `: ${unit}` : ''}`;
@@ -115,27 +122,27 @@ function SheetInner({ target, station, canWrite, canPostpone, siteId, onClose, o
             </ul>
           )}
         </section>
-      ) : form.isError ? (
-        <p className="alert alert-error" role="alert">{t('capture.loadFailed')} {problemText(form.error, t, lang).text}</p>
-      ) : !form.data ? (
+      ) : form.isError || corrected.isError ? (
+        <p className="alert alert-error" role="alert">{t('capture.loadFailed')} {problemText(form.error ?? corrected.error, t, lang).text}</p>
+      ) : !form.data || (target.kind === 'correct' && !corrected.data) ? (
         <p className="hint" aria-live="polite">{t('capture.loading')}</p>
       ) : (
-        <CaptureBody key={`${templateId}:${equipmentId}`} target={target} form={form.data} equipmentId={equipmentId} station={station} canWrite={canWrite} canPostpone={!!canPostpone} siteId={siteId ?? null} onSaved={onSaved} onPerson={onPerson} />
+        <CaptureBody key={`${templateId}:${equipmentId}`} target={target} form={form.data} equipmentId={equipmentId} station={station} canWrite={canWrite} canPostpone={!!canPostpone} siteId={siteId ?? null} corrected={corrected.data?.entry ?? null} onSaved={onSaved} onPerson={onPerson} />
       )}
     </Sheet>
   );
 }
 
-function CaptureBody({ target, form, equipmentId, station, canWrite, canPostpone, siteId, onSaved, onPerson }: { target: Target; form: CaptureForm; equipmentId: string | null; station: boolean; canWrite: boolean; canPostpone: boolean; siteId: string | null; onSaved: (message: string) => void; onPerson: (p: Person | null) => void }) {
+function CaptureBody({ target, form, equipmentId, station, canWrite, canPostpone, siteId, corrected, onSaved, onPerson }: { target: Target; form: CaptureForm; equipmentId: string | null; station: boolean; canWrite: boolean; canPostpone: boolean; siteId: string | null; corrected: Entry | null; onSaved: (message: string) => void; onPerson: (p: Person | null) => void }) {
   const t = useT();
   const lang = useLang();
   const def = useMemo(() => applyTexts(form.definition, form.texts), [form.definition, form.texts]);
   // Only templates with a duration rule (cooling, cook & chill) keep a device draft: their start is hours before the end.
   const draft = def.rules.length > 0 && target.kind !== 'correct' ? draftKey(form.templateId, equipmentId) : null;
-  const [values, setValues] = useState<Record<string, Raw>>(() => initialValues(def, draft));
+  const [values, setValues] = useState<Record<string, Raw>>(() => (corrected ? rawFromEntry(def.fields, corrected.values, lang) : initialValues(def, draft)));
   const hadDraft = useRef(!!draft && !!localStorage.getItem(draft));
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [action, setAction] = useState<{ key?: string; text: string; photoFileId?: string }>({ text: '' });
+  const [action, setAction] = useState<{ key?: string; text: string; photoFileId?: string }>(() => corrected?.correctiveAction ?? { text: '' });
   const [note, setNote] = useState('');
   const [reason, setReason] = useState('');
   const [step, setStep] = useState<Step>('form');

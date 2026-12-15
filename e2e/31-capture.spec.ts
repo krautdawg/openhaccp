@@ -73,6 +73,8 @@ test('Heute: a fridge in three taps, a deviation with its action, a goods-in on 
   // A recorded ticket opens the correction: reason required, the old entry stays.
   await page.getByRole('button', { name: /Kühltemperatur Kühlschrank 1/ }).click();
   const fix = page.getByRole('dialog', { name: /Korrigieren: Kühltemperatur: Kühlschrank 1/ });
+  // It starts with the recorded values: only the wrong one is changed.
+  await expect(fix.getByLabel('Temperatur')).toHaveValue('4,5');
   await fix.getByLabel('Temperatur').fill('5,4');
   await fix.getByRole('button', { name: 'Korrektur speichern' }).click();
   await expect(fix.getByText(/warum Du korrigierst/)).toBeVisible();

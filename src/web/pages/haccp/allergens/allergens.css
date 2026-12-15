@@ -1,0 +1,73 @@
+/* Allergene (lane L5). Tokens only. */
+
+/* "Gast fragt nach": 14 toggles, the station's one job on this page. */
+.al-ask { border: 0; margin: 0 0 var(--s-3); padding: 0; min-width: 0; }
+.al-ask legend { font-weight: 700; font-size: var(--text-sm); padding: 0; margin-bottom: var(--s-2); }
+.al-ask-row { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.al-ask button {
+  min-height: var(--control-h); padding: 0 var(--s-4);
+  border: 1.5px solid var(--line-strong); border-radius: var(--radius-control);
+  background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; font-size: var(--text-sm); cursor: pointer;
+}
+.al-ask button:hover { border-color: var(--ink); }
+.al-ask button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--ink-inverse); }
+.al-answer { margin: 0 0 var(--s-4); color: var(--ink-2); min-height: 1.5em; }
+.al-answer b { color: var(--ink); }
+
+/* Phone and tablet list. */
+.al-list { list-style: none; margin: 0; padding: 0; border-top: 1.5px solid var(--ink); background: var(--surface); }
+.al-list li { border-bottom: 1px solid var(--line); }
+.al-list button {
+  display: grid; gap: 2px; width: 100%; min-height: 64px; padding: var(--s-3) var(--s-4);
+  border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+}
+.al-list button:hover, .al-list button[aria-current] { background: var(--accent-soft); }
+.al-name { font-weight: 700; font-size: var(--text-md); }
+.al-groups { color: var(--ink-2); font-size: var(--text-sm); }
+.al-source { font-size: var(--text-lg); }
+
+/* Wide screens: the 14-column overview. */
+.al-matrix { display: none; }
+.al-matrix th[scope='col']:not(:first-child) { text-align: center; padding-inline: var(--s-1); font-size: 0.8125rem; white-space: normal; line-height: 1.2; vertical-align: bottom; hyphens: manual; overflow-wrap: normal; }
+.al-matrix table { table-layout: fixed; }
+.al-matrix th[scope='col']:first-child { width: 22%; }
+.al-matrix tbody th { text-align: left; font-weight: 400; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line); position: static; white-space: normal; color: var(--ink); font-size: var(--text-sm); }
+.al-cat { display: block; }
+.al-matrix tbody tr { cursor: pointer; }
+.al-matrix td { text-align: center; padding: 0 var(--s-1); color: var(--ink-3); }
+.al-matrix td[data-yes] { color: var(--ink); background: var(--surface-sunk); }
+.al-matrix [data-ask] { box-shadow: inset 0 0 0 1px var(--ink); }
+.al-matrix th[data-ask] { color: var(--ink); }
+.al-matrix svg { vertical-align: middle; }
+
+@media (min-width: 1100px) {
+  .al-list { display: none; }
+  .al-matrix { display: block; }
+}
+
+/* Sheet: the 14 groups of one dish. */
+.al-detail { width: 100%; border-collapse: collapse; border-top: 1.5px solid var(--ink); margin-block: var(--s-3); }
+.al-detail th, .al-detail td { text-align: left; padding: var(--s-2) var(--s-2); border-bottom: 1px solid var(--line); vertical-align: top; }
+.al-detail th { font-weight: 400; width: 45%; }
+.al-detail td:nth-child(2) { width: 4.5rem; color: var(--ink-3); }
+.al-detail tr[data-yes] th, .al-detail tr[data-yes] td { font-weight: 700; color: var(--ink); }
+.al-versions { margin: var(--s-2) 0; padding-left: 0; list-style: none; display: grid; gap: var(--s-2); }
+.al-versions li { padding-bottom: var(--s-2); border-bottom: 1px solid var(--line); }
+
+/* Form: one row per group. */
+.al-form { border: 0; padding: 0; margin: 0; min-width: 0; }
+.al-form > legend { font-weight: 700; padding: 0; margin-bottom: var(--s-2); }
+.al-form ul { list-style: none; margin: 0; padding: 0; border-top: 1.5px solid var(--ink); }
+.al-form li { display: grid; gap: var(--s-2); padding: var(--s-2) 0; border-bottom: 1px solid var(--line); }
+.al-yn { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: var(--s-2); }
+.al-yn-label { font-weight: 700; font-size: var(--text-sm); }
+.al-yn label { position: relative; }
+.al-yn label {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-1); min-width: 80px; min-height: var(--control-h);
+  border: 1.5px solid var(--line-strong); border-radius: var(--radius-control); background: var(--surface); font-weight: 700; cursor: pointer;
+}
+.al-yn label:has(input:checked) { background: var(--accent-soft); border: 3px solid var(--accent); }
+.al-yn label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.al-yn input { position: absolute; opacity: 0; pointer-events: none; }
+.al-form li[data-open] .al-yn-label::after { content: ' · offen'; font-weight: 400; color: var(--ink-3); }
+.al-form-rest { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); padding-top: var(--s-3); }

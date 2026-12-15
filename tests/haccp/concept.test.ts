@@ -89,6 +89,8 @@ describe('HACCP concept', () => {
     const s = await k.as('owner').post('/haccp/concept/draft', { from: 'starter' });
     expect(s.status, JSON.stringify(s.body)).toBe(201);
     expect(s.body.steps.length).toBeGreaterThan(0);
+    await k.as('owner').del('/haccp/concept/draft');
+    expect((await k.as('owner').post('/haccp/concept/draft', { from: 'empty' })).body.steps).toEqual([]);
   });
 
   it('lets staff read but not write, and renders the PDF', async () => {

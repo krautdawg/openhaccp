@@ -123,13 +123,13 @@ export const conceptRoutes: FastifyPluginAsyncZod = async (app) => {
         const src = await dto(tx, latest);
         steps = src.steps;
         scopeNote = src.scopeNote;
-      } else {
+      } else if (req.body.from === 'starter') {
         const settings = await tx.selectFrom('haccp_settings').select('business_type').where('organization_id', '=', org).executeTakeFirst();
         const pack = packByKey(settings?.business_type ?? '');
         if (!pack?.conceptStarter.length) throw new Problem(409, 'no-starter', 'Für Deinen Betrieb gibt es keine Startvorlage.', 'Wähle in der Einrichtung zuerst die Betriebsart.');
         const keys = await tx.selectFrom('check_template').select(['id', 'key']).where('organization_id', '=', org).where('archived_at', 'is', null).execute();
         steps = pack.conceptStarter.map(({ templateKey, ...s }) => ({ ...s, templateId: keys.find((k) => k.key === templateKey)?.id ?? null }));
-      }
+      } else steps = [];
       const v = await tx.insertInto('haccp_concept_version').values({ organization_id: org, version: (rows.at(-1)?.version ?? 0) + 1, status: 'draft', scope_note: scopeNote, created_by: actor.userId }).returning('id').executeTakeFirstOrThrow();
       await insertSteps(tx, org, v.id, steps);
       await audit(tx, org, actor, { action: 'haccp_concept.draft_created', entityType: 'haccp_concept', entityId: v.id, diff: { from: [null, req.body.from] } });

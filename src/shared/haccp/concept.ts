@@ -53,7 +53,8 @@ export const conceptOverview = z.object({
   starterAvailable: z.boolean(),
 });
 export type ConceptOverview = z.infer<typeof conceptOverview>;
-export const conceptDraftCreate = z.object({ from: z.enum(['current', 'starter']) });
+/** `empty` starts without steps, for a business type without a starter. */
+export const conceptDraftCreate = z.object({ from: z.enum(['current', 'starter', 'empty']) });
 export const conceptDraftSave = z.object({ scopeNote: z.string().trim().max(4000).nullish(), changeNote: z.string().trim().max(500).nullish(), steps: z.array(conceptStep).max(200) });
 export type ConceptDraftSave = z.input<typeof conceptDraftSave>;
 export const conceptRelease = z.object({ validFrom: z.iso.date() });

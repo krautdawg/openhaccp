@@ -82,7 +82,7 @@ function Body({ d, canWrite }: { d: Detail; canWrite: boolean }) {
           <p className="meta">{f.siteName}{f.areaName ? ` · ${f.areaName}` : ''}</p>
         </div>
         <p style={{ marginTop: 'var(--s-3)' }}>
-          {tx('haccp.fnd.fromAudit', { audit: f.auditName, at: dateTimeOf(f.auditAt, lang), who: d.entry.performerLabel })} <Link to={`/protokoll/${d.entry.id}`}>{tx('haccp.dev.entryInRecord', { n: d.entry.seq })}</Link>
+          {tx('haccp.fnd.fromAudit', { audit: f.auditName, at: dateTimeOf(f.auditAt, lang), who: d.entry.performerLabel ?? '?' })} <Link to={`/protokoll/${d.entry.id}`}>{tx('haccp.dev.entryInRecord', { n: d.entry.seq })}</Link>
         </p>
         {error && <div className="alert alert-error" role="alert" style={{ marginTop: 'var(--s-3)' }}>{error}</div>}
       </section>

@@ -84,7 +84,7 @@ function Body({ d, canWrite }: { d: Detail; canWrite: boolean }) {
           <p className="dev-summary">{v.incident?.description || v.summary}</p>
           {v.incident && <span className="dev-kind"><Siren size={16} strokeWidth={2.5} aria-hidden />{tx('haccp.dev.incident', { kind: v.incident.kind })}</span>}
           <p><strong>{tx('haccp.dev.correctiveAction')}</strong> {v.correctiveAction.text}</p>
-          <p className="meta">{tx('haccp.dev.detectedBy', { template: v.templateName, at: dateTimeOf(v.detectedAt, lang), who: d.entry.performerLabel })}</p>
+          <p className="meta">{tx('haccp.dev.detectedBy', { template: v.templateName, at: dateTimeOf(v.detectedAt, lang), who: d.entry.performerLabel ?? '?' })}</p>
         </div>
         {photos.map((id) => <a key={id} href={`/api/v1/record/files/${id}`} target="_blank" rel="noreferrer" style={{ display: 'block', marginTop: 'var(--s-3)' }}><img className="dev-photo" src={`/api/v1/record/files/${id}`} alt={tx('haccp.dev.photoAlt')} /></a>)}
         <p style={{ marginTop: 'var(--s-3)' }}><Link to={`/protokoll/${d.entry.id}`}>{tx('haccp.dev.entryInRecord', { n: d.entry.seq })}</Link></p>

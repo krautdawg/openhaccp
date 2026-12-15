@@ -46,6 +46,6 @@
 
 ## 7. Integration, plugin, chassis
 
-- [ ] 7.1 Apply the hand-off notes, run the whole suite, update README, docs and this task list
+- [x] 7.1 Apply the hand-off notes, run the whole suite, update README, docs and this task list
 - [ ] 7.2 Claude plugin under `plugins/openhaccp/` with `.claude-plugin/marketplace.json`
 - [ ] 7.3 Copy the product-neutral parts into the shared chassis

@@ -1,4 +1,4 @@
-# Served at /robots.txt with %ORIGIN% replaced (see HANDOFF-L1.md). Only the landing page may be indexed (decision D14).
+# Served at /robots.txt by src/server/landing.ts, which fills in the origin. Only the landing page may be indexed (decision D14).
 User-agent: *
 Allow: /$
 Allow: /landing/

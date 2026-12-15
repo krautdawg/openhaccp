@@ -9,7 +9,7 @@ await migrate(config.databaseUrl);
 const db = createDb(config.databaseUrl);
 try {
   const r = await seedDemo(db, { reset: process.argv.includes('--reset') });
-  console.log(`Demo geladen: ${r.persons} Personen. Anmelden mit ${DEMO_LOGIN.email} / ${DEMO_LOGIN.password}`);
+  console.log(`Demo-Imbiss geladen: ${r.persons} Personen im Team. Anmelden mit ${DEMO_LOGIN.email} / ${DEMO_LOGIN.password}`);
 } catch (err) {
   console.error((err as Error).message);
   process.exitCode = 1;

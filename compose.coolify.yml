@@ -21,6 +21,8 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       TEST_EMAIL: ${TEST_EMAIL:-}
       TEST_PASSWORD: ${TEST_PASSWORD:-}
+      # true: the seeded organisation also gets the demo kitchen with 14 days of entries (only while it has no equipment)
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
     volumes: [files:/data]
     depends_on:
       db: { condition: service_healthy }

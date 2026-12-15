@@ -33,12 +33,12 @@ div.cap-tile:hover { background: var(--paper); }
 .cap-new-btn {
   display: flex; align-items: center; gap: var(--s-3); width: 100%;
   min-height: var(--action-h); padding: var(--s-2) var(--s-2);
-  border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; font-size: var(--text-lg); text-align: left; cursor: pointer;
+  border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; font-size: var(--text-lg); text-align: start; cursor: pointer;
 }
 .cap-new-btn:hover { background: var(--surface-sunk); }
 .cap-new-btn:disabled { color: var(--ink-3); cursor: not-allowed; }
 .cap-new-btn svg:first-child { color: var(--accent); flex: none; }
-.cap-go { margin-left: auto; color: var(--ink-3); flex: none; }
+.cap-go { margin-inline-start: auto; color: var(--ink-3); flex: none; }
 
 /* ---------- Capture panel ---------- */
 .cap { display: grid; gap: var(--s-5); }
@@ -98,7 +98,7 @@ div.cap-tile:hover { background: var(--paper); }
 
 .cap-step-h { font-size: var(--text-lg); margin-bottom: var(--s-3); }
 .cap-units { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
-.cap-unit { width: 100%; min-height: var(--action-h); padding: var(--s-2) var(--s-4); border: 2px solid var(--line-strong); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; font-size: var(--text-lg); text-align: left; cursor: pointer; }
+.cap-unit { width: 100%; min-height: var(--action-h); padding: var(--s-2) var(--s-4); border: 2px solid var(--line-strong); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; font-size: var(--text-lg); text-align: start; cursor: pointer; }
 .cap-unit:hover { border-color: var(--ink-2); background: var(--surface-sunk); }
 
 /* ---------- Station: name tap and PIN pad ---------- */
@@ -109,7 +109,7 @@ div.cap-tile:hover { background: var(--paper); }
   display: flex; align-items: center; gap: var(--s-3); width: 100%;
   min-height: 72px; padding: var(--s-2) var(--s-3);
   border: 2px solid var(--line-strong); border-radius: var(--radius-control);
-  background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+  background: var(--surface); color: var(--ink); font: inherit; text-align: start; cursor: pointer;
 }
 .cap-name:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
 .cap-name:disabled { cursor: not-allowed; background: var(--surface-sunk); color: var(--ink-2); border-style: dashed; }
@@ -136,6 +136,49 @@ div.cap-tile:hover { background: var(--paper); }
 .cap-keys button:hover:not(:disabled) { background: var(--surface-sunk); }
 .cap-keys button:active:not(:disabled) { background: var(--accent-soft); border-color: var(--accent); }
 .cap-keys button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* ---------- Wave 2: bar, areas, rounds, sync, n/a (logical properties only: Arabic flips inside the scope) ---------- */
+.cap-scope { display: contents; }
+[dir='rtl'] .dir-icon { transform: scaleX(-1); }
+.cap-bar { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin-bottom: var(--s-3); }
+.cap-site { display: inline-flex; align-items: center; gap: var(--s-2); font-weight: 700; }
+.cap-site select { min-width: 12rem; }
+.cap-lang-btn, .cap-incident, .cap-area-btn { min-height: var(--control-h); gap: var(--s-2); }
+.cap-incident { margin-inline-start: auto; border-color: var(--ink); font-weight: 700; }
+.cap-count { font-weight: 400; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+.cap-area-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-2) var(--s-4); margin-bottom: var(--s-2); border-bottom: 1.5px solid var(--ink); padding-bottom: var(--s-2); }
+.cap-area-head h2 { font-size: var(--text-xl); margin: 0; }
+.cap-tag { justify-self: start; font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-2); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 0 var(--s-1); }
+.cap-note-line { font-size: var(--text-sm); color: var(--ink); }
+.cap-oneoff { justify-self: start; min-height: var(--control-h); gap: var(--s-2); }
+
+.cap-sync { display: grid; gap: var(--s-2); margin-bottom: var(--s-5); }
+.cap-sync .alert { display: flex; gap: var(--s-2); align-items: baseline; }
+.cap-sync-line { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; font-weight: 700; }
+.cap-conflicts h2 { font-size: var(--text-xl); }
+.cap-new-btn small { display: block; font-weight: 400; }
+
+.cap-heading { font-size: var(--text-xl); padding-top: var(--s-3); border-top: 1.5px solid var(--ink); }
+.cap-info { display: flex; gap: var(--s-2); align-items: flex-start; padding: var(--s-3) var(--s-4); background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); max-width: 65ch; }
+.cap-info svg { flex: none; margin-top: 3px; color: var(--ink-2); }
+.cap-na-wrap { display: grid; gap: var(--s-1); }
+.cap-na-btn { justify-self: start; min-height: var(--control-h); gap: var(--s-2); color: var(--ink-2); }
+.cap-na { padding: var(--s-3) var(--s-4); border: 1.5px dashed var(--line-strong); border-radius: var(--radius); }
+.cap-due-note { padding: var(--s-3) var(--s-4); background: var(--paper); border: 1px solid var(--line-strong); border-radius: var(--radius); font-weight: 700; }
+.cap-findings { display: flex; gap: var(--s-2); align-items: baseline; }
+.cap-note { min-height: 64px; }
+
+.cap-round { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-4); }
+.cap-round > li { display: grid; gap: var(--s-2); padding-bottom: var(--s-4); border-bottom: 1px solid var(--line); }
+.cap-round > li[data-deviation] { padding: var(--s-3); border: 1.5px solid var(--danger); background: var(--danger-soft); border-radius: var(--radius); }
+.cap-round-unit { font-size: var(--text-lg); margin: 0; }
+.cap-round .kit-temp[data-compact] .kit-temp-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.cap-round .kit-temp[data-compact] .kit-temp-input { height: 72px; font-size: var(--text-2xl); }
+.cap-round .kit-temp[data-compact] .kit-temp-sign { min-width: 56px; }
+.cap-round-action { display: grid; gap: var(--s-2); }
+.cap-round-action label { display: flex; gap: var(--s-2); align-items: center; font-weight: 700; color: var(--danger); }
+.cap-langs label { font-size: var(--text-lg); }
 
 @media (max-width: 860px) {
   .cap-rail { grid-template-columns: 1fr; gap: var(--s-2); }

@@ -30,11 +30,11 @@ test('language: the switch on the sign-in page changes the texts and is kept', a
 test('language: signed in, the shell switch changes the proof texts; Agenten opens under settings', async ({ page }) => {
   await signIn(page);
   await page.goto('/app/einstellungen/agenten');
-  await expect(page.getByRole('heading', { name: 'Agenten verbinden: kommt bald' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Agenten', exact: true })).toBeVisible();
   const rail = page.locator('.rail-foot');
   await rail.getByRole('button', { name: /Wechseln zu English/ }).click();
   await expect(rail.getByRole('button', { name: 'Sign out' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Connecting agents: coming soon' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Agents', exact: true })).toBeVisible();
   // Back to German, so the specs after this one see the account as before.
   await rail.getByRole('button', { name: /Switch to Deutsch/ }).click();
   await expect(rail.getByRole('button', { name: 'Abmelden' })).toBeVisible();

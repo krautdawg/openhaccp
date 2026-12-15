@@ -37,7 +37,7 @@ test('landing: the English page is its own copy and switches back', async ({ pag
   await page.goto('/?lang=en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Give the inspector a PDF, not a stack of clipboards.');
-  await expect(page.getByText('Planned, not bookable yet')).toBeVisible();
+  await expect(page.getByText('Not available to book yet', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Deutsch' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Zur Kontrolle ein PDF statt Zettelsuche.');
 });

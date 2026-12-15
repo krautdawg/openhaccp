@@ -69,7 +69,7 @@ test('happy path: from an empty install to the inspector PDF', async ({ page }) 
   let text: string | null = null;
   try { text = execFileSync('pdftotext', ['-layout', path, '-'], { encoding: 'utf8' }); } catch { /* no poppler-utils here */ }
   if (text !== null) {
-    expect(text).toContain('Kette intakt');
+    expect(text).toContain('Kette rechnerisch stimmig');
     expect(text).toContain('Kühlraum');
   }
 });

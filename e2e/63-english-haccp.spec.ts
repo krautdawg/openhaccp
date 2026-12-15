@@ -8,12 +8,12 @@ test.use({ viewport: { width: 390, height: 844 } });
 /** German words that must not show on an English page (law names such as LMHV or IfSG may). */
 const GERMAN = /\b(Heute|Speichern|Abbrechen|Kontrolle|Kontrollen|Gerät|Geräte|Abweichung|Vorlage|Vorlagen|Standort|Einrichtung|Lieferant|Zeitraum|nicht|und|Deine?)\b/;
 
-/** The page's own texts: the page container without user data (template names from the German pack, filter options). */
+/** The page's own texts: the page container without user data (template names from the German pack, filter options, recorded entries). */
 async function noGerman(page: Page) {
   const names = ((await (await page.request.get('/api/v1/plan/templates')).json()) as { name: string }[]).map((t) => t.name);
   let own = await page.locator('main .page').first().evaluate((el) => {
     const c = el.cloneNode(true) as HTMLElement;
-    c.querySelectorAll('.plan-row-title, option').forEach((n) => n.remove());
+    c.querySelectorAll('.plan-row-title, option, .rec-what, .rec-values, .rec-note').forEach((n) => n.remove());
     return c.innerText;
   });
   for (const n of names) own = own.replaceAll(n, ' ');

@@ -27,7 +27,7 @@ test('demo start: in demo mode the sign-in lists both accounts and one tap signs
   });
   await page.goto('/app/');
   await expect(page).toHaveURL(/\/app\/anmelden$/);
-  await expect(page.getByText(/alle 24 Stunden von vorn/)).toBeVisible();
+  await expect(page.getByText(/alle 24 Stunden gelöscht/)).toBeVisible();
   await expect(page.getByText('admin@openhaccp.example')).toBeVisible();
   await expect(page.getByText('Passwort openhaccp-admin')).toBeVisible();
   await page.getByRole('button', { name: /Als Mitarbeiter:in anmelden/ }).click();

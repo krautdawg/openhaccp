@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { CircleCheck, TriangleAlert } from 'lucide-react';
 import { parseTemp, temp } from './status.ts';
+import { Values } from './Values.tsx';
 
 export type TempState = 'empty' | 'invalid' | 'in' | 'out';
 
@@ -56,7 +57,7 @@ export function TemperatureInput({ label, value, onChange, min, max, unit = '°C
           <span className="kit-temp-unit" aria-hidden>{unit}</span>
         </div>
       </div>
-      {limit && <p id={`${id}-limit`} className="kit-temp-limit">Grenzwert: {limit}</p>}
+      {limit && <p id={`${id}-limit`} className="kit-temp-limit">Grenzwert: <Values text={limit} /></p>}
       <p id={`${id}-state`} className="kit-temp-state" aria-live="polite">
         {state === 'in' && <><CircleCheck size={22} aria-hidden /> Im Grenzwert</>}
         {state === 'out' && <><TriangleAlert size={22} aria-hidden /> Außerhalb des Grenzwerts: Abweichung erfassen</>}

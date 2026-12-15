@@ -39,9 +39,12 @@ describe('areas and rounds', () => {
     const b = { id: crypto.randomUUID(), name: 'Kühlraum', completable: 0 };
     const inB = due({ areaId: b.id });
     const loose = due({ slot: '07:00' });
-    const { byArea, rest } = splitByArea([inB, loose], [a, b]);
+    const month = due({ slot: 'month', windowEnd: '2026-12-31T23:00:00.000Z' });
+    const { byArea, rest } = splitByArea([inB, month, loose], [a, b]);
     expect(byArea.map((g) => g.area.name)).toEqual(['Kühlraum']);
-    expect(rest).toEqual([{ key: 'morning', items: [loose] }]);
+    // Without an area: one rail by deadline, no time-of-day groups.
+    expect(rest).toEqual([{ key: 'none', items: [loose, month] }]);
+    expect(splitByArea([loose, month], []).rest.map((g) => g.key)).toEqual(['morning', 'month']);
   });
 
   it('offers a round for a template with two open units', () => {

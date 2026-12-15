@@ -136,6 +136,14 @@
   overflow-x: auto; scrollbar-width: none;
 }
 .kit-day-rail li { position: relative; flex: 1 0 54px; max-width: 96px; background: var(--paper); -webkit-mask: var(--perf-mask); mask: var(--perf-mask); }
+/* Phones scroll the rail sideways; the faded end says there is more. Wider screens wrap it: every stub stays in view. */
+@media (max-width: 599px) {
+  .kit-day-rail { padding-right: var(--s-6); -webkit-mask-image: linear-gradient(to right, black calc(100% - var(--s-6)), transparent); mask-image: linear-gradient(to right, black calc(100% - var(--s-6)), transparent); }
+}
+@media (min-width: 600px) {
+  .kit-day-rail { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: var(--s-2) var(--s-1); border-top: 0; overflow: visible; }
+  .kit-day-rail li { max-width: none; border-top: var(--clip) solid var(--ink-2); }
+}
 .kit-day-rail li > * {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   width: 100%; min-height: 60px; padding: var(--s-2) var(--s-1) calc(var(--s-2) + var(--perf) / 2);

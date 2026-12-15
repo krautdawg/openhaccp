@@ -20,7 +20,7 @@ export function DayStrip({ items, onSelect }: { items: DayStripItem[]; onSelect?
       <ol className="kit-day-rail">
         {sorted.map((i) => {
           const { word, icon: Icon } = STATUS[i.status];
-          const body = <><span className="kit-day-time">{clock(i.due)}</span><Icon size={18} strokeWidth={2.5} aria-hidden /><span className="sr-only">{i.title}: {word}</span></>;
+          const body = <><bdi className="kit-day-time" dir="ltr">{clock(i.due)}</bdi><Icon size={18} strokeWidth={2.5} aria-hidden /><span className="sr-only">{i.title}: {word}</span></>;
           return (
             <li key={i.id} data-s={i.status} title={`${clock(i.due)} ${i.title}: ${word}`}>
               {onSelect ? <button type="button" onClick={() => onSelect(i.id)}>{body}</button> : <span>{body}</span>}

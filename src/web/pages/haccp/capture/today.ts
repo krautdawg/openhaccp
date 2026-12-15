@@ -1,6 +1,6 @@
 import type { DueView } from '../../../../shared/haccp/checks.ts';
 import type { ResolvedLimit } from '../../../../shared/haccp/fields.ts';
-import { RTL, type Lang } from '../../../../shared/haccp/i18n.ts';
+import { type Lang } from '../../../../shared/haccp/i18n.ts';
 import type { CheckStatus } from '../../../components/kit/status.ts';
 import { translate, type Key } from '../../../i18n/index.ts';
 
@@ -48,8 +48,8 @@ export function statusOf(d: DueView, t: T = deT): { status: CheckStatus; label: 
  * (the text form of <bdi dir="ltr">), so "-18 °C" keeps its order.
  */
 export function numberText(v: number, unit: string, lang: Lang = 'de') {
-  const s = `${new Intl.NumberFormat(`${lang}-u-nu-latn`, { maximumFractionDigits: 2 }).format(v)} ${unit}`;
-  return RTL.has(lang) ? `\u2066${s}\u2069` : s;
+  // Right-to-left screens isolate it where it is rendered (kit Values).
+  return `${new Intl.NumberFormat(`${lang}-u-nu-latn`, { maximumFractionDigits: 2 }).format(v)} ${unit}`;
 }
 
 /** "höchstens 7 °C", "zwischen 2 °C und 7 °C", "mindestens 72 °C". */
@@ -77,13 +77,15 @@ export function groupDues(dues: DueView[]) {
 }
 
 /**
- * Heute with areas (spec sites-areas): one rail per area in the site's order, then the dues without area by time of
- * day. Areas without dues are left out.
+ * Heute with areas (spec sites-areas): one rail per area in the site's order, then the dues without area on one rail,
+ * open ones by deadline first. Areas without dues are left out. Without any area the day keeps its time-of-day groups.
  */
 export function splitByArea(dues: DueView[], areas: { id: string; name: string; completable: number }[]) {
+  if (areas.length === 0) return { byArea: [], rest: groupDues(dues) };
   const known = new Set(areas.map((a) => a.id));
   const byArea = areas.map((a) => ({ area: a, items: dues.filter((d) => d.areaId === a.id).sort(byDeadline) })).filter((g) => g.items.length > 0);
-  return { byArea, rest: groupDues(dues.filter((d) => !d.areaId || !known.has(d.areaId))) };
+  const loose = dues.filter((d) => !d.areaId || !known.has(d.areaId)).sort(byDeadline);
+  return { byArea, rest: loose.length ? [{ key: 'none' as const, items: loose }] : [] };
 }
 
 /**

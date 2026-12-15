@@ -2,12 +2,13 @@ import { useId } from 'react';
 import { CircleCheck, TriangleAlert } from 'lucide-react';
 import type { ResolvedLimit } from '../../../../shared/haccp/fields.ts';
 import { tempState } from '../../../components/kit/TemperatureInput.tsx';
+import { Values } from '../../../components/kit/Values.tsx';
 import { useLang, useT } from '../../../i18n/index.ts';
 import { limitText } from './today.ts';
 
 /**
  * The kit's temperature entry (same classes and behaviour as kit/TemperatureInput) with words in the capture language
- * and the limit as a left-to-right island, so "−18 °C" is never reordered on Arabic screens.
+ * and its values as left-to-right islands, so "−18 °C" is never reordered on Arabic screens.
  */
 export function CaptureTemp({ label, value, onChange, limit, unit = '°C', autoFocus, compact }: { label: string; value: string; onChange: (v: string) => void; limit?: ResolvedLimit; unit?: string; autoFocus?: boolean; compact?: boolean }) {
   const id = useId();
@@ -26,7 +27,7 @@ export function CaptureTemp({ label, value, onChange, limit, unit = '°C', autoF
           <span className="kit-temp-unit" aria-hidden>{unit}</span>
         </div>
       </div>
-      {lt && <p id={`${id}-limit`} className="kit-temp-limit">{t('field.limit', { limit: lt })}</p>}
+      {lt && <p id={`${id}-limit`} className="kit-temp-limit"><Values text={t('field.limit', { limit: lt })} /></p>}
       <p id={`${id}-state`} className="kit-temp-state" aria-live="polite">
         {state === 'in' && <><CircleCheck size={22} aria-hidden /> {t('field.temp.in')}</>}
         {state === 'out' && <><TriangleAlert size={22} aria-hidden /> {t('field.temp.out')}</>}

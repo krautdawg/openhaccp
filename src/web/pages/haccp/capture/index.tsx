@@ -8,6 +8,7 @@ import { LANG_NAME, type Lang } from '../../../../shared/haccp/i18n.ts';
 import { PageHead } from '../../../components/PageHead.tsx';
 import { EmptyState } from '../../../components/kit/EmptyState.tsx';
 import { StatusPill } from '../../../components/kit/StatusPill.tsx';
+import { Values } from '../../../components/kit/Values.tsx';
 import { STATUS } from '../../../components/kit/status.ts';
 import { CaptureScope, setDeviceLang, useLang, useT } from '../../../i18n/index.ts';
 import { api } from '../../../lib/api.ts';
@@ -167,8 +168,8 @@ function TodayInner({ me, setLang }: { me: Me; setLang: (l: Lang) => void }) {
           ))}
 
           {rest.map((g) => (
-            <section key={g.key} aria-labelledby={`cap-g-${g.key}`} className="cap-group">
-              <h2 id={`cap-g-${g.key}`}>{byArea.length ? `${t('area.none')}: ${t(`today.group.${g.key}`)}` : t(`today.group.${g.key}`)}</h2>
+            <section key={g.key} aria-labelledby={`cap-g-${g.key}`} className="cap-group cap-area">
+              <div className="cap-area-head"><h2 id={`cap-g-${g.key}`}>{g.key === 'none' ? t('area.none') : t(`today.group.${g.key}`)}</h2></div>
               <ul className="cap-rail">{g.items.map(timed)}</ul>
             </section>
           ))}
@@ -239,14 +240,14 @@ function Ticket({ d, big, until, t, onOpen }: { d: DueView; big: string; until: 
       {big && <span className="kit-tile-time" dir="ltr">{big}</span>}
       <span className="kit-tile-title">{d.templateName}</span>
       {d.equipmentName && <span className="kit-tile-place">{d.equipmentName}</span>}
-      {limit && <span className="cap-limit">{t('today.limit', { limit: limitText(limit, t, lang) })}</span>}
+      {limit && <span className="cap-limit"><Values text={t('today.limit', { limit: limitText(limit, t, lang) })} /></span>}
       {d.origin === 'one_off' && <span className="cap-tag">{t('today.oneOff')}</span>}
       {d.origin === 'sensor' && <span className="cap-tag">{t('today.sensorDue')}</span>}
       {d.note && <span className="cap-note-line">{t('today.note', { note: d.note })}</span>}
       {d.postponeReason && <span className="cap-note-line">{t('today.postponed', { reason: d.postponeReason })}</span>}
       <span className="kit-tile-foot">
         <StatusPill status={s.status} label={s.label} />
-        {d.status === 'open' && <span className="cap-until">{until}</span>}
+        {d.status === 'open' && <span className="cap-until"><Values text={until} /></span>}
         {d.late && <span className="cap-until">{t('today.late')}</span>}
         {d.status === 'skipped' && d.skipReason && <span className="cap-until">{d.skipReason}</span>}
         {d.status === 'done' && onOpen && <span className="cap-until">{t('today.correct')}</span>}
@@ -275,7 +276,7 @@ function Progress({ dues, t }: { dues: DueView[]; t: T }) {
           const what = `${d.templateName}${d.equipmentName ? `, ${d.equipmentName}` : ''}: ${s.label}`;
           return (
             <li key={d.id} data-s={s.status} title={what}>
-              <span><span className="kit-day-time">{stub}</span><Icon size={18} strokeWidth={2.5} aria-hidden /><span className="sr-only">{what}</span></span>
+              <span><bdi className="kit-day-time" dir="ltr">{stub}</bdi><Icon size={18} strokeWidth={2.5} aria-hidden /><span className="sr-only">{what}</span></span>
             </li>
           );
         })}

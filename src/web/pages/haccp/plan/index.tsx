@@ -28,7 +28,10 @@ export function PlanPage({ me }: { me: Me }) {
   const nav = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
   // Seven tabs scroll sideways on a phone: keep the open one in sight.
-  useEffect(() => nav.current?.querySelector('a.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }), [pathname]);
+  useEffect(() => {
+    // Braces matter: newer browsers return a promise from scrollIntoView, and React would call it as a cleanup.
+    nav.current?.querySelector('a.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [pathname]);
   return (
     <div className="page plan">
       <PageHead title="Plan" intro="Was wann wo geprüft wird: Vorlagen, Geräte, Grenzwerte, Ruhetage, Standorte und Bereiche." />

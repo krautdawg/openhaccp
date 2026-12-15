@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
+import { FileText } from 'lucide-react';
 import type { z } from 'zod';
 import type { Entry } from '../../../../shared/haccp/checks.ts';
 import { formatValue, limitText } from '../../../../shared/haccp/format.ts';
@@ -83,7 +84,11 @@ function Body({ d, onOpen, onCorrect }: { d: Detail; onOpen: (id: string) => voi
           </dl>
         )}
         {e.correctiveAction && <p style={{ marginTop: 'var(--s-3)' }}><strong>Sofortmaßnahme:</strong> {e.correctiveAction.text}</p>}
-        {onCorrect && !e.correctedByEntryId && <button type="button" className="btn" style={{ marginTop: 'var(--s-3)' }} onClick={() => onCorrect(e)}>Korrigieren</button>}
+        {e.note && <p style={{ marginTop: 'var(--s-3)' }}><strong>Bemerkung:</strong> {e.note}</p>}
+        <div className="es-actions">
+          <a className="btn" href={`/api/v1/record/entries/${e.id}/pdf`} target="_blank" rel="noreferrer"><FileText size={18} aria-hidden /> Als PDF</a>
+          {onCorrect && !e.correctedByEntryId && <button type="button" className="btn" onClick={() => onCorrect(e)}>Korrigieren</button>}
+        </div>
       </section>
 
       <section className="sheet-section" aria-labelledby="es-who">
@@ -94,6 +99,7 @@ function Body({ d, onOpen, onCorrect }: { d: Detail; onOpen: (id: string) => voi
           {d.due && <><dt>Fällig</dt><dd className="num">{dateTimeOf(d.due.windowStart)} bis {dateTimeOf(d.due.windowEnd)}</dd></>}
           <dt>Gemessen von</dt><dd>{e.performerLabel}</dd>
           <dt>Erfasst über</dt><dd>{VIA[e.via]} ({e.recordedBy})</dd>
+          {e.capture?.queuedAt && <><dt>Auf dem Gerät</dt><dd className="num">{dateTimeOf(e.capture.queuedAt)} (offline erfasst)</dd></>}
         </dl>
       </section>
 

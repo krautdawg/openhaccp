@@ -11,14 +11,18 @@ import { PageHead } from '../../../components/PageHead.tsx';
 import { api } from '../../../lib/api.ts';
 import { useTitle } from '../../../lib/useTitle.ts';
 import { Coverage } from './Coverage.tsx';
-import { dayHead, dayOf, EntryMarks, timeOf, valuesLine } from './entry.tsx';
+import { dayHead, dayOf, EntryMarks, EntryNote, timeOf, valuesLine } from './entry.tsx';
+import { TemperatureChart } from './TemperatureChart.tsx';
 import { EntrySheet } from './EntrySheet.tsx';
 import { CaptureSheet } from '../capture/CaptureSheet.tsx';
 import '../capture/capture.css';
 import './record.css';
 
-type Filters = { templates: { id: string; name: string }[]; equipment: { id: string; name: string }[]; persons: { id: string; name: string }[] };
-const FILTER_KEYS = ['from', 'to', 'templateId', 'equipmentId', 'personId', 'outcome', 'late', 'corrected'] as const;
+type Option = { id: string; name: string };
+export type Filters = { templates: Option[]; equipment: Option[]; persons: Option[]; sites: Option[]; areas: (Option & { siteId: string })[]; chartUnits: Option[] };
+const FILTER_KEYS = ['from', 'to', 'siteId', 'areaId', 'templateId', 'equipmentId', 'personId', 'outcome', 'capture', 'late', 'corrected', 'clockSkew'] as const;
+const CAPTURE = [{ id: 'online', name: 'Direkt erfasst' }, { id: 'offline', name: 'Offline erfasst' }, { id: 'sensor', name: 'Fühler' }];
+const VIEWS = { '': 'Einträge', luecken: 'Lücken', verlauf: 'Verlauf' } as const;
 
 /** Protokoll: every entry, newest first, grouped by day; filters in the URL; the entry sheet at /protokoll/:id. */
 export function RecordPage({ me }: { me: Me }) {
@@ -28,7 +32,8 @@ export function RecordPage({ me }: { me: Me }) {
   const navigate = useNavigate();
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
-  const view = params.get('ansicht') === 'luecken' ? 'gaps' : 'entries';
+  const ansicht = params.get('ansicht');
+  const view = ansicht === 'luecken' ? 'gaps' : ansicht === 'verlauf' ? 'chart' : 'entries';
   const set = (k: string, v: string) => setParams((p) => { if (v) p.set(k, v); else p.delete(k); return p; }, { replace: true });
   const query = new URLSearchParams(FILTER_KEYS.flatMap((k) => (params.get(k) ? [[k, params.get(k)!]] : [])));
   const active = FILTER_KEYS.filter((k) => params.get(k)).length;
@@ -46,6 +51,7 @@ export function RecordPage({ me }: { me: Me }) {
   });
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const days = groupByDay(items);
+  const siteNames = new Map(filters.data?.sites.map((x) => [x.id, x.name]));
   const open = (eid: string) => navigate(`/protokoll/${eid}${location.search}`);
 
   return (
@@ -57,8 +63,9 @@ export function RecordPage({ me }: { me: Me }) {
       />
       <div className="toolbar">
         <div className="segmented" role="group" aria-label="Ansicht">
-          <button aria-pressed={view === 'entries'} onClick={() => set('ansicht', '')}>Einträge</button>
-          <button aria-pressed={view === 'gaps'} onClick={() => set('ansicht', 'luecken')}>Lücken</button>
+          {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((k) => (
+            <button key={k || 'entries'} aria-pressed={(ansicht ?? '') === k || (k === '' && view === 'entries')} onClick={() => set('ansicht', k)}>{VIEWS[k]}</button>
+          ))}
         </div>
         {view === 'entries' && (
           <button className="btn rec-filter-toggle" aria-expanded={filtersOpen} aria-controls="rec-filters" onClick={() => setFiltersOpen((o) => !o)}>
@@ -69,19 +76,25 @@ export function RecordPage({ me }: { me: Me }) {
 
       {view === 'gaps' ? (
         <Coverage />
+      ) : view === 'chart' ? (
+        <TemperatureChart units={filters.data?.chartUnits} onOpen={open} />
       ) : (
         <>
           <form id="rec-filters" className="rec-filters" data-open={filtersOpen} aria-label="Filter" onSubmit={(e) => e.preventDefault()}>
             <Pick label="Von" type="date" value={params.get('from')} onChange={(v) => set('from', v)} />
             <Pick label="Bis" type="date" value={params.get('to')} onChange={(v) => set('to', v)} />
+            {(filters.data?.sites.length ?? 0) > 1 && <Choose label="Standort" value={params.get('siteId')} options={filters.data?.sites} onChange={(v) => setParams((p) => { if (v) p.set('siteId', v); else p.delete('siteId'); p.delete('areaId'); return p; }, { replace: true })} />}
+            {(filters.data?.areas.length ?? 0) > 0 && <Choose label="Bereich" value={params.get('areaId')} options={filters.data?.areas.filter((a) => !params.get('siteId') || a.siteId === params.get('siteId'))} onChange={(v) => set('areaId', v)} />}
             <Choose label="Kontrolle" value={params.get('templateId')} options={filters.data?.templates} onChange={(v) => set('templateId', v)} />
             <Choose label="Gerät" value={params.get('equipmentId')} options={filters.data?.equipment} onChange={(v) => set('equipmentId', v)} />
             <Choose label="Person" value={params.get('personId')} options={filters.data?.persons} onChange={(v) => set('personId', v)} />
             <Choose label="Ergebnis" value={params.get('outcome')} options={[{ id: 'ok', name: 'In Ordnung' }, { id: 'deviation', name: 'Abweichung' }]} onChange={(v) => set('outcome', v)} />
+            <Choose label="Erfassung" value={params.get('capture')} options={CAPTURE} onChange={(v) => set('capture', v)} />
             <div className="rec-filters-marks">
               <label className="check"><input type="checkbox" checked={params.get('late') === 'true'} onChange={(e) => set('late', e.target.checked ? 'true' : '')} /> Nur nachgetragene</label>
               <label className="check"><input type="checkbox" checked={params.get('corrected') === 'true'} onChange={(e) => set('corrected', e.target.checked ? 'true' : '')} /> Nur korrigierte</label>
-              {active > 0 && <button type="button" className="linklike" onClick={() => setParams(params.get('ansicht') ? { ansicht: params.get('ansicht')! } : {}, { replace: true })}>Filter zurücksetzen</button>}
+              <label className="check"><input type="checkbox" checked={params.get('clockSkew') === 'true'} onChange={(e) => set('clockSkew', e.target.checked ? 'true' : '')} /> Nur mit abweichender Gerätezeit</label>
+              {active > 0 && <button type="button" className="linklike" onClick={() => setParams(ansicht ? { ansicht } : {}, { replace: true })}>Filter zurücksetzen</button>}
             </div>
           </form>
 
@@ -103,7 +116,7 @@ export function RecordPage({ me }: { me: Me }) {
                 <section className="rec-day" key={day} aria-labelledby={`d-${day}`}>
                   <h2 id={`d-${day}`}>{dayHead(day)} <small>{entries.length === 1 ? '1 Eintrag' : `${entries.length} Einträge`}</small></h2>
                   <ul className="rec-list">
-                    {entries.map((e) => <EntryRow key={e.id} e={e} current={e.id === id} onOpen={() => open(e.id)} />)}
+                    {entries.map((e) => <EntryRow key={e.id} e={e} site={siteNames.size > 1 && e.siteId ? siteNames.get(e.siteId) : undefined} current={e.id === id} onOpen={() => open(e.id)} />)}
                   </ul>
                 </section>
               ))}
@@ -144,7 +157,7 @@ function groupByDay(items: Entry[]) {
   return [...map.entries()];
 }
 
-function EntryRow({ e, current, onOpen }: { e: Entry; current: boolean; onOpen: () => void }) {
+function EntryRow({ e, site, current, onOpen }: { e: Entry; site?: string; current: boolean; onOpen: () => void }) {
   return (
     <li>
       <a
@@ -158,8 +171,9 @@ function EntryRow({ e, current, onOpen }: { e: Entry; current: boolean; onOpen: 
         <span className="rec-what">
           <strong>{e.templateName}{e.equipmentName ? `: ${e.equipmentName}` : ''}</strong>
           <span className="rec-values">{valuesLine(e)}</span>
-          <span> · {e.performerLabel}</span>
+          <span> · {e.performerLabel}{site ? ` · ${site}` : ''}</span>
           <EntryMarks e={e} />
+          <EntryNote note={e.note} />
         </span>
         <StatusPill status={e.outcome} />
       </a>

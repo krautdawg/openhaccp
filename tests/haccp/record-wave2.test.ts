@@ -114,6 +114,7 @@ describe('deviations by kind and site', () => {
 
     const only = await k.as('owner').get('/deviations?kind=incident');
     expect(only.body.items.map((d: { id: string; kind: string }) => [d.id, d.kind])).toEqual([[inc, 'incident']]);
+    expect(only.body.items[0].incident).toEqual({ kind: 'Fremdkörper gefunden', description: 'Glassplitter in der Salatbar' });
     expect((await k.as('owner').get('/deviations?kind=check')).body.items.map((d: { id: string }) => d.id)).toEqual([warm]);
     expect((await k.as('owner').get('/deviations?kind=all')).body.items).toHaveLength(2);
     const branch = await k.as('owner').get(`/deviations?siteId=${k.sites.branch}`);

@@ -32,10 +32,21 @@ const listBase = (db: Db, org: string) =>
     .innerJoin('check_entry as e', 'e.id', 'd.entry_id')
     .leftJoin('check_due as dd', 'dd.id', 'e.due_id')
     .leftJoin('site as s', (j) => j.on('s.id', '=', siteOf))
+    .innerJoin('check_template_version as v', 'v.id', 'e.template_version_id')
     .selectAll('d')
+    .select(sql<{ fields: { key: string; options?: { key: string; label: string }[] }[] } | null>`case when t.category = 'incident' then v.definition end`.as('incident_definition'))
+    .select(sql<Record<string, unknown> | null>`case when t.category = 'incident' then e.values end`.as('incident_values'))
     .select(['t.name as template_name', 't.category', 'q.name as equipment_name', 'u.name as closed_by_name', 'f.window_start as follow_up_due_at', 's.id as site_id', 's.name as site_name'])
     .where('d.organization_id', '=', org);
 type Row = Awaited<ReturnType<ReturnType<typeof listBase>['execute']>>[number];
+
+/** What happened, in the reporter's words: the chosen kind and the description of a "Vorfall melden" entry. */
+function incidentOf(r: Row) {
+  if (!r.incident_values) return null;
+  const v = r.incident_values;
+  const kind = r.incident_definition?.fields.find((f) => f.key === 'kind')?.options?.find((o) => o.key === v.kind)?.label ?? (typeof v.kind === 'string' ? v.kind : '');
+  return { kind, description: typeof v.description === 'string' ? v.description : '' };
+}
 
 const dto = (r: Row) => ({
   id: r.id,
@@ -47,6 +58,7 @@ const dto = (r: Row) => ({
   kind: r.category === 'incident' ? ('incident' as const) : ('check' as const),
   siteId: r.site_id,
   siteName: r.site_name,
+  incident: incidentOf(r),
   detectedAt: r.detected_at.toISOString(),
   summary: r.summary,
   correctiveAction: r.corrective_action as { key?: string; text: string },

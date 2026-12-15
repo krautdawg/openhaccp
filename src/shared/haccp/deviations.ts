@@ -24,6 +24,8 @@ export const deviation = z.object({
   kind: z.enum(['check', 'incident']),
   siteId: z.uuid().nullable(),
   siteName: z.string().nullable(),
+  /** Only for kind incident: the chosen kind ("Fremdkörper gefunden") and the description. */
+  incident: z.object({ kind: z.string(), description: z.string() }).nullable(),
   detectedAt: z.string(),
   summary: z.string(),
   correctiveAction: z.object({ key: z.string().optional(), text: z.string() }),

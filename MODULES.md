@@ -48,3 +48,6 @@ Every removed module also had tables in `migrations/` (106 files, replaced here 
 Renamed rather than removed: members → `persons` (generic data subject, `src/server/routes/persons.ts`),
 `ClubSettings.tsx` → `settings/OrganizationSettings.tsx`, spec `groups-and-roles` → `roles-and-audit`,
 spec `club-operations` → `tasks`.
+
+OpenHACCP keeps these chassis pages and routes but takes them out of the navigation: Overview (`/uebersicht`, Heute is
+the start page), Kommunikation, Aufgaben and Personen (Team is the staff view).

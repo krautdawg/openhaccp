@@ -48,7 +48,7 @@ test('protokoll: entries by day, filter, entry sheet with limit source and corre
   await post(`/checks/entries/${typo.id}/corrections`, { values: { temp: 1.2, door_seal_ok: true }, reason: 'Tippfehler, gemessen 1,2 °C' });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/protokoll');
+  await page.goto('/app/protokoll');
   await expect(page.getByRole('status').filter({ hasText: 'Kette intakt' })).toBeVisible();
   await expect(page.locator('.rec-row', { hasText: 'Fleischkühlung' }).first()).toBeVisible();
   await expect(page.getByText('korrigiert, gilt nicht mehr').first()).toBeVisible();

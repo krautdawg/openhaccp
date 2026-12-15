@@ -74,7 +74,7 @@ test('wave 2 happy path: second site, sensor, incident with photo and mail, find
     await page.setViewportSize({ width: 390, height: 844 });
     const since = Date.now();
     const what = `Glasbruch an der Saladette ${run}`;
-    await page.goto('/');
+    await page.goto('/app/');
     await page.getByRole('button', { name: 'Vorfall melden' }).click();
     const sheet = page.getByRole('dialog', { name: 'Vorfall melden' });
     await sheet.getByLabel('Fremdkörper gefunden').check();
@@ -98,12 +98,12 @@ test('wave 2 happy path: second site, sensor, incident with photo and mail, find
     const values = Object.fromEntries(fields.filter((f) => f.type === 'yes_no').map((f) => [f.key, f.key !== 'waste_area']));
     const audit = await page.request.post('/api/v1/checks/entries', { data: { templateId: tpl.internal_audit, performedAt: new Date().toISOString(), values, note: `Begehung ${run}` }, headers: key() });
     expect(audit.status(), await audit.text()).toBe(201);
-    await page.goto('/abweichungen?ansicht=maengel');
+    await page.goto('/app/abweichungen?ansicht=maengel');
     await expect(page.locator('.fnd-row', { hasText: 'Abfallplatz' }).first()).toBeVisible();
 
     // 6. The inspection PDF from the Export page, and its content: incident, finding and the sensor mark.
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto('/export');
+    await page.goto('/app/export');
     const pdf = page.waitForEvent('download');
     await page.getByRole('button', { name: /Kontroll-PDF/ }).first().click();
     expect(readFileSync(await (await pdf).path()).subarray(0, 5).toString()).toBe('%PDF-');

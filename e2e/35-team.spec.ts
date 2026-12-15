@@ -3,7 +3,7 @@ import { signIn } from './helpers.ts';
 
 test('team: add a helper, record an instruction with due date, set a PIN', async ({ page }) => {
   await signIn(page);
-  await page.goto('/team');
+  await page.goto('/app/team');
   await page.getByRole('button', { name: /Neue Mitarbeiter:in/ }).first().click();
   const create = page.getByRole('dialog', { name: 'Neue Mitarbeiter:in' });
   await create.getByLabel('Vorname').fill('Paul');

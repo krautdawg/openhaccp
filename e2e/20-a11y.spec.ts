@@ -7,7 +7,7 @@ const ROUTES = [
   '/protokoll', '/abweichungen', '/plan', '/plan/vorlagen/neu', '/plan/geraete', '/plan/grenzwerte', '/plan/ruhetage', '/plan/einstellungen', '/team', '/lieferanten', '/allergene', '/haccp-konzept', '/export', '/einrichtung',
   '/einstellungen', '/einstellungen/email', '/einstellungen/datenschutz', '/einstellungen/export',
   '/einstellungen/felder', '/einstellungen/sicherheit', '/einstellungen/zugaenge', '/einstellungen/rollen', '/einstellungen/api', '/einstellungen/webhooks', '/einstellungen/protokoll', '/design',
-  '/sensoren', '/einstellungen/benachrichtigungen', '/einstellungen/stationen',
+  '/sensoren', '/einstellungen/benachrichtigungen', '/einstellungen/stationen', '/einstellungen/agenten',
 ];
 
 /** Serious and critical WCAG 2.2 A/AA findings on the page as it is now. */
@@ -21,7 +21,7 @@ test('accessibility: no serious or critical axe findings on any admin route', as
   await signIn(page);
   const found: string[] = [];
   for (const route of ROUTES) {
-    await page.goto(route);
+    await page.goto(`/app${route}`);
     await page.waitForLoadState('networkidle');
     await expect(page.locator('main h1, main h2').first()).toBeVisible();
     found.push(...(await audit(page, route)));
@@ -30,18 +30,18 @@ test('accessibility: no serious or critical axe findings on any admin route', as
 });
 
 test('accessibility: public inspector page', async ({ page }) => {
-  await page.goto('/pruefung/beispiel-token-ohne-gueltigkeit-0000');
+  await page.goto('/app/pruefung/beispiel-token-ohne-gueltigkeit-0000');
   await expect(page.locator('main h1').first()).toBeVisible();
   expect(await audit(page, '/pruefung/:token')).toEqual([]);
 });
 
 test('accessibility: sign-in page and an open person sheet', async ({ page }) => {
   // Not signed in yet: the sign-in page first.
-  await page.goto('/anmelden');
+  await page.goto('/app/anmelden');
   await expect(page.getByRole('heading', { name: 'Anmelden' })).toBeVisible();
   const found = await audit(page, '/anmelden');
   await signIn(page);
-  await page.goto('/personen?neu=1');
+  await page.goto('/app/personen?neu=1');
   await expect(page.getByRole('dialog')).toBeVisible();
   found.push(...(await audit(page, 'person sheet')));
   expect(found).toEqual([]);
@@ -49,7 +49,7 @@ test('accessibility: sign-in page and an open person sheet', async ({ page }) =>
 
 test('keyboard: skip link first, palette opens and closes from the keyboard', async ({ page }) => {
   await signIn(page);
-  await page.goto('/personen');
+  await page.goto('/app/personen');
   await expect(page.getByRole('heading', { name: 'Personen', level: 1 })).toBeVisible();
   // From the top of the document, as after a fresh page load.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
@@ -63,6 +63,6 @@ test('keyboard: skip link first, palette opens and closes from the keyboard', as
   await expect(palette).toBeVisible();
   await page.keyboard.type('Dokumente');
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/dokumente$/);
+  await expect(page).toHaveURL(/\/app\/dokumente$/);
   await expect(palette).toBeHidden();
 });

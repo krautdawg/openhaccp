@@ -3,7 +3,7 @@ import { signIn } from './helpers.ts';
 
 test('suppliers: create, change, archive', async ({ page }) => {
   await signIn(page);
-  await page.goto('/lieferanten');
+  await page.goto('/app/lieferanten');
   await page.getByRole('button', { name: /Neuer Lieferant|Ersten Lieferanten anlegen/ }).first().click();
   const create = page.getByRole('dialog', { name: 'Neuer Lieferant' });
   await create.getByLabel('Name').fill('Hofmolkerei Lindner');

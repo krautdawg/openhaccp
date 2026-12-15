@@ -52,12 +52,12 @@ test('station: value, Speichern, name tap and PIN; wrong PIN saves nothing (390 
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
   const tablet = await ctx.newPage();
   expect((await tablet.request.post('/api/v1/auth/login', { data: STATION })).ok()).toBe(true);
-  await tablet.goto('/');
+  await tablet.goto('/app/');
 
   // Only Heute and Allergene for a station account.
   await expect(tablet.getByRole('heading', { name: 'Heute', level: 1 })).toBeVisible();
-  await tablet.goto('/team');
-  await expect(tablet).toHaveURL(/\/$/);
+  await tablet.goto('/app/team');
+  await expect(tablet).toHaveURL(/\/app\/?$/);
 
   await tablet.getByRole('button', { name: /Kühltemperatur Kühlschrank Station/ }).click();
   const sheet = tablet.getByRole('dialog', { name: /Kühlschrank Station/ });

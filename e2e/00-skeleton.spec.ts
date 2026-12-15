@@ -3,7 +3,7 @@ import { codeAt, currentStep } from '../src/server/auth/totp.ts';
 import { saveAdmin } from './helpers.ts';
 
 test('first run: set up the organisation, use the command palette, rename it, log out and back in', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app/');
   await expect(page.getByRole('heading', { name: 'Organisation einrichten' })).toBeVisible();
   await page.getByLabel('Name der Organisation').fill('Musterorganisation Lindenhof');
   await page.getByLabel('Dein Name').fill('Erika Mustermann');

@@ -9,7 +9,7 @@ import { config } from '../config.ts';
 import { CONSTRAINT_MESSAGES, notFound, Problem } from '../http/problem.ts';
 import { sendSystemMail } from '../mail/system.ts';
 import { buildFullExport } from '../exports/full.ts';
-import { baseUrlOf } from '../tenant.ts';
+import { appUrlOf } from '../tenant.ts';
 import { lockOrganization, purgeTenant } from '../tenantPurge.ts';
 import { erasuresSince, lockErasures } from '../gdpr/service.ts';
 import { createOrganization } from './auth.ts';
@@ -57,7 +57,7 @@ export const operatorRoutes: FastifyPluginAsyncZod = async (app) => {
       await audit(tx, org.id, null, { action: 'organization.provisioned', entityType: 'organization', entityId: org.id, diff: { hostname: [null, b.hostname] } });
       return org;
     });
-    const inviteLink = `${baseUrlOf(org)}/einladung#${token}`;
+    const inviteLink = `${appUrlOf(org)}/einladung#${token}`;
     const mailed = await sendSystemMail(db, org.id, 'invitation', b.adminEmail, { name: b.adminName, vorname: b.adminName.split(' ')[0], link: inviteLink });
     reply.status(201);
     return { id: org.id, hostname: b.hostname, inviteLink, mailed };

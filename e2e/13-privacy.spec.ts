@@ -3,7 +3,7 @@ import { signIn } from './helpers.ts';
 
 test('privacy: consent in the person sheet, withdrawal, access export, retention page', async ({ page }) => {
   await signIn(page);
-  await page.goto('/personen');
+  await page.goto('/app/personen');
   await expect(page.getByRole('heading', { name: 'Personen', level: 1 })).toBeVisible();
   await page.getByRole('button', { name: 'Neue Person' }).click();
   const create = page.getByRole('dialog', { name: 'Neue Person' });
@@ -21,6 +21,6 @@ test('privacy: consent in the person sheet, withdrawal, access export, retention
   const download = page.waitForEvent('download');
   await sheet.getByRole('link', { name: 'Auskunft (Art. 15)' }).click();
   expect((await download).suggestedFilename()).toMatch(/^Auskunft-.*\.zip$/);
-  await page.goto('/einstellungen/datenschutz');
+  await page.goto('/app/einstellungen/datenschutz');
   await expect(page.getByRole('table', { name: 'Aufbewahrungsfristen' })).toContainText('§ 147');
 });

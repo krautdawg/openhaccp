@@ -38,7 +38,7 @@ test('mängel: an audit with two „Nein“ gives two findings; the owner names 
   });
   expect(res.status(), await res.text()).toBe(201);
 
-  await page.goto('/abweichungen');
+  await page.goto('/app/abweichungen');
   await page.getByRole('group', { name: 'Ansicht' }).getByRole('button', { name: 'Mängel' }).click();
   await expect(page).toHaveURL(/ansicht=maengel/);
   const rows = page.locator('.fnd-row');

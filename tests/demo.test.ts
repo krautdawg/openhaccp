@@ -111,7 +111,7 @@ describe('demo mode', () => {
 
   it('tells the web app about the demo (both accounts, reset interval) only in demo mode', async () => {
     const off = (await ctx.app.inject({ url: '/api/v1/config' })).json();
-    expect(off).toEqual({ demo: false, demoLogins: null, demoResetHours: null });
+    expect(off).toEqual({ demo: false, demoLogins: null, demoResetHours: null, language: 'de', languages: ['de', 'en'] });
     config.demoMode = true;
     try {
       const on = (await ctx.app.inject({ url: '/api/v1/config' })).json();

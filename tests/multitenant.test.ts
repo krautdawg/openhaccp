@@ -45,7 +45,7 @@ const operator = (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payl
 async function tenant(name: string, host: string, email: string) {
   const t = await operator('POST', '/tenants', { organizationName: name, hostname: host, adminName: 'Ada Admin', adminEmail: email });
   expect(t.statusCode, t.body).toBe(201);
-  expect(t.json().inviteLink).toMatch(new RegExp(`^https://${host.replaceAll('.', '\\.')}/einladung#`));
+  expect(t.json().inviteLink).toMatch(new RegExp(`^https://${host.replaceAll('.', '\\.')}/app/einladung#`));
   const token = t.json().inviteLink.split('#')[1];
   const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/accept-invite', payload: { token, password: 'ein-sehr-langes-passwort' } });
   expect(res.statusCode, res.body).toBe(200);

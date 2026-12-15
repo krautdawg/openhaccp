@@ -3,6 +3,8 @@ import { sql } from 'kysely';
 import { z } from 'zod';
 import { config } from '../config.ts';
 import { DEMO_LOGINS } from '../demo/login.ts';
+import { requestLang } from '../lang/index.ts';
+import { UI_LANGS } from '../../shared/lang.ts';
 
 export const systemRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get('/health', { schema: { security: [], tags: ['system'], summary: 'Lebenszeichen und Datenbankverbindung', response: { 200: z.object({ ok: z.boolean() }) } } }, async () => {
@@ -10,10 +12,13 @@ export const systemRoutes: FastifyPluginAsyncZod = async (app) => {
     return { ok: true };
   });
 
-  app.get('/config', { schema: { security: [], tags: ['system'], summary: 'Öffentliche Einstellungen der Instanz', response: { 200: z.object({ demo: z.boolean(), demoLogins: z.array(z.object({ role: z.string(), hint: z.string(), email: z.string(), password: z.string() })).nullable(), demoResetHours: z.number().nullable() }) } } }, () => ({
+  app.get('/config', { schema: { security: [], tags: ['system'], summary: 'Öffentliche Einstellungen der Instanz', response: { 200: z.object({ demo: z.boolean(), demoLogins: z.array(z.object({ role: z.string(), hint: z.string(), email: z.string(), password: z.string() })).nullable(), demoResetHours: z.number().nullable(), language: z.enum(UI_LANGS), languages: z.array(z.enum(UI_LANGS)) }) } } }, (req) => ({
     demo: config.demoMode,
     demoLogins: config.demoMode ? DEMO_LOGINS : null,
     // How often the demo starts afresh (0: never), for the demo's sign-in page.
     demoResetHours: config.demoMode ? config.demoResetHours : null,
+    // The interface language for a visitor: the cookie of an earlier choice, else the host's default (EN_HOSTS).
+    language: requestLang(req),
+    languages: [...UI_LANGS],
   }));
 };

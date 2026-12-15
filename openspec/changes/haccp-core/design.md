@@ -990,7 +990,7 @@ Default limit profiles (`src/server/haccp/limits.ts`, L0), each with basis and h
 ## 8. Risks and open questions
 
 Risks
-- **Shell and pages restyle in parallel** (another agent in `/home/tim/Desktop/OpenApps/openhaccp`). L0 edits
+- **Shell and pages restyle in parallel** (another agent in a separate checkout). L0 edits
   `Shell.tsx`, `App.tsx`, `nav.ts`. Mitigation: start L0 from `main` after the restyle has merged; L0 keeps its Shell
   change to the tab-bar source (nav flag `tab`) only.
 - **Wrong default limits** cause bad findings: every limit carries basis and source, statutory ones only get

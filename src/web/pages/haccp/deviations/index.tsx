@@ -14,6 +14,7 @@ import { dateTimeOf, timeOf } from '../record/entry.tsx';
 import '../record/record.css';
 import { DeviationSheet } from './DeviationSheet.tsx';
 import { FindingPill, FindingSheet } from './FindingSheet.tsx';
+import { appPath } from '../../../../shared/appBase.ts';
 
 type Status = '' | 'open' | 'closed';
 const STATUS: Record<Status, string> = { '': 'Alle', open: 'Offen', closed: 'Abgeschlossen' };
@@ -116,7 +117,7 @@ function Group({ title, items, multiSite, current, onOpen }: { title: string; it
       <ul className="rec-list">
         {items.map((d) => (
           <li key={d.id}>
-            <a className="rec-row dev-row" href={`/abweichungen/${d.id}`} aria-current={d.id === current || undefined} onClick={(e) => { e.preventDefault(); onOpen(d.id); }}>
+            <a className="rec-row dev-row" href={appPath(`/abweichungen/${d.id}`)} aria-current={d.id === current || undefined} onClick={(e) => { e.preventDefault(); onOpen(d.id); }}>
               <span className="rec-what">
                 {d.incident && <span className="dev-kind"><Siren size={14} strokeWidth={2.5} aria-hidden />Vorfall: {d.incident.kind}</span>}
                 <strong>{d.incident?.description || d.summary}</strong>
@@ -171,7 +172,7 @@ function FindingList({ status, onStatus, current, onOpen }: { status: FStatus; o
         <ul className="rec-list">
           {items.map((f) => (
             <li key={f.id}>
-              <a className="rec-row fnd-row" href={`/abweichungen/${f.id}?ansicht=maengel`} aria-current={f.id === current || undefined} onClick={(e) => { e.preventDefault(); onOpen(f.id); }}>
+              <a className="rec-row fnd-row" href={appPath(`/abweichungen/${f.id}?ansicht=maengel`)} aria-current={f.id === current || undefined} onClick={(e) => { e.preventDefault(); onOpen(f.id); }}>
                 <span className="rec-what">
                   <strong>{f.title}</strong>
                   <span className="fnd-due">

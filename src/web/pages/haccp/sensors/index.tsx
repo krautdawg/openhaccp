@@ -16,6 +16,7 @@ import { useTitle } from '../../../lib/useTitle.ts';
 import { ProblemNote, useEquipment, useTemplates } from '../plan/common.tsx';
 import '../../../components/kit/kit.css';
 import './sensors.css';
+import { appPath } from '../../../../shared/appBase.ts';
 
 type Source = z.infer<typeof sensorSource>;
 type Alarm = z.infer<typeof sensorAlarmList>[number];
@@ -89,7 +90,7 @@ function SourceRow({ s, current, onOpen }: { s: Source; current: boolean; onOpen
   const state = s.archived ? { word: 'Archiviert', icon: Radio, s: 'off' } : s.openAlarms ? { word: 'Alarm', icon: TriangleAlert, s: 'alarm' } : !s.lastSeenAt ? { word: 'Wartet auf Werte', icon: Radio, s: 'off' } : silent ? { word: 'Sendet nicht', icon: WifiOff, s: 'alarm' } : { word: 'Sendet', icon: Radio, s: 'on' };
   return (
     <li>
-      <a className="sns-row" href={`/sensoren/${s.id}`} aria-current={current || undefined} onClick={(e) => { e.preventDefault(); onOpen(); }}>
+      <a className="sns-row" href={appPath(`/sensoren/${s.id}`)} aria-current={current || undefined} onClick={(e) => { e.preventDefault(); onOpen(); }}>
         <span className="sns-what">
           <strong>{s.name}</strong>
           <span>{s.equipmentName} · {s.templateName}</span>

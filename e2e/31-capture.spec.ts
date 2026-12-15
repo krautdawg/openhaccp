@@ -36,7 +36,7 @@ async function kitchen() {
 test('Heute: a fridge in three taps, a deviation with its action, a goods-in on demand (390 px)', async ({ page }) => {
   await signIn(page);
   await kitchen();
-  await page.goto('/');
+  await page.goto('/app/');
   await expect(page.getByRole('heading', { name: 'Heute', level: 1 })).toBeVisible();
 
   // Tap 1: the ticket. Tap 2: the value. Tap 3: Speichern.

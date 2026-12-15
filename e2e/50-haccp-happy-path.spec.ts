@@ -11,7 +11,7 @@ test('happy path: from an empty install to the inspector PDF', async ({ page }) 
   test.setTimeout(120_000);
 
   // First run.
-  await page.goto('/');
+  await page.goto('/app/');
   await expect(page.getByRole('heading', { name: 'Organisation einrichten' })).toBeVisible();
   await page.getByLabel('Name der Organisation').fill('Gasthaus zur Linde');
   await page.getByLabel('Dein Name').fill('Jana Becker');
@@ -50,7 +50,7 @@ test('happy path: from an empty install to the inspector PDF', async ({ page }) 
   await expect(page.getByRole('status')).toContainText('Abweichung mit Maßnahme erfasst');
 
   // See and close the deviation.
-  await page.goto('/abweichungen');
+  await page.goto('/app/abweichungen');
   await page.locator('.rec-row', { hasText: 'Kühlraum' }).first().click();
   const sheet = page.getByRole('dialog');
   await sheet.getByLabel('Wie ist die Abweichung erledigt?').fill('Tür zu, Nachmessung 5 °C');
@@ -58,7 +58,7 @@ test('happy path: from an empty install to the inspector PDF', async ({ page }) 
   await expect(sheet.locator('.kit-pill').first()).toHaveText('Abgeschlossen');
 
   // The inspector PDF.
-  await page.goto('/export');
+  await page.goto('/app/export');
   await page.getByRole('group', { name: 'Schnellwahl' }).getByRole('button', { name: '1 Monat' }).click();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Kontroll-PDF erstellen' }).click();

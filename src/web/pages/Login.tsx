@@ -8,9 +8,11 @@ import { Field } from '../components/Field.tsx';
 import { api, ApiError } from '../lib/api.ts';
 import { useInstanceConfig, useSetMe } from '../lib/session.tsx';
 import { useTitle } from '../lib/useTitle.ts';
+import { useText } from '../lang/index.ts';
 
 export function Login() {
-  useTitle('Anmelden');
+  const tx = useText();
+  useTitle(tx('auth.signIn.title'));
   const setMe = useSetMe();
   const { data: cfg } = useInstanceConfig();
   const demo = cfg?.demoLogins;
@@ -137,7 +139,7 @@ export function Login() {
 
   return (
     <AuthLayout>
-      <h1>Anmelden</h1>
+      <h1>{tx('auth.signIn.title')}</h1>
       {demo ? (
         <>
           <p>

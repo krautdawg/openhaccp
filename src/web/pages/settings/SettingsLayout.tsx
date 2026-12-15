@@ -1,8 +1,10 @@
 import { NavLink, Outlet } from 'react-router';
 import type { Me } from '../../../shared/auth.ts';
 import { PageHead } from '../../components/PageHead.tsx';
+import { useText } from '../../lang/index.ts';
 
 export function SettingsLayout({ me }: { me: Me }) {
+  const tx = useText();
   const tabs = [
     { to: '/einstellungen', label: 'Organisation', show: true },
     { to: '/einstellungen/sicherheit', label: 'Sicherheit', show: true },
@@ -14,6 +16,7 @@ export function SettingsLayout({ me }: { me: Me }) {
     { to: '/einstellungen/zugaenge', label: 'Zugänge', show: me.permissions.settings !== 'none' },
     { to: '/einstellungen/rollen', label: 'Rollen', show: me.permissions.settings !== 'none' },
     { to: '/einstellungen/api', label: 'API-Schlüssel', show: me.permissions.api !== 'none' },
+    { to: '/einstellungen/agenten', label: tx('agents.title'), show: !me.station },
     { to: '/einstellungen/webhooks', label: 'Webhooks', show: me.permissions.api === 'write' && me.permissions.settings === 'write' },
     { to: '/einstellungen/export', label: 'Gesamtexport', show: me.roles.includes('Inhaber:in') },
     { to: '/einstellungen/protokoll', label: 'Protokoll', show: me.permissions.audit !== 'none' },

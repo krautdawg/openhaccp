@@ -67,7 +67,7 @@ test('benachrichtigungen: a deviation alert and the test mail reach Mailpit; a k
   expect(alert.Text).toContain('Ware in den Kühlraum umgelagert');
   expect(alert.Text).toContain('/benachrichtigungen/abmelden?t=');
 
-  await page.goto('/einstellungen/benachrichtigungen');
+  await page.goto('/app/einstellungen/benachrichtigungen');
   await expect(page.getByRole('heading', { name: 'Deine E-Mails' })).toBeVisible();
   await page.getByRole('button', { name: 'Test-E-Mail an mich' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Gesendet' })).toBeVisible();

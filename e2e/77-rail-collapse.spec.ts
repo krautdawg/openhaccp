@@ -4,7 +4,7 @@ import { signIn } from './helpers.ts';
 test('rail: folds to an icon strip, keeps working and remembers it; pages use the full width (#188)', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1000 });
   await signIn(page);
-  await page.goto('/personen');
+  await page.goto('/app/personen');
   const rail = page.getByRole('complementary').filter({ has: page.getByRole('navigation', { name: 'Hauptnavigation' }) });
   const toggle = rail.getByRole('button', { name: 'Menü' });
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -24,7 +24,7 @@ test('rail: folds to an icon strip, keeps working and remembers it; pages use th
 
   // Labels stay as accessible names, so links still work by name.
   await rail.getByRole('link', { name: 'Dokumente' }).click();
-  await expect(page).toHaveURL(/\/dokumente/);
+  await expect(page).toHaveURL(/\/app\/dokumente/);
 
   await page.reload();
   await expect(page.getByRole('button', { name: 'Menü' })).toHaveAttribute('aria-expanded', 'false');

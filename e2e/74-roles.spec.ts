@@ -15,7 +15,7 @@ test('roles: copy, rename and delete an own role (#141)', async ({ page }) => {
 
   // The tray shows up only once the job list has arrived; clearing it before that finds no card to hide.
   const jobs = page.waitForResponse((r) => r.url().endsWith('/api/v1/jobs'));
-  await page.goto('/einstellungen/rollen');
+  await page.goto('/app/einstellungen/rollen');
   await jobs;
 
   // A background job finished in an earlier spec parks a card in the tray, bottom right — exactly over the last

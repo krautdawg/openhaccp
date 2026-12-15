@@ -17,7 +17,7 @@ import { type Actor, isStation, level, loadGrants, mfaRequired, MODULES, require
 import { ensureDefaultProfiles } from '../haccp/limits.ts';
 import { newSecret, otpauthUri, recoveryCodes, verifyCode } from '../auth/totp.ts';
 import { sendSystemMail } from '../mail/system.ts';
-import { baseUrlOf } from '../tenant.ts';
+import { appUrlOf } from '../tenant.ts';
 import { authenticationOptions, registrationOptions, verifyAssertion, verifyRegistration } from '../auth/webauthn.ts';
 
 // WebAuthn responses carry nested fields the client must round-trip verbatim; keep unknown keys (only `id` is read server-side).
@@ -53,6 +53,7 @@ async function meOf(db: Db, user: AppUser, grants?: Grant[], session?: Actor['mf
     staffPersonId: user.person_id,
     station,
     staffLanguage: isLang(language) ? language : null,
+    uiLanguage: user.ui_language,
     stationProfile: profile ? { siteId: profile.site_id, defaultLanguage: profile.default_language as Lang, languages: profile.languages.filter(isLang) } : null,
   };
 }
@@ -478,7 +479,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       await audit(tx, user.organization_id, null, { action: 'auth.password_reset_requested', entityType: 'app_user', entityId: user.id });
       return true;
     });
-    if (issued) await sendSystemMail(db, user.organization_id, 'password_reset', user.email, { name: user.name, vorname: user.name.split(' ')[0], link: `${baseUrlOf(user)}/passwort-neu#${token}` });
+    if (issued) await sendSystemMail(db, user.organization_id, 'password_reset', user.email, { name: user.name, vorname: user.name.split(' ')[0], link: `${appUrlOf(user)}/passwort-neu#${token}` });
   }
 
   app.post(

@@ -14,7 +14,7 @@ import { addDays, isClosed, loadClosedDays, localDay, zonedInstant } from '../ha
 import { kindStates } from '../haccp/staffDue.ts';
 import { mailer, senderOf } from '../mail/transport.ts';
 import { can, isStation, type Actor, type Grant, type Module } from '../policy.ts';
-import { baseUrlOf } from '../tenant.ts';
+import { appUrlOf } from '../tenant.ts';
 import { checkSilentSources } from '../sensors/index.ts';
 
 /**
@@ -155,7 +155,7 @@ export async function alarmNotices(db: Db, orgId: string, now = new Date()) {
     .where('a.status', '=', 'open')
     .where('a.opened_at', '>', new Date(now.getTime() - 86_400_000))
     .execute();
-  const base = baseUrlOf(org);
+  const base = appUrlOf(org);
   let n = 0;
   for (const a of alarms) {
     const minutes = Math.max(0, Math.round((now.getTime() - a.since.getTime()) / 60_000));
@@ -388,7 +388,7 @@ export async function runNotifications(db: Db, now = new Date()): Promise<{ queu
     const org = await orgRow(db, id);
     if (!org) continue;
     const rs = await recipients(db, id);
-    const base = baseUrlOf(org);
+    const base = appUrlOf(org);
     const today = localDay(now, org.time_zone);
     queued += await deviationAlerts(db, org, rs, now, base);
     queued += await alarmNotices(db, id, now);
@@ -434,7 +434,7 @@ export async function sendNotifications(db: Db, now = new Date()): Promise<{ sen
       await db.updateTable('notification').set({ status: 'skipped', error: 'Zugang ohne Recht oder Adresse, oder abbestellt.' }).where('id', '=', id).execute();
       continue;
     }
-    const base = baseUrlOf(n);
+    const base = appUrlOf(n);
     const text = `${n.body}\n\n--\n${BRAND.name} · ${n.name}\nEinstellungen: ${base}/einstellungen/benachrichtigungen\nDiese E-Mails abbestellen: ${base}/benachrichtigungen/abmelden?t=${unsubscribeTokenOf(n.id)}`;
     const sender = senderOf(n);
     try {
@@ -459,6 +459,6 @@ export async function sendNotifications(db: Db, now = new Date()): Promise<{ sen
 export async function sendTestMail(db: Db, userId: string) {
   const u = await db.selectFrom('app_user as u').innerJoin('organization as o', 'o.id', 'u.organization_id').select(['u.email', 'o.name', 'o.hostname', 'o.mail_from_name', 'o.mail_from_address', 'o.mail_reply_to']).where('u.id', '=', userId).executeTakeFirstOrThrow();
   const sender = senderOf(u);
-  const text = `Diese Test-E-Mail kommt von ${BRAND.name} (${u.name}).\n\nWenn Du sie liest, kommen Meldungen zu Abweichungen, Erinnerungen und der Tagesbericht bei Dir an. Landet sie im Spam, markier sie als „Kein Spam“.\n\nEinstellungen: ${baseUrlOf(u)}/einstellungen/benachrichtigungen`;
+  const text = `Diese Test-E-Mail kommt von ${BRAND.name} (${u.name}).\n\nWenn Du sie liest, kommen Meldungen zu Abweichungen, Erinnerungen und der Tagesbericht bei Dir an. Landet sie im Spam, markier sie als „Kein Spam“.\n\nEinstellungen: ${appUrlOf(u)}/einstellungen/benachrichtigungen`;
   await mailer().sendMail({ from: { name: sender.name, address: sender.address }, replyTo: sender.replyTo ?? undefined, to: u.email, subject: `Test-E-Mail von ${BRAND.name}`, text, html: mailHtml(text) });
 }

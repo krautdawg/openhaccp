@@ -3,7 +3,7 @@ import { signIn } from './helpers.ts';
 
 test('allergens: create a dish with all 14 groups, filter by a guest question, add a version', async ({ page }) => {
   await signIn(page);
-  await page.goto('/allergene');
+  await page.goto('/app/allergene');
   await page.getByRole('button', { name: /Gericht anlegen/ }).first().click();
   const sheet = page.getByRole('dialog', { name: 'Gericht anlegen' });
   await sheet.getByLabel('Name').fill('Sesam-Falafel');

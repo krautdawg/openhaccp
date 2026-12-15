@@ -17,6 +17,7 @@ import { EntrySheet } from './EntrySheet.tsx';
 import { CaptureSheet } from '../capture/CaptureSheet.tsx';
 import '../capture/capture.css';
 import './record.css';
+import { appPath } from '../../../../shared/appBase.ts';
 
 type Option = { id: string; name: string };
 export type Filters = { templates: Option[]; equipment: Option[]; persons: Option[]; sites: Option[]; areas: (Option & { siteId: string })[]; chartUnits: Option[] };
@@ -162,7 +163,7 @@ function EntryRow({ e, site, current, onOpen }: { e: Entry; site?: string; curre
     <li>
       <a
         className="rec-row"
-        href={`/protokoll/${e.id}`}
+        href={appPath(`/protokoll/${e.id}`)}
         aria-current={current || undefined}
         data-superseded={e.correctedByEntryId ? '' : undefined}
         onClick={(ev) => { ev.preventDefault(); onOpen(); }}

@@ -12,6 +12,8 @@ import { CommandPalette } from './CommandPalette.tsx';
 import { JobTray } from './JobTray.tsx';
 import { StepUpPrompt } from './StepUp.tsx';
 import { Sheet } from './Sheet.tsx';
+import { LangSwitch } from './LangSwitch.tsx';
+import { useText } from '../lang/index.ts';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 /** Remembered per device: whoever folds the rail away on a small laptop wants it folded on the next visit too. */
@@ -68,6 +70,7 @@ export function Shell({ me, demo }: { me: Me; demo: boolean }) {
     navigate('/anmelden');
   }, [qc, navigate]);
 
+  const tx = useText();
   const items = useMemo(() => navFor(me.permissions, me.station), [me.permissions, me.station]);
   const count = (n: NavItem) => navCount(n.path, counts);
   const inGroup = (g: NavItem['group']) => items.filter((n) => n.group === g);
@@ -116,7 +119,8 @@ export function Shell({ me, demo }: { me: Me; demo: boolean }) {
         </nav>
         <div className="rail-foot">
           {inGroup('foot').map((n) => <NavLink key={n.path} to={n.path} title={collapsed ? n.label : undefined}><n.icon size={16} aria-hidden /> <span className="rail-label">{n.label}</span></NavLink>)}
-          <button title={collapsed ? 'Abmelden' : undefined} onClick={() => void logout()}><LogOut size={16} aria-hidden className="rail-icon-collapsed" /><span className="rail-label">Abmelden</span></button>
+          <LangSwitch className="lang-switch" collapsed={collapsed} />
+          <button title={collapsed ? tx('shell.signOut') : undefined} onClick={() => void logout()}><LogOut size={16} aria-hidden className="rail-icon-collapsed" /><span className="rail-label">{tx('shell.signOut')}</span></button>
         </div>
       </aside>
       <div className="main">
@@ -158,7 +162,8 @@ export function Shell({ me, demo }: { me: Me; demo: boolean }) {
               </Link>
             </li>
           ))}
-          <li><button onClick={() => void logout()}><LogOut size={18} aria-hidden />Abmelden</button></li>
+          <li><LangSwitch iconSize={18} /></li>
+          <li><button onClick={() => void logout()}><LogOut size={18} aria-hidden />{tx('shell.signOut')}</button></li>
         </ul>
       </Sheet>
       <JobTray />

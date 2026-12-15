@@ -12,7 +12,7 @@ import { inspectionPdf, pdfName } from '../../haccp-export/run.ts';
 import { orgTimeZone } from '../../haccp/due.ts';
 import { notFound, Problem } from '../../http/problem.ts';
 import { requirePermission } from '../../policy.ts';
-import { baseUrlFor } from '../../tenant.ts';
+import { appUrlFor } from '../../tenant.ts';
 import type { Selectable } from 'kysely';
 
 const tags = ['exports'];
@@ -164,7 +164,7 @@ export const exportRoutes: FastifyPluginAsyncZod = async (app) => {
       return row;
     });
     reply.code(201);
-    return { link: linkDto(link, siteName), token, url: `${await baseUrlFor(db, actor.organizationId)}/pruefung/${token}` };
+    return { link: linkDto(link, siteName), token, url: `${await appUrlFor(db, actor.organizationId)}/pruefung/${token}` };
   });
 
   app.post('/exports/inspector-links/:id/revoke', { schema: { tags, summary: 'Prüf-Link widerrufen', params: idParam, body: z.object({}).optional(), response: { 200: inspectorLink } } }, async (req) => {

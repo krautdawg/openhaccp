@@ -49,6 +49,13 @@ import { sensorRoutes } from './routes/haccp/sensors.ts';
 import { ingestRoutes } from './routes/haccp/ingest.ts';
 import { manifestRoutes } from './routes/manifest.ts';
 import { BRAND } from '../shared/brand.ts';
+import { APP_BASE } from '../shared/appBase.ts';
+import type { UiLang } from '../shared/lang.ts';
+import { requestLang } from './lang/index.ts';
+import { languageRoutes } from './routes/language.ts';
+import { isLandingPath, registerLanding } from './landing.ts';
+import { registerAgentEndpoints, registerAgentHooks } from './agents/index.ts';
+import { agentRoutes } from './routes/agents.ts';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -58,6 +65,8 @@ declare module 'fastify' {
   }
   interface FastifyRequest {
     actor: Actor | null;
+    /** Interface language of this request (lang/index.ts): user preference, cookie, host default. */
+    uiLang: UiLang;
   }
 }
 
@@ -78,11 +87,6 @@ export function waitText(ms: number) {
   return `${m} Minuten`;
 }
 
-/** The built index.html with the robots meta removed when indexing is allowed (the source carries noindex). */
-export function pageShell(html: string, allowIndexing: boolean) {
-  return allowIndexing ? html.replace(/\s*<meta name="robots"[^>]*>/, '') : html;
-}
-
 export async function buildApp(db: Db, opts: { logger?: boolean; serveWeb?: boolean; authRateLimit?: number; demoSeed?: boolean } = {}) {
   const app = Fastify({ logger: opts.logger ?? false, trustProxy: config.trustProxy.length ? config.trustProxy : false }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
@@ -91,6 +95,7 @@ export async function buildApp(db: Db, opts: { logger?: boolean; serveWeb?: bool
   app.decorate('db', db);
   app.decorate('authRateLimit', opts.authRateLimit ?? 10);
   app.decorateRequest('actor', null);
+  app.decorateRequest('uiLang', 'de');
 
   await app.register(cookie);
   await app.register(rateLimit, {
@@ -130,6 +135,12 @@ export async function buildApp(db: Db, opts: { logger?: boolean; serveWeb?: bool
     }
   });
 
+  // Language before anything can fail, so every problem document can be translated (lang/index.ts).
+  app.addHook('onRequest', async (req) => {
+    req.uiLang = requestLang(req);
+  });
+  registerAgentHooks(app, db);
+
   app.addHook('onRequest', async (req, reply) => {
     // The route pattern where there is one: a percent-encoded path (/%61pi/…) is routed like the plain one.
     if (!isApi(req.routeOptions.url ?? req.url)) return;
@@ -158,6 +169,7 @@ export async function buildApp(db: Db, opts: { logger?: boolean; serveWeb?: bool
     // Sensor ingest authenticates with the source's own token in its handler: no session, no API key (design.md §4).
     if ((req.routeOptions.url ?? '') === '/api/v1/ingest/readings') return;
     req.actor = await actorFromRequest(db, req, reply);
+    if (req.actor?.uiLanguage) req.uiLang = req.actor.uiLanguage;
   });
   registerIdempotency(app, db);
 
@@ -199,30 +211,35 @@ export async function buildApp(db: Db, opts: { logger?: boolean; serveWeb?: bool
       await api.register(notifyRoutes);
       await api.register(sensorRoutes);
       await api.register(ingestRoutes);
+      // suite-landing-mcp-english (design.md §7): the language switch (F0) and the agent routes (L2).
+      await api.register(languageRoutes);
+      await api.register(agentRoutes);
     },
     { prefix: '/api/v1' },
   );
   await app.register(manifestRoutes);
+  await registerAgentEndpoints(app, db);
+  await registerLanding(app, db);
 
   const serveWeb = opts.serveWeb ?? existsSync(config.webDist);
-  // The SPA shell is served from memory, so the robots meta can follow ALLOW_INDEXING (index.html carries noindex).
-  const shell = serveWeb ? pageShell(readFileSync(join(config.webDist, 'index.html'), 'utf8'), config.allowIndexing) : '';
+  // The app lives under /app (decision D13); its shell keeps the noindex meta of index.html whatever ALLOW_INDEXING says.
+  const shell = serveWeb ? readFileSync(join(config.webDist, 'index.html'), 'utf8') : '';
   const sendShell = (reply: FastifyReply) => reply.header('content-security-policy', "frame-ancestors 'self'").header('cache-control', 'no-cache').type('text/html; charset=utf-8').send(shell);
+  const inApp = (path: string) => path === APP_BASE || path.startsWith(`${APP_BASE}/`);
   if (serveWeb) {
-    await app.register(fastifyStatic, { root: config.webDist, index: false });
-    app.get('/', { schema: { hide: true } }, async (_req, reply) => sendShell(reply));
-    app.get('/index.html', { schema: { hide: true } }, async (_req, reply) => sendShell(reply));
+    await app.register(fastifyStatic, { root: config.webDist, prefix: `${APP_BASE}/`, index: false });
+    for (const url of [APP_BASE, `${APP_BASE}/`, `${APP_BASE}/index.html`]) app.get(url, { schema: { hide: true } }, async (_req, reply) => sendShell(reply));
   }
-  app.addHook('onSend', async (_req, reply, payload) => {
+  app.addHook('onSend', async (req, reply, payload) => {
     if (String(reply.getHeader('content-type') ?? '').startsWith('text/html') && !reply.hasHeader('content-security-policy')) reply.header('content-security-policy', "frame-ancestors 'self'");
-    // Not for search engines unless the operator opts in: these are internal office tools.
-    if (!config.allowIndexing) reply.header('x-robots-tag', 'noindex, nofollow');
+    // Search engines may index the landing page only, and only when the operator opts in (decision D14).
+    if (!(config.allowIndexing && isLandingPath(req.url))) reply.header('x-robots-tag', 'noindex, nofollow');
     return payload;
   });
   app.setNotFoundHandler(async (req, reply) => {
-    // Client-side routes get the SPA shell; unknown API paths get a problem document.
+    // Client-side routes under /app get the SPA shell; everything else gets a problem document (old root paths too).
     const path = req.url.split('?')[0]!;
-    if (serveWeb && req.method === 'GET' && !isApi(req.url) && !/\.\w+$/.test(path)) {
+    if (serveWeb && req.method === 'GET' && inApp(path) && !/\.\w+$/.test(path)) {
       return sendShell(reply);
     }
     return sendProblem(reply, new Problem(404, 'not-found', 'Diese Adresse gibt es nicht.'), req.url);

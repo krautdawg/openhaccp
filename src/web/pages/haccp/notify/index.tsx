@@ -14,6 +14,7 @@ import { useTitle } from '../../../lib/useTitle.ts';
 import { ProblemNote } from '../plan/common.tsx';
 import '../../../components/kit/kit.css';
 import './notify.css';
+import { appPath } from '../../../../shared/appBase.ts';
 
 type Prefs = z.infer<typeof notifyPrefs>;
 type Settings = z.infer<typeof notifySettings>;
@@ -244,7 +245,7 @@ export function NotifyUnsubscribePage() {
           <button className="btn btn-primary btn-block" onClick={() => void unsubscribe()} disabled={state === 'busy'} aria-busy={state === 'busy'}>Abbestellen</button>
         </>
       )}
-      <p className="hint"><a href="/einstellungen/benachrichtigungen">Alle Benachrichtigungen einstellen</a> (mit Anmeldung)</p>
+      <p className="hint"><a href={appPath('/einstellungen/benachrichtigungen')}>Alle Benachrichtigungen einstellen</a> (mit Anmeldung)</p>
     </AuthLayout>
   );
 }

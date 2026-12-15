@@ -25,7 +25,7 @@ test('sensoren: create a source, post readings with its token, the open due is d
     const unit = await db.insertInto('equipment').values({ organization_id: org, site_id: site, name: unitName, kind: 'cold_room', limit_profile_key: 'chilled' }).returning('id').executeTakeFirstOrThrow();
     await db.insertInto('check_template_equipment').values({ organization_id: org, template_id: tpl.id, equipment_id: unit.id }).execute();
 
-    await page.goto('/sensoren');
+    await page.goto('/app/sensoren');
     await page.getByRole('button', { name: /Fühler anlegen/ }).first().click();
     const sheet = page.getByRole('dialog', { name: 'Fühler anlegen' });
     const name = `Raum ${Date.now() % 100000}`;

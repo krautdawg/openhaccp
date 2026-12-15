@@ -13,6 +13,7 @@ import { isAdmin, requireStepUp } from '../policy.ts';
 import { baseUrlOf, tenantForRequest } from '../tenant.ts';
 import { guardedFetch } from '../http/guardedFetch.ts';
 import { ticketFor, userActor } from './auth.ts';
+import { APP_BASE } from '../../shared/appBase.ts';
 
 const tags = ['auth'];
 const COOKIE = 'ov_oidc';
@@ -99,7 +100,7 @@ export const oidcRoutes: FastifyPluginAsyncZod = async (app) => {
     // max_age=0 and prompt=login make the provider authenticate again instead of reusing its own session.
     const url = client.buildAuthorizationUrl(c.cfg, { redirect_uri: c.redirectUri, scope: 'openid email profile', code_challenge: await client.calculatePKCECodeChallenge(verifier), code_challenge_method: 'S256', state, nonce, ...(stepup ? { prompt: 'login', max_age: '0' } : {}) });
     // The sign-in page's continuation (a pending consent) comes back with the person, so the app can go on there.
-    reply.setCookie(COOKIE, packFlow({ org: t.id, verifier, state, nonce, ...(req.query.weiter ? { weiter: req.query.weiter } : {}), ...(stepup ? { stepup: stepup.id, zurueck: req.query.zurueck ?? '/' } : {}) }), { path: '/api/v1/auth/oidc', httpOnly: true, sameSite: 'lax', secure: config.cookieSecure, maxAge: FLOW_MS / 1000 });
+    reply.setCookie(COOKIE, packFlow({ org: t.id, verifier, state, nonce, ...(req.query.weiter ? { weiter: req.query.weiter } : {}), ...(stepup ? { stepup: stepup.id, zurueck: req.query.zurueck ?? `${APP_BASE}/` } : {}) }), { path: '/api/v1/auth/oidc', httpOnly: true, sameSite: 'lax', secure: config.cookieSecure, maxAge: FLOW_MS / 1000 });
     return reply.redirect(url.href);
   });
 
@@ -107,7 +108,7 @@ export const oidcRoutes: FastifyPluginAsyncZod = async (app) => {
     const flow = unpackFlow(req.cookies[COOKIE]);
     // Every way back lands on the sign-in page with its continuation; the app goes on from there (AfterSignIn).
     // A step-up goes back to where it started.
-    const signIn = flow?.stepup ? flow.zurueck! : `/anmelden${flow?.weiter ? `?weiter=${flow.weiter}` : ''}`;
+    const signIn = flow?.stepup ? flow.zurueck! : `${APP_BASE}/anmelden${flow?.weiter ? `?weiter=${flow.weiter}` : ''}`;
     const back = (reason: string) => reply.clearCookie(COOKIE, { path: '/api/v1/auth/oidc' }).redirect(`${signIn}#${flow?.stepup ? 'bestaetigung' : 'fehler'}=${reason}`);
     if (!flow) return back('abgelaufen');
     const c = await clientConfig(db, flow.org);

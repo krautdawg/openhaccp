@@ -7,8 +7,9 @@ import { SecondFactorHint } from '../../components/SecondFactorHint.tsx';
 import { Sheet } from '../../components/Sheet.tsx';
 import { api, ApiError } from '../../lib/api.ts';
 import { useTitle } from '../../lib/useTitle.ts';
+import { appPath } from '../../../shared/appBase.ts';
 
-export const inviteUrl = (token: string) => `${window.location.origin}/einladung#${token}`;
+export const inviteUrl = (token: string) => `${window.location.origin}${appPath('/einladung')}#${token}`;
 
 function GrantPicker({ roles, defaultRole }: { roles: Role[]; defaultRole?: string }) {
   return (

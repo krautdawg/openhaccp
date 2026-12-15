@@ -114,6 +114,8 @@ kbd {
 .rail-foot { margin-top: auto; padding: var(--s-4) var(--s-3) 0; border-top: 1px solid var(--rail-line); font-size: var(--text-sm); display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); }
 .rail-foot button { background: none; border: 0; color: var(--rail-ink-muted); font: inherit; padding: var(--s-1) 0; cursor: pointer; }
 .rail-foot button:hover { color: var(--rail-ink); text-decoration: underline; text-underline-offset: 3px; }
+.rail-foot { flex-wrap: wrap; }
+.rail-foot .lang-switch { display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--control-h); }
 
 .main { min-width: 0; display: flex; flex-direction: column; }
 .topbar { display: none; }
@@ -341,7 +343,10 @@ dialog::backdrop { background: var(--scrim); }
 /* The product mark keeps its own plate; an organisation's own logo would sit on the same plate. */
 .brand-logo { height: 48px; width: auto; max-width: 160px; object-fit: contain; flex: none; }
 .auth-aside p { color: var(--rail-ink); max-width: 30ch; font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: 600; font-size: var(--text-2xl); line-height: 1.15; text-wrap: balance; }
-.auth-main { display: flex; align-items: center; padding: var(--s-7); background: var(--ground); }
+.auth-main { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: var(--s-4); padding: var(--s-7); background: var(--ground); }
+/* Language switch (suite-landing-mcp-english, D15): top right of the sign-in column, a quiet text button. */
+.auth-lang { align-self: flex-end; display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--control-h); padding: 0 var(--s-3); background: none; border: 1px solid var(--line-strong); border-radius: var(--radius-control); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.auth-lang:hover { background: var(--surface-sunk); }
 .auth-card { width: 100%; max-width: 420px; }
 .auth-card h1 { margin-bottom: var(--s-2); font-size: var(--text-2xl); }
 .auth-card > p { color: var(--ink-2); margin-bottom: var(--s-6); }
@@ -363,7 +368,7 @@ dialog::backdrop { background: var(--scrim); }
   .auth-aside p { display: none; }
   .auth-rail { display: none; }
   .auth-aside .brand-logo { height: 40px; }
-  .auth-main { padding: var(--s-6) var(--s-4); align-items: flex-start; }
+  .auth-main { padding: var(--s-4) var(--s-4) var(--s-6); justify-content: flex-start; }
 }
 
 /* ---------- Skeleton ---------- */

@@ -7,7 +7,7 @@ test('plan on a phone: build a check, create a unit and assign it, change a limi
   await signIn(page);
 
   // A new check from scratch: the category fills in a temperature field with the unit's limit.
-  await page.goto('/plan/vorlagen');
+  await page.goto('/app/plan/vorlagen');
   await page.getByRole('link', { name: /Neue Vorlage|Erste Vorlage bauen/ }).first().click();
   const tpl = page.getByRole('dialog', { name: 'Neue Vorlage' });
   await tpl.getByLabel('Name').fill('Kühltemperatur morgens');

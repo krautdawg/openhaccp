@@ -42,9 +42,15 @@ import { TeamPage } from './pages/haccp/team/index.tsx';
 import { NotifySettingsPage, NotifyUnsubscribePage } from './pages/haccp/notify/index.tsx';
 import { SensorsPage } from './pages/haccp/sensors/index.tsx';
 import { StationsSettingsPage } from './pages/haccp/stations/index.tsx';
+import { UiLangProvider } from './lang/index.ts';
+import { Agents } from './pages/settings/Agents.tsx';
 
 export function App() {
+  const me = useMe();
+  const cfg = useInstanceConfig();
+  // Interface language (decision D15): the account's choice, else the server's answer for this visitor.
   return (
+    <UiLangProvider initial={me.data?.uiLanguage ?? cfg.data?.language}>
     <Routes>
       {/* Inspector link: public, works signed in or out, never inside the shell. */}
       <Route path="/pruefung/:token" element={<InspectPage />} />
@@ -52,6 +58,7 @@ export function App() {
       <Route path="/benachrichtigungen/abmelden" element={<NotifyUnsubscribePage />} />
       <Route path="*" element={<AdminApp />} />
     </Routes>
+    </UiLangProvider>
   );
 }
 
@@ -125,6 +132,7 @@ function AdminApp() {
           <Route path="zugaenge" element={<Users me={me.data} />} />
           <Route path="rollen" element={<Roles me={me.data} />} />
           <Route path="api" element={<ApiTokens me={me.data} />} />
+          <Route path="agenten" element={<Agents me={me.data} />} />
           <Route path="protokoll" element={<AuditLog />} />
         </Route>
         {/* Right after signing in the app is still on /anmelden: go on to Heute. */}

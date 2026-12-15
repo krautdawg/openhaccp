@@ -58,7 +58,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('area completion records the yes/no checks of the area', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app/');
   const area = page.getByRole('region', { name: 'Spülküche' });
   await area.getByRole('button', { name: /Bereich abschließen/ }).click();
   const sheet = page.getByRole('dialog', { name: /Bereich abschließen: Spülküche/ });
@@ -70,7 +70,7 @@ test('area completion records the yes/no checks of the area', async ({ page }) =
 });
 
 test('incident: kind, description and action make a deviation', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app/');
   await page.getByRole('button', { name: 'Vorfall melden' }).click();
   const sheet = page.getByRole('dialog', { name: 'Vorfall melden' });
   await sheet.getByLabel('Fremdkörper gefunden').check();
@@ -83,7 +83,7 @@ test('incident: kind, description and action make a deviation', async ({ page })
 });
 
 test('a round of three counters saves three entries', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app/');
   await page.getByRole('button', { name: /Runde: Kühlung Theke/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Runde: Kühlung Theke' });
   const inputs = sheet.getByRole('textbox');
@@ -96,7 +96,7 @@ test('a round of three counters saves three entries', async ({ page }) => {
 });
 
 test('the language button sets lang and dir on the capture scope only', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app/');
   await page.getByRole('button', { name: /Sprache: Deutsch/ }).click();
   await page.getByRole('dialog').getByLabel('Türkçe').check();
   await expect(page.locator('div[lang="tr"][dir="ltr"]').first()).toBeAttached();
@@ -109,7 +109,7 @@ test('the language button sets lang and dir on the capture scope only', async ({
 });
 
 test('Heute in Turkish names the pack check in Turkish and keeps the unit name', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app/');
   await page.getByRole('button', { name: /Sprache: Deutsch/ }).click();
   await page.getByRole('dialog').getByLabel('Türkçe').check();
   await page.keyboard.press('Escape');

@@ -28,7 +28,7 @@ async function kitchen(page: Page) {
 test('export wave 2: site choice, XLSX, paper form, inspector link for one site', async ({ page, browser }) => {
   await kitchen(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/export');
+  await page.goto('/app/export');
   await expect(page.getByRole('heading', { name: 'Export', level: 1 })).toBeVisible();
 
   const sites = page.getByRole('group', { name: 'Standort wählen' });

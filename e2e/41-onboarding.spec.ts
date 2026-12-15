@@ -5,7 +5,7 @@ import { signIn } from './helpers.ts';
 test('onboarding: Imbiss with its equipment ends on Heute and stays resumable', async ({ page }) => {
   await signIn(page);
   const before = await (await page.request.get('/api/v1/onboarding')).json();
-  await page.goto('/einrichtung');
+  await page.goto('/app/einrichtung');
   await expect(page.getByRole('heading', { name: 'Einrichtung', level: 1 })).toBeVisible();
 
   // A fresh organisation starts with the business type; one with type and equipment resumes at the closed days.
@@ -46,7 +46,7 @@ test('onboarding: Imbiss with its equipment ends on Heute and stays resumable', 
   await page.getByRole('button', { name: 'Später anlegen' }).click();
   await expect(page.getByRole('heading', { name: 'Fertig eingerichtet' })).toBeVisible();
   await page.getByRole('button', { name: 'Zu Heute' }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/app\/?$/);
   expect((await (await page.request.get('/api/v1/onboarding')).json()).onboardedAt).toBeTruthy();
   if (planReady) expect((await (await page.request.get('/api/v1/plan/closed-days')).json()).some((d: { weekday: number }) => d.weekday === 1)).toBe(true);
 });

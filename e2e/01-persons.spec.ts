@@ -3,7 +3,7 @@ import { signIn } from './helpers.ts';
 
 test('persons: create, edit in place, find, write a letter, archive and restore', async ({ page }) => {
   await signIn(page);
-  await page.goto('/personen');
+  await page.goto('/app/personen');
   await page.getByRole('button', { name: 'Neue Person' }).click();
   const create = page.getByRole('dialog', { name: 'Neue Person' });
   await create.getByLabel('Vorname').fill('Paula');
@@ -27,7 +27,7 @@ test('persons: create, edit in place, find, write a letter, archive and restore'
   await sheet.getByRole('button', { name: 'Archivieren' }).click();
   await expect(sheet.getByText('Archiviert')).toBeVisible();
   await sheet.getByRole('button', { name: 'Schließen' }).click();
-  await expect(page).toHaveURL(/\/personen$/);
+  await expect(page).toHaveURL(/\/app\/personen$/);
   await page.getByRole('searchbox').fill('probe');
   await expect(page).toHaveURL(/q=probe/);
   await expect(page.getByText('0 Personen')).toBeVisible(); // archived: not among the active ones

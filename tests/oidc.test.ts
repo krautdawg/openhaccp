@@ -83,20 +83,20 @@ describe('sign-in through the organisation identity provider (OIDC)', () => {
     await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/accept-invite', payload: { token: invited.body.inviteToken, password: 'ein-sehr-langes-passwort' } });
     const ok = await signInVia('Olli@Example.org');
     expect(ok.statusCode).toBe(302);
-    expect(ok.headers.location).toBe('/anmelden');
+    expect(ok.headers.location).toBe('/app/anmelden');
     const session = [ok.headers['set-cookie']].flat().map(String).find((c) => c.startsWith('ov_session='))!.split(';')[0]!;
     expect((await ctx.app.inject({ url: '/api/v1/auth/me', headers: { cookie: session } })).json().email).toBe('olli@example.org');
 
     // Unknown or unverified addresses and a tampered state get nowhere.
-    expect((await signInVia('fremd@example.org', true, false, 'sub-fremd')).headers.location).toBe('/anmelden#fehler=unbekannt');
-    expect((await signInVia('olli@example.org', false, false, 'sub-fremd')).headers.location).toBe('/anmelden#fehler=unbekannt');
-    expect((await signInVia('olli@example.org', true, true)).headers.location).toBe('/anmelden#fehler=anbieter');
+    expect((await signInVia('fremd@example.org', true, false, 'sub-fremd')).headers.location).toBe('/app/anmelden#fehler=unbekannt');
+    expect((await signInVia('olli@example.org', false, false, 'sub-fremd')).headers.location).toBe('/app/anmelden#fehler=unbekannt');
+    expect((await signInVia('olli@example.org', true, true)).headers.location).toBe('/app/anmelden#fehler=anbieter');
 
     // With a second factor, the provider replaces only the password: a ticket for the code step.
     await enrollTotp(ctx.app, session);
-    expect((await signInVia('olli@example.org')).headers.location).toMatch(/^\/anmelden#ticket=/);
+    expect((await signInVia('olli@example.org')).headers.location).toMatch(/^\/app\/anmelden#ticket=/);
     // A pending consent comes back with the person (the app goes on there from /anmelden).
-    expect((await signInVia('olli@example.org', true, false, 'sub-1', 'abcdef123456')).headers.location).toMatch(/^\/anmelden\?weiter=abcdef123456#ticket=/);
+    expect((await signInVia('olli@example.org', true, false, 'sub-1', 'abcdef123456')).headers.location).toMatch(/^\/app\/anmelden\?weiter=abcdef123456#ticket=/);
   });
 
   it('is off and invisible until an admin sets it up', async () => {
@@ -110,18 +110,18 @@ describe('sign-in through the organisation identity provider (OIDC)', () => {
     await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/accept-invite', payload: { token: invited.body.inviteToken, password: 'ein-sehr-langes-passwort' } });
     // A passkey instead of the authenticator app: `passkey_count` is what the route reads, so set just that.
     await ctx.db.updateTable('app_user').set({ passkey_count: 1 }).where('email', '=', 'olli@example.org').execute();
-    expect((await signInVia('olli@example.org')).headers.location).toMatch(/^\/anmelden#ticket=/);
+    expect((await signInVia('olli@example.org')).headers.location).toMatch(/^\/app\/anmelden#ticket=/);
   });
 
   it('Codex review G16: follows the provider identity, not a reassigned e-mail address', async () => {
     expect((await admin.put('/settings/oidc', { enabled: true, issuer, clientId: 'openapp', clientSecret: 'geheim', label: 'Google Workspace' })).status).toBe(200);
     const invited = await admin.post('/users', { name: 'Olli Oidc', email: 'olli@example.org', grants: [{ roleId: (await admin.get('/roles')).body.find((r: { name: string }) => r.name === 'Prüfer:in').id }] });
     await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/accept-invite', payload: { token: invited.body.inviteToken, password: 'ein-sehr-langes-passwort' } });
-    expect((await signInVia('olli@example.org', true, false, 'sub-olli')).headers.location).toBe('/anmelden');
+    expect((await signInVia('olli@example.org', true, false, 'sub-olli')).headers.location).toBe('/app/anmelden');
     // The provider gives the address to a new person (another subject): no access to Olli's account.
-    expect((await signInVia('olli@example.org', true, false, 'sub-neu')).headers.location).toBe('/anmelden#fehler=unbekannt');
+    expect((await signInVia('olli@example.org', true, false, 'sub-neu')).headers.location).toBe('/app/anmelden#fehler=unbekannt');
     // Olli's own identity still signs in after the provider changed the address.
-    expect((await signInVia('olli.neu@example.org', true, false, 'sub-olli')).headers.location).toBe('/anmelden');
+    expect((await signInVia('olli.neu@example.org', true, false, 'sub-olli')).headers.location).toBe('/app/anmelden');
   });
 
   it('Codex review G16/G17: fetches no issuer in a private network', async () => {
@@ -152,7 +152,7 @@ describe('identity provider MFA as the second factor (#140)', () => {
     await enable();
     extra = { amr: ['mfa'], authTime: now() };
     const res = await signInVia('erika@example.org', true, false, 'sub-erika');
-    expect(res.headers.location).toMatch(/^\/anmelden#ticket=/);
+    expect(res.headers.location).toMatch(/^\/app\/anmelden#ticket=/);
     await treasurer();
     const kai = cookieOf(await signInVia('kai@example.org', true, false, 'sub-kai'))!;
     expect((await ctx.app.inject({ url: '/api/v1/persons', headers: { cookie: kai } })).json().type).toContain('totp-required');
@@ -163,7 +163,7 @@ describe('identity provider MFA as the second factor (#140)', () => {
     config.oidcTrustMfa = true;
     extra = { amr: ['mfa'], authTime: now() };
     const erika = await signInVia('erika@example.org', true, false, 'sub-erika');
-    expect(erika.headers.location).toBe('/anmelden');
+    expect(erika.headers.location).toBe('/app/anmelden');
     const me = (await ctx.app.inject({ url: '/api/v1/auth/me', headers: { cookie: cookieOf(erika)! } })).json();
     expect(me.mfa).toMatchObject({ enrolled: true, oidc: true, totp: true });
 

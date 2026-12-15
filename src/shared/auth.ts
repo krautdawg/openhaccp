@@ -38,6 +38,8 @@ export const me = z.object({
   /** Wave 2: the linked person's capture language, or null (German). */
   staffLanguage: z.enum(['de', 'en', 'tr', 'pl', 'ro', 'uk', 'ar']).nullable().default(null),
   /** Wave 2: site and languages of a station account; null for every other account or a station without profile. */
+  /** suite-landing-mcp-english: the interface language this account chose (null = none; the request decides). */
+  uiLanguage: z.enum(['de', 'en']).nullable().default(null),
   stationProfile: z.object({ siteId: z.uuid(), defaultLanguage: z.enum(['de', 'en', 'tr', 'pl', 'ro', 'uk', 'ar']), languages: z.array(z.enum(['de', 'en', 'tr', 'pl', 'ro', 'uk', 'ar'])) }).nullable().default(null),
 });
 

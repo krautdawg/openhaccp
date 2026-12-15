@@ -60,7 +60,7 @@ test('offline at a station: two entries and a wrong PIN wait, go out online, the
   const tablet = await ctx.newPage();
   expect((await tablet.request.post('/api/v1/auth/login', { data: STATION })).ok()).toBe(true);
   const bundle = tablet.waitForResponse((r) => r.url().includes('/api/v1/sync/bundle') && r.ok());
-  await tablet.goto('/');
+  await tablet.goto('/app/');
   await expect(tablet.getByRole('button', { name: /Kühltemperatur Offline 3/ })).toBeVisible();
   await bundle;
 
@@ -93,7 +93,7 @@ test('offline at a station: two entries and a wrong PIN wait, go out online, the
   const offline = (list.items as { equipmentName: string | null }[]).filter((e) => UNITS.includes(e.equipmentName ?? ''));
   expect(offline.map((e) => e.equipmentName).sort()).toEqual(UNITS);
   expect((await (await page.request.get('/api/v1/record/chain/verify')).json()).ok).toBe(true);
-  await page.goto('/protokoll');
+  await page.goto('/app/protokoll');
   await expect(page.getByText('offline erfasst', { exact: true }).first()).toBeVisible();
 
   // Arabic on the capture screen: right to left, digits stay Latin.

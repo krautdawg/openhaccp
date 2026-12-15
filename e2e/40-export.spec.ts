@@ -13,7 +13,7 @@ test('export: download the inspector PDF, share a link, open it signed out, revo
     saveAdmin({ secret, cookies: (await page.context().cookies()).filter((c) => c.name === 'ov_session') });
   }
 
-  await page.goto('/export');
+  await page.goto('/app/export');
   await expect(page.getByRole('heading', { name: 'Export', level: 1 })).toBeVisible();
   await page.getByRole('group', { name: 'Schnellwahl' }).getByRole('button', { name: '1 Monat' }).click();
   const download = page.waitForEvent('download');
@@ -27,7 +27,7 @@ test('export: download the inspector PDF, share a link, open it signed out, revo
   await links.getByLabel('Name des Links').fill('Kontrolle E2E');
   await links.getByRole('button', { name: 'Link erzeugen' }).click();
   const url = await page.getByRole('textbox', { name: 'Prüf-Link', exact: true }).inputValue();
-  expect(url).toContain('/pruefung/');
+  expect(url).toContain('/app/pruefung/');
 
   // The inspector has no account.
   const guest = await browser.newContext();

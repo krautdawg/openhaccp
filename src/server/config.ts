@@ -14,6 +14,8 @@ export const config = {
   // Empty = trust no proxy, so clients cannot pick their own rate-limit key.
   trustProxy: (env.TRUST_PROXY ?? '').split(',').map((s) => s.trim()).filter(Boolean),
   demoMode: env.DEMO_MODE === 'true',
+  /** Host names whose visitors get English by default (comma list, e.g. "haccp.example.com"); every other host gets German. */
+  enHosts: (env.EN_HOSTS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
   // Hours between demo resets; 0 = never. Capped at 24 days (setInterval's limit).
   demoResetHours: demoResetHours(env.DEMO_RESET_HOURS),
   // Public address of this installation, used in links inside e-mails.
@@ -27,6 +29,10 @@ export const config = {
   // Webhooks to private addresses or plain http: only for development and tests (SSRF guard).
   webhooksAllowPrivate: env.WEBHOOKS_ALLOW_PRIVATE === 'true',
   webDist: env.WEB_DIST ?? fileURLToPath(new URL('../../dist/web', import.meta.url)),
+  /** The landing page served at "/": one HTML file per language (de.html, en.html) plus its images (decision D14). */
+  landingDir: env.LANDING_DIR ?? fileURLToPath(new URL('../landing', import.meta.url)),
+  /** Where the landing page's contact links point (%CONTACT_URL% in its HTML); a web address, never stored in the repo as a mail address. */
+  contactUrl: env.CONTACT_URL || `${BRAND.sourceUrl}/issues`,
   /** Managed hosting: several organisations, each under its own host name; organisations are created through the operator API. */
   multiTenant: env.MULTI_TENANT === 'true',
   /** Secret for the operator API (header X-Operator-Token), at least 32 characters; only used with MULTI_TENANT. */

@@ -1,6 +1,7 @@
 import { BRAND } from '../../shared/brand.ts';
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
+import { msgIf } from '../lang/index.ts';
 
 /** RFC 9457 problem details. `type` URIs are stable identifiers, titles are German. */
 export class Problem extends Error {
@@ -48,10 +49,16 @@ export const CONSTRAINT_MESSAGES: Record<string, string> = {
 };
 
 export function sendProblem(reply: FastifyReply, p: Problem, instance?: string) {
+  // English requests get the catalog text of this problem code where there is one (suite-landing-mcp-english §4);
+  // a code whose German title varies needs its own catalog entry per variant, else the German stays.
+  const lang = reply.request?.uiLang ?? 'de';
+  const title = (lang === 'en' && msgIf('en', `problem.${p.type}.title`)) || p.message;
+  const detail = (lang === 'en' && p.detail !== undefined && msgIf('en', `problem.${p.type}.detail`)) || p.detail;
   return reply
     .status(p.status)
     .type('application/problem+json')
-    .send({ type: base + p.type, title: p.message, status: p.status, detail: p.detail, instance, ...p.extra });
+    .header('content-language', lang)
+    .send({ type: base + p.type, title, status: p.status, detail, instance, ...p.extra });
 }
 
 export function errorHandler(err: FastifyError, req: FastifyRequest, reply: FastifyReply) {

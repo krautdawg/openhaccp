@@ -24,7 +24,7 @@ test('second site with an area and a unit, copy the unit, bind a station to the 
   const plan = page.getByRole('navigation', { name: 'Plan' });
 
   // A second site.
-  await page.goto('/plan/standorte');
+  await page.goto('/app/plan/standorte');
   await page.getByRole('link', { name: 'Neuer Standort' }).click();
   const site = page.getByRole('dialog', { name: 'Neuer Standort' });
   await site.getByLabel('Name').fill('Markthalle');
@@ -67,7 +67,7 @@ test('second site with an area and a unit, copy the unit, bind a station to the 
 
   // The wall tablet works at the Markthalle, in German and Turkish.
   await stationAccount();
-  await page.goto('/einstellungen/stationen');
+  await page.goto('/app/einstellungen/stationen');
   await page.getByRole('button', { name: 'Tablet Markthalle einstellen' }).click();
   const form = page.getByRole('form', { name: 'Station Tablet Markthalle einstellen' });
   await form.getByLabel('Standort').selectOption({ label: 'Markthalle' });

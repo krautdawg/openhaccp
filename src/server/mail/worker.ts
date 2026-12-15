@@ -6,6 +6,7 @@ import { customPlaceholders, fill, textToHtml, type PlaceholderValues } from '..
 import { blindIndex } from '../crypto.ts';
 import type { Db } from '../db.ts';
 import { mailer, senderOf } from './transport.ts';
+import { APP_BASE } from '../../shared/appBase.ts';
 
 export const unsubscribeToken = (deliveryId: string) => `${deliveryId}.${blindIndex(`unsubscribe:${deliveryId}`).slice(0, 32)}`;
 export function deliveryFromToken(token: string) {
@@ -116,7 +117,7 @@ async function sendOne(db: Db, id: string, baseUrl: string | undefined) {
     ...customPlaceholders(await db.selectFrom('custom_field').select(['id', 'key', 'type', 'sensitive']).where('organization_id', '=', d.organization_id).where('archived_at', 'is', null).execute(), d.custom),
   };
   let text = fill(d.body, values);
-  const unsubscribe = d.category === 'newsletter' && baseUrl ? `${baseUrl}/abmelden#${unsubscribeToken(d.id)}` : null;
+  const unsubscribe = d.category === 'newsletter' && baseUrl ? `${baseUrl}${APP_BASE}/abmelden#${unsubscribeToken(d.id)}` : null;
   if (unsubscribe) text += `\n\n--\nDu möchtest diese Rundschreiben nicht mehr bekommen? Abmelden: ${unsubscribe}`;
   const sender = senderOf({ name: d.org_name, mail_from_name: d.mail_from_name, mail_from_address: d.mail_from_address, mail_reply_to: d.mail_reply_to });
 

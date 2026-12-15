@@ -1,0 +1,24 @@
+/* Landing page (lane L1 owns this folder). Built by Vite to /app/assets/landing.css on the app's tokens
+   (decision D14). Placeholder from F0: a petrol rail band and one way into the demo. */
+@import '../web/styles/tokens.css';
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font-text); font-size: 1.0625rem; line-height: 1.5; }
+a { color: inherit; text-underline-offset: 0.2em; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.lp-rail { background: var(--rail); color: var(--rail-ink); }
+.lp-rail :focus-visible { outline-color: var(--focus-on-dark); }
+.lp-bar { max-width: 64rem; margin: 0 auto; padding: var(--s-3) var(--s-4); display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); min-height: 64px; }
+.lp-brand { display: flex; align-items: center; gap: var(--s-3); font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: 700; font-size: 1.25rem; }
+.lp-brand img { width: 32px; height: 32px; }
+.lp-lang { display: inline-flex; align-items: center; min-height: 48px; padding: 0 var(--s-2); color: var(--rail-ink); }
+
+.lp-hero { max-width: 64rem; margin: 0 auto; padding: var(--s-7) var(--s-4) var(--s-8); }
+.lp-hero h1 { font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: 700; font-size: clamp(2rem, 7vw, 2.75rem); line-height: 1.08; margin: 0 0 var(--s-4); max-width: 18ch; text-wrap: balance; }
+.lp-hero p { color: var(--ink-2); margin: 0 0 var(--s-6); max-width: 46ch; }
+.lp-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 var(--s-6); background: var(--accent); color: var(--accent-ink); border-radius: var(--radius-control); font-weight: 700; text-decoration: none; }
+.lp-cta:hover { background: var(--accent-hover); }
+@media (max-width: 30rem) { .lp-cta { display: flex; width: 100%; } }
+
+.lp-foot { max-width: 64rem; margin: 0 auto; padding: var(--s-5) var(--s-4); border-top: 1px solid var(--line); color: var(--ink-3); font-size: 0.9375rem; }

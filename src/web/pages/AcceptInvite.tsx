@@ -6,6 +6,7 @@ import { Field } from '../components/Field.tsx';
 import { api, ApiError } from '../lib/api.ts';
 import { useSetMe } from '../lib/session.tsx';
 import { useTitle } from '../lib/useTitle.ts';
+import { appPath } from '../../shared/appBase.ts';
 
 /** The token travels in the URL fragment, so it never reaches server logs or Referer headers. */
 export function AcceptInvite() {
@@ -20,7 +21,7 @@ export function AcceptInvite() {
     setError(undefined);
     try {
       setMe(await api<Me>('/auth/accept-invite', { method: 'POST', body: { token, password: new FormData(e.currentTarget).get('password') } }));
-      history.replaceState(null, '', '/');
+      history.replaceState(null, '', appPath('/'));
       navigate('/');
     } catch (err) {
       setError(err instanceof ApiError ? err : undefined);

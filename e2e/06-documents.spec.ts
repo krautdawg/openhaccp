@@ -3,7 +3,7 @@ import { signIn } from './helpers.ts';
 
 test('documents: folder, upload, new version, download', async ({ page }) => {
   await signIn(page);
-  await page.goto('/dokumente');
+  await page.goto('/app/dokumente');
   await page.getByRole('button', { name: 'Ordner anlegen' }).click();
   const sheet = page.getByRole('dialog', { name: 'Neuer Ordner' });
   await sheet.getByLabel('Name').fill('Satzung');

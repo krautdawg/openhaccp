@@ -25,6 +25,8 @@ services:
       PUBLIC_URL: http://localhost:3400
       COOKIE_SECURE: "false"
       DEMO_MODE: ${DEMO_MODE:-false}
+      EN_HOSTS: ${EN_HOSTS:-}
+      CONTACT_URL: ${CONTACT_URL:-}
       DEMO_RESET_HOURS: ${DEMO_RESET_HOURS:-24}
     ports: ["3400:3400"]
     volumes: [files:/data]

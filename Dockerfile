@@ -15,6 +15,8 @@ COPY package.json ./
 COPY migrations ./migrations
 COPY src/server ./src/server
 COPY src/shared ./src/shared
+# The landing page at / (decision D14): de.html, en.html and its images; its stylesheet is in dist.
+COPY src/landing ./src/landing
 RUN mkdir -p /data/files && chown -R node:node /data
 VOLUME /data
 USER node

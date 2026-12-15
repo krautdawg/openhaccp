@@ -10,15 +10,15 @@ export const BRAND = {
   shortName: 'OpenHACCP',
   /** One line about the product, for the sign-in page and the OpenAPI description. */
   tagline: 'HACCP-Eigenkontrolle für Deine Küche, sauber dokumentiert',
-  /** Served from src/web/public/. */
-  logo: '/logo.svg',
-  favicon: '/favicon.svg',
+  /** Served from src/web/public/, which the build puts under the app's base path (/app). */
+  logo: '/app/logo.svg',
+  favicon: '/app/favicon.svg',
   /** Browser UI colour (address bar on phones); keep it in step with --rail in tokens.css. */
   themeColor: '#0f4c55',
   /** Default sender when neither MAIL_FROM nor the organisation's own sender is set. */
   mailFrom: 'OpenHACCP <noreply@ki-katapult.de>',
   /** Base of RFC 9457 problem type URIs. */
-  problemBase: 'https://haccp.ki-katapult.de/problems/',
+  problemBase: 'https://haccp.saas-killer.de/problems/',
   /** Source code link (AGPL: users of a network service may ask for the source). Point it at the product's own repository. */
   sourceUrl: 'https://github.com/krautdawg/openhaccp',
 } as const;

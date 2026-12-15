@@ -64,9 +64,9 @@ describe('lane routes', () => {
     expect((await ctx.app.inject({ method: 'GET', url: '/api/v1/notify/prefs', headers: { cookie: k.cookies.staff } })).statusCode).toBe(200);
     const ingest = await ctx.app.inject({ method: 'POST', url: '/api/v1/ingest/readings', payload: { readings: [{ measuredAt: new Date().toISOString(), value: 4 }] } });
     expect(ingest.statusCode).not.toBe(401);
-    const manifest = await ctx.app.inject({ method: 'GET', url: '/manifest.webmanifest' });
+    const manifest = await ctx.app.inject({ method: 'GET', url: '/app/manifest.webmanifest' });
     expect(manifest.statusCode).toBe(200);
-    expect(JSON.parse(manifest.body)).toMatchObject({ start_url: '/', display: 'standalone' });
+    expect(JSON.parse(manifest.body)).toMatchObject({ start_url: '/app/', display: 'standalone' });
   });
 
   it('tells the station its site and languages, and counts findings and sensor alarms', async () => {

@@ -43,7 +43,7 @@ test('abweichungen: open first, follow-up check, close with a note, count in the
   });
   expect(res.status(), await res.text()).toBe(201);
 
-  await page.goto('/abweichungen');
+  await page.goto('/app/abweichungen');
   const open = page.getByRole('region', { name: 'Offen' });
   const row = open.locator('.rec-row', { hasText: 'Ware in den Kühlraum umgelagert' });
   await expect(row).toContainText('9,1 °C über 7,0 °C');

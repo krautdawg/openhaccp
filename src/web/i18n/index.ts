@@ -44,7 +44,7 @@ export function CaptureScope({ lang, children, className }: { lang: Lang; childr
 
 /** 4.5 → "4,5" in German, "4.5" in English; Latin digits in every language, so temperatures read the same. */
 export function formatValue(lang: Lang, n: number, decimals = 1) {
-  return new Intl.NumberFormat(`${lang}-u-nu-latn`, { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false }).format(n);
+  return new Intl.NumberFormat(`${lang === 'en' ? 'en-GB' : lang}-u-nu-latn`, { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false }).format(n);
 }
 
 /** "4,5", "4.5", "-3", "−18" → number; anything else → null. Accepts comma and dot whatever the language. */

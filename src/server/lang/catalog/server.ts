@@ -101,7 +101,7 @@ const en: Record<keyof typeof de, string> = {
   'mail.test.body': 'This e-mail shows that sending from {brand} works.',
 
   'demo.owner.role': 'Owner',
-  'demo.owner.hint': 'Sees everything: plan, team, log and export.',
+  'demo.owner.hint': 'Sees everything: plan, team, record and export.',
   'demo.staff.role': 'Team member',
   'demo.staff.hint': 'Records the checks of the day.',
 

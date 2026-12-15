@@ -86,7 +86,7 @@ function TodayInner({ me, setLang }: { me: Me; setLang: (l: Lang) => void }) {
   const uiLang = useUiLang().lang;
   // Jetzt dran for managers: deviations and staff records; missed checks are on this page already.
   const waiting = manager ? waitingRows(counts.data, uiLang).filter((r) => r.key !== 'missed') : [];
-  const date = new Date().toLocaleDateString(`${lang}-u-nu-latn`, { weekday: 'long', day: 'numeric', month: 'long' });
+  const date = new Date().toLocaleDateString(`${lang === 'en' ? 'en-GB' : lang}-u-nu-latn`, { weekday: 'long', day: 'numeric', month: 'long' });
   const ticket = (d: DueView, big: string, until: string) => <li key={d.id}><Ticket d={d} big={big} until={until} t={t} onOpen={openDue(d)} /></li>;
   const timed = (d: DueView) => {
     const w = when(d, tz, t, lang);
@@ -96,7 +96,7 @@ function TodayInner({ me, setLang }: { me: Me; setLang: (l: Lang) => void }) {
 
   return (
     <div className="page cap-page">
-      <PageHead title={t('today.title')} intro={`${date[0]!.toUpperCase()}${date.slice(1)}.`} />
+      <PageHead title={t('today.title')} intro={`${date[0]!.toUpperCase()}${date.slice(1)}${lang === 'de' ? '.' : ''}`} />
 
       <div className="cap-bar">
         {data && data.sites.length > 1 && !me.station ? (
@@ -130,7 +130,7 @@ function TodayInner({ me, setLang }: { me: Me; setLang: (l: Lang) => void }) {
         <div className="cockpit-main">
           {today.isError && <p className="alert alert-error" role="alert">{t('today.loadFailed')}</p>}
           {!data && !today.isError && <div className="cap-skeleton" aria-hidden />}
-          {data?.fromBundle && <p className="hint">{t('offline.fromBundle', { time: new Date().toLocaleTimeString(`${lang}-u-nu-latn`, { hour: '2-digit', minute: '2-digit' }) })}</p>}
+          {data?.fromBundle && <p className="hint">{t('offline.fromBundle', { time: new Date().toLocaleTimeString(`${lang === 'en' ? 'en-GB' : lang}-u-nu-latn`, { hour: '2-digit', minute: '2-digit' }) })}</p>}
 
           {dues.length > 0 && <Progress dues={dues} t={t} />}
 

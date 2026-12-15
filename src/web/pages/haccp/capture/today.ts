@@ -21,7 +21,7 @@ export function groupOf(slot: string): GroupKey {
 }
 
 export const clockIn = (iso: string, timeZone: string) => new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', timeZone }).format(new Date(iso));
-export const dayIn = (isoDate: string, lang: Lang = 'de') => new Date(`${isoDate}T12:00:00Z`).toLocaleDateString(`${lang}-u-nu-latn`, { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' });
+export const dayIn = (isoDate: string, lang: Lang = 'de') => new Date(`${isoDate}T12:00:00Z`).toLocaleDateString(`${lang === 'en' ? 'en-GB' : lang}-u-nu-latn`, { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' });
 
 /** The big print on the ticket and the deadline under it: "07:00" / "bis 09:00", "Heute" / "bis Tagesende". */
 export function when(d: DueView, timeZone: string, t: T = deT, lang: Lang = 'de'): { big: string; until: string } {
@@ -49,7 +49,7 @@ export function statusOf(d: DueView, t: T = deT): { status: CheckStatus; label: 
  */
 export function numberText(v: number, unit: string, lang: Lang = 'de') {
   // Right-to-left screens isolate it where it is rendered (kit Values).
-  return `${new Intl.NumberFormat(`${lang}-u-nu-latn`, { maximumFractionDigits: 2 }).format(v)} ${unit}`;
+  return `${new Intl.NumberFormat(`${lang === 'en' ? 'en-GB' : lang}-u-nu-latn`, { maximumFractionDigits: 2 }).format(v)} ${unit}`;
 }
 
 /** "höchstens 7 °C", "zwischen 2 °C und 7 °C", "mindestens 72 °C". */

@@ -22,7 +22,7 @@ export function SyncBar({ station }: { station: boolean }) {
   const conflicts = useConflicts();
   const [open, setOpen] = useState<QueueItemView | null>(null);
   const age = s.oldestPendingAt ? Date.now() - Date.parse(s.oldestPendingAt) : 0;
-  const time = (iso: string) => new Date(iso).toLocaleString(`${lang}-u-nu-latn`, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  const time = (iso: string) => new Date(iso).toLocaleString(`${lang === 'en' ? 'en-GB' : lang}-u-nu-latn`, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
   if (s.online && !s.pending && !conflicts.items.length && !s.clockWarning && !s.signInNeeded && !s.updateReady) return null;
   return (
     <section className="cap-sync" aria-label={t('sync.title')}>

@@ -3,27 +3,217 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="Open-source app for the HACCP self-check records of small food businesses." />
+    <title>OpenHACCP: HACCP records for small kitchens, kept on a phone</title>
+    <meta name="description" content="Your team logs temperatures, deliveries and cleaning on a phone, and a reading over the limit needs an action before it saves. You hand the food inspector a PDF. Open source, demo without sign-up." />
     <meta name="theme-color" content="#0f4c55" />
+    <link rel="canonical" href="https://haccp.saas-killer.com/" />
+    <link rel="alternate" hreflang="de" href="https://haccp.saas-killer.de/" />
+    <link rel="alternate" hreflang="en" href="https://haccp.saas-killer.com/" />
+    <link rel="alternate" hreflang="x-default" href="https://haccp.saas-killer.de/" />
     <link rel="icon" href="/app/favicon.svg" type="image/svg+xml" />
-    <link rel="alternate" hreflang="de" href="/?lang=de" />
     <link rel="stylesheet" href="/app/assets/landing.css" />
-    <title>OpenHACCP – HACCP self-checks for your kitchen</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:site_name" content="OpenHACCP" />
+    <meta property="og:title" content="Give the inspector a PDF, not a stack of clipboards." />
+    <meta property="og:description" content="HACCP records for small kitchens: your team logs checks on a phone, you hand the food inspector a PDF. Open source, demo without sign-up." />
+    <meta property="og:url" content="https://haccp.saas-killer.com/" />
+    <meta property="og:image" content="https://haccp.saas-killer.com/landing/img/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="OpenHACCP: a chill reading of 9 °C at the mince counter, and the app asks for an immediate action." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+        {"@type":"Question","name":"What does OpenHACCP cost?","acceptedAnswer":{"@type":"Answer","text":"The app is open source (AGPL-3.0) and free if you run it on your own server. A hosted version is planned: €49 a month for the first site, €25 for each further site, €89 with phone support and a joint set-up. Prices exclude VAT and are for businesses only. It cannot be booked yet."}},
+        {"@type":"Question","name":"Which law does it follow?","acceptedAnswer":{"@type":"Answer","text":"EU and German food hygiene law, named as it is: Regulation (EC) No 852/2004, the German LMHV, Tier-LMHV and IfSG, and the guidance of the German Federal Institute for Risk Assessment (BfR). The English version is a translation, not an adaptation to UK or US rules."}},
+        {"@type":"Question","name":"What happens without a connection?","acceptedAnswer":{"@type":"Answer","text":"OpenHACCP installs as an app on a phone or tablet. If the network drops, your team keeps recording. Entries wait encrypted on the device, go out with the next connection, and are marked as recorded offline."}},
+        {"@type":"Question","name":"My staff speak different languages. Does that work?","acceptedAnswer":{"@type":"Answer","text":"Checks can be recorded in seven languages: German, English, Turkish, Polish, Romanian, Ukrainian and Arabic, set per person or per wall tablet. Native speakers have not reviewed the translations yet."}},
+        {"@type":"Question","name":"Is OpenHACCP certified or legally approved?","acceptedAnswer":{"@type":"Answer","text":"No. OpenHACCP helps you keep the records in order and names the source of every limit. You remain responsible for your HACCP plan and for whether the checks fit your business."}},
+        {"@type":"Question","name":"Where is my data?","acceptedAnswer":{"@type":"Answer","text":"If you run OpenHACCP yourself, on your server and nowhere else. The public demo is open to everyone and resets every day, so do not enter real data there."}}
+      ]}
+    </script>
   </head>
   <body>
+    <a class="lp-skip" href="#content">Skip to content</a>
     <header class="lp-rail">
-      <div class="lp-bar">
-        <span class="lp-brand"><img src="/app/logo.svg" alt="" />OpenHACCP</span>
+      <div class="lp-wrap lp-bar">
+        <a class="lp-brand" href="/">
+          <img src="/app/logo.svg" alt="" width="36" height="36" />
+          <span><b>OpenHACCP</b><small>HACCP records for small kitchens</small></span>
+        </a>
         <a class="lp-lang" href="/?lang=de" hreflang="de" lang="de">Deutsch</a>
       </div>
+      <div class="lp-wrap lp-hero" id="content">
+        <div>
+          <h1>Give the inspector a PDF, not a stack of clipboards.</h1>
+          <p class="lp-lede">Your team logs fridge temperatures, deliveries and cleaning on a phone. When the mince counter runs warm, OpenHACCP asks straight away what you did about it.</p>
+          <div class="lp-go">
+            <a class="lp-cta" href="/app/anmelden">Open the demo <svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg></a>
+            <p class="lp-reducer"><strong>No sign-up.</strong> A made-up snack bar in Germany to try things on. Pick the staff account.</p>
+          </div>
+          <p class="lp-dare"><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z" /></svg><span>Try it: enter 9&nbsp;°C for the mince counter (Hackfleisch-Theke).</span></p>
+        </div>
+        <div class="lp-hero-shot">
+          <div class="lp-hang lp-hang--dev">
+            <figure class="lp-ticket lp-ticket--dev">
+              <img src="/landing/img/abweichung.webp" width="600" height="1200" fetchpriority="high" alt="Phone screen of the demo, in German: chill temperature at the mince counter, 9 °C entered. Below it the limit of 2 °C, the warning that the value is outside the limit, its legal basis (Tier-LMHV Annex 5) and the question what was done straight away. The save button now reads “save deviation”." />
+              <figcaption><b>9 °C against a 2 °C limit</b>The deviation cannot be saved without an immediate action. Screens from the demo, in German.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
     </header>
-    <main class="lp-hero">
-      <h1>HACCP self-checks for your kitchen, cleanly recorded</h1>
-      <p>Your team records temperatures, cleaning and goods-in in seconds on a phone or tablet. You see gaps and deviations and hand the food inspector a clean PDF.</p>
-      <a class="lp-cta" href="/app/anmelden">Open the demo</a>
+
+    <main>
+      <section class="lp-section lp-first" aria-labelledby="see-it">
+        <div class="lp-wrap">
+          <div class="lp-head">
+            <h2 id="see-it">Logged in the kitchen, read in the office</h2>
+            <p>In the morning your team sees what is due today, each check a ticket on the rail. At night you have a record you can hand straight to the inspector.</p>
+          </div>
+          <div class="lp-screens lp-railed">
+            <div class="lp-hang">
+              <figure class="lp-ticket lp-ticket--phone">
+                <img src="/landing/img/heute.webp" width="600" height="1200" loading="lazy" alt="The demo's Today screen on a phone, in German: 5 of 13 checks done, the day strip, and the first open check, mince chilling at 16:00 with a limit of 2 °C, due by 18:00." />
+                <figcaption><b>Today</b>What is due, with time and limit. Finished checks stay in view.</figcaption>
+              </figure>
+            </div>
+            <div class="lp-hang">
+              <figure class="lp-ticket">
+                <img src="/landing/img/kontroll-pdf.webp" width="1200" height="849" loading="lazy" alt="Page 2 of the demo's inspection PDF, in German: a table of fridge temperatures with date, time, number, unit, reading, limit, result and initials. A row at 9.4 °C is marked red as a deviation, with the action “stock moved to another fridge”. A corrected row shows the old value and the reason." />
+                <figcaption><b>Inspection PDF</b>Every entry with time, initials and limit. Deviations in red with their action, corrections with the old value and the reason.</figcaption>
+              </figure>
+              <p class="lp-pdf-link"><a class="lp-link" href="/landing/beispiel-kontroll-pdf.pdf"><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M16 13H8" /><path d="M16 17H8" /></svg>Open the sample PDF (15 pages, made-up data, German, 51 KB)</a></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="lp-section" aria-labelledby="check-it">
+        <div class="lp-wrap">
+          <div class="lp-head">
+            <h2 id="check-it">What you can check for yourself</h2>
+            <p>OpenHACCP is new. There are no customer reviews yet, which is why the demo is open. Every limit names its source, and you can make a limit stricter but never looser. The rules are EU and German food law, named as they are.</p>
+          </div>
+          <table class="lp-table">
+            <caption>Some of the limits the app sets by default</caption>
+            <thead><tr><th scope="col">Check</th><th scope="col">Limit</th><th scope="col">Source</th></tr></thead>
+            <tbody>
+              <tr><td>Minced meat</td><td data-th="Limit">2 °C at most</td><td data-th="Source">Tier-LMHV Annex 5</td></tr>
+              <tr><td>Poultry</td><td data-th="Limit">4 °C at most</td><td data-th="Source">Tier-LMHV Annex 5</td></tr>
+              <tr><td>Chilled food in general</td><td data-th="Limit">7 °C at most</td><td data-th="Source">Regulation (EC) No 852/2004 Annex II Ch. IX pt 5; BfR “Sicher verpflegt”</td></tr>
+              <tr><td>Frozen food</td><td data-th="Limit">−18 °C at most</td><td data-th="Source">TLMV § 2; Regulation (EC) No 37/2005</td></tr>
+              <tr><td>Core temperature</td><td data-th="Limit">72 °C for 2 minutes at least</td><td data-th="Source">BfR “Sicher verpflegt”</td></tr>
+              <tr><td>Hot holding</td><td data-th="Limit">65 °C at least</td><td data-th="Source">BfR: at least 60 °C; 65 °C is a common rule of the German states</td></tr>
+            </tbody>
+          </table>
+          <ul class="lp-facts">
+            <li><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg><span><strong>Corrections stay visible.</strong> No entry is ever deleted. A correction keeps the old value and the reason, and the entries are chained by checksum.</span></li>
+            <li><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h.01" /><path d="M8.5 16.43a5 5 0 0 1 7 0" /><path d="M5 12.86a10 10 0 0 1 5.17-2.69" /><path d="M2 8.82a15 15 0 0 1 4.17-2.65" /><path d="m2 2 20 20" /></svg><span><strong>No signal, no problem.</strong> Entries wait on the device and go out with the next connection.</span></li>
+            <li><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 6 6" /><path d="m4 14 6-6 2-3" /><path d="M2 5h12" /><path d="M7 2h1" /><path d="m22 22-5-10-5 10" /><path d="M14 18h6" /></svg><span><strong>Seven languages for recording:</strong> German, English, Turkish, Polish, Romanian, Ukrainian, Arabic.</span></li>
+            <li><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="m9 15 2 2 4-4" /></svg><span><strong>More than temperatures:</strong> deliveries, cleaning plan, pest checks, frying oil, the health briefing under § 43 IfSG, hygiene training under § 4 LMHV and the allergen sheet.</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="lp-section" aria-labelledby="hosted">
+        <div class="lp-wrap lp-offer">
+          <div>
+            <div class="lp-head">
+              <h2 id="hosted">No server of your own? We will run it for you.</h2>
+              <p><strong>The software is free. You pay for someone to run it.</strong> If you have a server, run OpenHACCP yourself and pay us nothing. Everyone else hands us the server, the updates, the backups and the questions.</p>
+            </div>
+            <div class="lp-aside">
+              <h3>A subscription, from SaaS Killer?</h3>
+              <p>Yes, but one you can leave: take your data with you as a full export, and the code stays free.</p>
+            </div>
+          </div>
+          <div class="lp-railed"><div class="lp-hang">
+            <div class="lp-ticket lp-price">
+              <p class="lp-status"><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>Planned, not bookable yet</p>
+              <table>
+                <thead><tr><td></td><th scope="col">Kitchen</th><th scope="col">Kitchen with phone</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">First site</th><td><span class="lp-amount">€49</span><br />a month</td><td><span class="lp-amount">€89</span><br />a month</td></tr>
+                  <tr><th scope="row">Each further site</th><td>+ €25</td><td>+ €25</td></tr>
+                  <tr><th scope="row">Staff and devices</th><td>unlimited</td><td>unlimited</td></tr>
+                  <tr><th scope="row">Features</th><td>all</td><td>all</td></tr>
+                  <tr><th scope="row">Hosting, updates, backups</th><td>yes</td><td>yes</td></tr>
+                  <tr><th scope="row">Data processing agreement</th><td>yes</td><td>yes</td></tr>
+                  <tr><th scope="row">Help</th><td>Email</td><td>Email and phone, plus a joint set-up</td></tr>
+                </tbody>
+              </table>
+              <p class="lp-price-note">Prices exclude VAT. For businesses only. As of 15 December 2026.</p>
+              <p>Tell us what kind of kitchen you run and how many sites. We will get back to you when it starts.</p>
+              <a class="lp-mail" href="%CONTACT_URL%?subject=Hosted%20version%20of%20OpenHACCP&amp;body=Hello%2C%0A%0AI%20am%20interested%20in%20the%20hosted%20version%20of%20OpenHACCP.%0A%0AType%20of%20business%3A%20%0ANumber%20of%20sites%3A%20%0A%0ABest%20regards%0A"><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>Register your interest</a>
+            </div>
+          </div></div>
+        </div>
+      </section>
+
+      <section class="lp-section" aria-labelledby="self-host">
+        <div class="lp-wrap lp-two">
+          <div class="lp-head">
+            <h2 id="self-host">Rather run it yourself?</h2>
+          </div>
+          <div class="lp-prose">
+            <p><strong>All of the code is on GitHub under the AGPL-3.0.</strong> OpenHACCP ships as one Docker image with PostgreSQL. You need a server, a domain and someone to install updates. You pay us nothing.</p>
+            <p>Your data then stays on your server. Temperature probes that send their own readings, a REST API and webhooks are included.</p>
+            <p><a class="lp-link" href="https://github.com/krautdawg/openhaccp">Source code on GitHub <svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg></a></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="lp-section" aria-labelledby="agents">
+        <div class="lp-wrap lp-two">
+          <div class="lp-head">
+            <h2 id="agents">Your AI assistant reads today’s checks and logs new ones</h2>
+            <p>If you work with Claude or another assistant: OpenHACCP has an MCP server. Your assistant asks what is still open today and records what you tell it.</p>
+          </div>
+          <div class="lp-prose">
+            <ol class="lp-steps">
+              <li><span><strong>Connect</strong>Add the address <code class="lp-code">https://haccp.saas-killer.com/mcp</code> to your assistant, or your own address if you run it yourself.</span></li>
+              <li><span><strong>Allow</strong>You sign in and decide whether it may only read or also record. An assistant can never do more than the person who connected it.</span></li>
+              <li><span><strong>Review</strong>Under Settings, Agents you see every connection and every call, and you can cut one off with a tap.</span></li>
+            </ol>
+            <p>For Claude there is a plugin in the <a href="https://github.com/krautdawg/openhaccp">repository</a>.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="lp-section" aria-labelledby="questions">
+        <div class="lp-wrap">
+          <div class="lp-head"><h2 id="questions">Short answers</h2></div>
+          <div class="lp-faq">
+            <details><summary>What does OpenHACCP cost?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>The app is open source (AGPL-3.0) and free if you run it on your own server. A hosted version is planned: €49 a month for the first site, €25 for each further site, €89 with phone support and a joint set-up. Prices exclude VAT and are for businesses only. It cannot be booked yet.</p></details>
+            <details><summary>Which law does it follow?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>EU and German food hygiene law, named as it is: Regulation (EC) No 852/2004, the German LMHV, Tier-LMHV and IfSG, and the guidance of the German Federal Institute for Risk Assessment (BfR). The English version is a translation, not an adaptation to UK or US rules.</p></details>
+            <details><summary>What happens without a connection?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>OpenHACCP installs as an app on a phone or tablet. If the network drops, your team keeps recording. Entries wait encrypted on the device, go out with the next connection, and are marked as recorded offline.</p></details>
+            <details><summary>My staff speak different languages. Does that work?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>Checks can be recorded in seven languages: German, English, Turkish, Polish, Romanian, Ukrainian and Arabic, set per person or per wall tablet. Native speakers have not reviewed the translations yet.</p></details>
+            <details><summary>Is OpenHACCP certified or legally approved?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>No. OpenHACCP helps you keep the records in order and names the source of every limit. You remain responsible for your HACCP plan and for whether the checks fit your business.</p></details>
+            <details><summary>Where is my data?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>If you run OpenHACCP yourself, on your server and nowhere else. The public demo is open to everyone and resets every day, so do not enter real data there.</p></details>
+          </div>
+        </div>
+      </section>
     </main>
-    <footer class="lp-foot">
-      Open source (AGPL): <a href="https://github.com/krautdawg/openhaccp">source code on GitHub</a>
+
+    <section class="lp-rail lp-close" aria-labelledby="go">
+      <div class="lp-wrap">
+        <h2 id="go">Try 9 °C at the mince counter.</h2>
+        <p>The demo asks for none of your details. Two accounts, one tap.</p>
+        <div class="lp-go">
+          <a class="lp-cta" href="/app/anmelden">Open the demo <svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg></a>
+        </div>
+      </div>
+    </section>
+
+    <footer class="lp-wrap lp-foot">
+      <p>OpenHACCP is a SaaS Killer project from Werder (Havel), Germany. This page sets no tracking cookies and loads nothing from third parties. Only if you switch the language does a cookie remember your choice.</p>
+      <nav aria-label="Legal">
+        <a href="https://saas-killer.com/en/impressum">Legal notice</a>
+        <a href="https://saas-killer.com/en/datenschutz">Privacy policy</a>
+        <a href="https://github.com/krautdawg/openhaccp">Source code (AGPL-3.0)</a>
+      </nav>
     </footer>
   </body>
 </html>

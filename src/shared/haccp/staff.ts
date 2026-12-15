@@ -26,6 +26,8 @@ export const staffMember = z.object({
   due: z.array(z.object({ kind: z.enum(STAFF_RECORD_KINDS), state: dueState, doneOn: z.string().nullable(), nextDueOn: z.string().nullable() })),
   /** IfSG certificate older than three months at the start of employment (IfSG § 43 Abs. 1). */
   certificateWarning: z.boolean(),
+  /** ETag value for If-Match. */
+  version: z.string(),
   updatedAt: z.string(),
 });
 export type StaffMember = z.infer<typeof staffMember>;
@@ -62,8 +64,10 @@ export const staffRecord = z.object({
   hasFile: z.boolean(),
   hasSignature: z.boolean(),
   note: z.string().nullable(),
+  version: z.string(),
   updatedAt: z.string(),
 });
+export type StaffRecord = z.infer<typeof staffRecord>;
 export const staffRecordList = z.array(staffRecord);
 export const staffRecordCreate = z.object({
   kind: z.enum(STAFF_RECORD_KINDS),
@@ -81,5 +85,5 @@ export const staffFileQuery = z.object({ slot: z.enum(['certificate', 'signature
 export const staffDueQuery = z.object({ withinDays: z.coerce.number().int().min(0).max(365).default(30) });
 export const staffDueList = z.array(z.object({ personId: z.uuid(), displayName: z.string(), kind: z.enum(STAFF_RECORD_KINDS), state: dueState, nextDueOn: z.string().nullable() }));
 
-export const staffSettings = z.object({ ifsgInstructionMonths: z.union([z.literal(12), z.literal(24)]), lmhvRefreshMonths: z.number().nullable(), updatedAt: z.string() });
+export const staffSettings = z.object({ ifsgInstructionMonths: z.union([z.literal(12), z.literal(24)]), lmhvRefreshMonths: z.number().nullable(), version: z.string(), updatedAt: z.string() });
 export const staffSettingsPatch = z.object({ ifsgInstructionMonths: z.union([z.literal(12), z.literal(24)]).optional(), lmhvRefreshMonths: z.number().int().min(1).max(60).nullable().optional() });

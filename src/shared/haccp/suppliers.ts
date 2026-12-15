@@ -18,6 +18,7 @@ export const supplier = z.object({
   approvalNumber: z.string().nullable(),
   note: z.string().nullable(),
   archivedAt: z.string().nullable(),
+  version: z.string(),
   updatedAt: z.string(),
 });
 export type Supplier = z.infer<typeof supplier>;

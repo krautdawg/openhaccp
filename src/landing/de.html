@@ -3,27 +3,217 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="Open-Source-App für die HACCP-Eigenkontrolle kleiner Lebensmittelbetriebe." />
+    <title>OpenHACCP: HACCP-Eigenkontrolle für kleine Küchen, am Handy</title>
+    <meta name="description" content="Dein Team trägt Temperaturen, Wareneingang und Reinigung am Handy ein, Abweichungen nur mit Sofortmaßnahme. Zur Lebensmittelkontrolle gibst Du ein PDF. Open Source, Demo ohne Registrierung." />
     <meta name="theme-color" content="#0f4c55" />
+    <link rel="canonical" href="https://haccp.saas-killer.de/" />
+    <link rel="alternate" hreflang="de" href="https://haccp.saas-killer.de/" />
+    <link rel="alternate" hreflang="en" href="https://haccp.saas-killer.com/" />
+    <link rel="alternate" hreflang="x-default" href="https://haccp.saas-killer.de/" />
     <link rel="icon" href="/app/favicon.svg" type="image/svg+xml" />
-    <link rel="alternate" hreflang="en" href="/?lang=en" />
     <link rel="stylesheet" href="/app/assets/landing.css" />
-    <title>OpenHACCP – HACCP-Eigenkontrolle für Deine Küche</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="de_DE" />
+    <meta property="og:site_name" content="OpenHACCP" />
+    <meta property="og:title" content="Zur Kontrolle ein PDF statt Zettelsuche." />
+    <meta property="og:description" content="HACCP-Eigenkontrolle für kleine Küchen: Dein Team trägt am Handy ein, Du gibst der Lebensmittelkontrolle ein PDF. Open Source, Demo ohne Registrierung." />
+    <meta property="og:url" content="https://haccp.saas-killer.de/" />
+    <meta property="og:image" content="https://haccp.saas-killer.de/landing/img/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="OpenHACCP: eine Kühltemperatur von 9 °C an der Hackfleisch-Theke, die App verlangt eine Sofortmaßnahme." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+        {"@type":"Question","name":"Was kostet OpenHACCP?","acceptedAnswer":{"@type":"Answer","text":"Die App ist Open Source (AGPL-3.0) und kostet nichts, wenn Du sie auf Deinem eigenen Server betreibst. Eine gehostete Version ist geplant: 49 € im Monat für den ersten Standort, jeder weitere 25 €, mit Telefon und gemeinsamer Einrichtung 89 €, netto zzgl. MwSt., nur für Unternehmen. Sie ist noch nicht buchbar."}},
+        {"@type":"Question","name":"Was passiert ohne Netz?","acceptedAnswer":{"@type":"Answer","text":"OpenHACCP lässt sich als App auf das Handy oder Tablet legen. Fällt das Netz aus, erfasst Ihr weiter. Die Einträge warten verschlüsselt auf dem Gerät, gehen beim nächsten Netz raus und sind im Protokoll als „offline erfasst“ markiert."}},
+        {"@type":"Question","name":"Mein Team spricht wenig Deutsch. Geht das?","acceptedAnswer":{"@type":"Answer","text":"Beim Erfassen gibt es sieben Sprachen: Deutsch, Englisch, Türkisch, Polnisch, Rumänisch, Ukrainisch und Arabisch, einstellbar je Person oder je Wandtablet. Die Übersetzungen sind noch nicht von Muttersprachler:innen geprüft."}},
+        {"@type":"Question","name":"Was bekommt die Lebensmittelkontrolle?","acceptedAnswer":{"@type":"Answer","text":"Ein Kontroll-PDF für den Zeitraum, den Du wählst: jeder Eintrag mit Zeit, Kürzel, Grenzwert, Ergebnis und Sofortmaßnahme, Korrekturen mit altem Wert und Grund. Oder einen zeitlich begrenzten Prüf-Link, der ohne Konto funktioniert."}},
+        {"@type":"Question","name":"Ist OpenHACCP rechtssicher oder zertifiziert?","acceptedAnswer":{"@type":"Answer","text":"Nein. OpenHACCP hilft Dir, die Eigenkontrollen ordentlich zu dokumentieren, und nennt zu jedem Grenzwert seine Grundlage. Für Dein HACCP-Konzept und dafür, dass die Kontrollen zu Deinem Betrieb passen, bleibst Du verantwortlich."}},
+        {"@type":"Question","name":"Wo liegen meine Daten?","acceptedAnswer":{"@type":"Answer","text":"Betreibst Du OpenHACCP selbst, auf Deinem Server und nirgends sonst. Die öffentliche Demo ist für alle offen und wird jeden Tag zurückgesetzt: Trag dort keine echten Daten ein."}}
+      ]}
+    </script>
   </head>
   <body>
+    <a class="lp-skip" href="#inhalt">Zum Inhalt</a>
     <header class="lp-rail">
-      <div class="lp-bar">
-        <span class="lp-brand"><img src="/app/logo.svg" alt="" />OpenHACCP</span>
+      <div class="lp-wrap lp-bar">
+        <a class="lp-brand" href="/">
+          <img src="/app/logo.svg" alt="" width="36" height="36" />
+          <span><b>OpenHACCP</b><small>HACCP-Eigenkontrolle für kleine Küchen</small></span>
+        </a>
         <a class="lp-lang" href="/?lang=en" hreflang="en" lang="en">English</a>
       </div>
+      <div class="lp-wrap lp-hero" id="inhalt">
+        <div>
+          <h1>Zur Kontrolle ein PDF statt Zettelsuche.</h1>
+          <p class="lp-lede">Dein Team trägt Temperaturen, Wareneingang und Reinigung am Handy ein. Ist die Hackfleisch-Theke zu warm, fragt OpenHACCP sofort, was Ihr dagegen getan habt.</p>
+          <div class="lp-go">
+            <a class="lp-cta" href="/app/anmelden">Demo öffnen <svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg></a>
+            <p class="lp-reducer"><strong>Ohne Registrierung.</strong> Ein erfundener Imbiss zum Ausprobieren. Tipp auf „Als Mitarbeiter:in anmelden“.</p>
+          </div>
+          <p class="lp-dare"><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z" /></svg><span>Probier es aus: Trag bei der Hackfleisch-Theke 9&nbsp;°C ein.</span></p>
+        </div>
+        <div class="lp-hero-shot">
+          <div class="lp-hang lp-hang--dev">
+            <figure class="lp-ticket lp-ticket--dev">
+              <img src="/landing/img/abweichung.webp" width="600" height="1200" fetchpriority="high" alt="Handy-Bildschirm der Demo: Kühltemperatur an der Hackfleisch-Theke, eingetragen 9 °C. Darunter „Grenzwert höchstens 2 °C“, die Warnung „Außerhalb des Grenzwerts: Abweichung erfassen“, die Grundlage Tier-LMHV Anlage 5 und die Frage „Was hast Du sofort getan?“. Der Knopf heißt jetzt „Abweichung speichern“." />
+              <figcaption><b>9 °C, Grenzwert 2 °C</b>Ohne Sofortmaßnahme lässt sich die Abweichung nicht speichern.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
     </header>
-    <main class="lp-hero">
-      <h1>HACCP-Eigenkontrolle für Deine Küche, sauber dokumentiert</h1>
-      <p>Dein Team erfasst Temperaturen, Reinigung und Wareneingang in Sekunden am Handy oder Tablet. Du siehst Lücken und Abweichungen und gibst der Lebensmittelkontrolle ein sauberes PDF.</p>
-      <a class="lp-cta" href="/app/anmelden">Demo öffnen</a>
+
+    <main>
+      <section class="lp-section lp-first" aria-labelledby="so-sieht-es-aus">
+        <div class="lp-wrap">
+          <div class="lp-head">
+            <h2 id="so-sieht-es-aus">Eingetragen in der Küche, gelesen im Büro</h2>
+            <p>Morgens sieht Dein Team, was heute fällig ist, jede Kontrolle als Zettel an der Schiene. Abends hast Du ein Protokoll, das Du so der Kontrolle gibst.</p>
+          </div>
+          <div class="lp-screens lp-railed">
+            <div class="lp-hang">
+              <figure class="lp-ticket lp-ticket--phone">
+                <img src="/landing/img/heute.webp" width="600" height="1200" loading="lazy" alt="Handy-Bildschirm „Heute“ der Demo: 5 von 13 Kontrollen erledigt, darunter die Tagesleiste und die erste offene Kontrolle „16:00 Hackfleisch-Kühlung, Grenzwert höchstens 2 °C, bis 18:00“." />
+                <figcaption><b>Heute</b>Was fällig ist, mit Uhrzeit und Grenzwert. Erledigtes bleibt sichtbar.</figcaption>
+              </figure>
+            </div>
+            <div class="lp-hang">
+              <figure class="lp-ticket">
+                <img src="/landing/img/kontroll-pdf.webp" width="1200" height="849" loading="lazy" alt="Seite 2 des Kontroll-PDFs der Demo: Tabelle der Kühltemperaturen mit Datum, Zeit, Nummer, Gerät, Wert, Grenzwert, Ergebnis und Kürzel. Eine Zeile mit 9,4 °C ist rot als Abweichung markiert, mit der Sofortmaßnahme „Ware in ein anderes Gerät umgeräumt“. Eine korrigierte Zeile zeigt den alten Wert und den Grund." />
+                <figcaption><b>Kontroll-PDF</b>Jeder Eintrag mit Zeit, Kürzel und Grenzwert. Abweichungen rot mit ihrer Maßnahme, Korrekturen mit altem Wert und Grund.</figcaption>
+              </figure>
+              <p class="lp-pdf-link"><a class="lp-link" href="/landing/beispiel-kontroll-pdf.pdf"><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M16 13H8" /><path d="M16 17H8" /></svg>Beispiel-PDF öffnen (15 Seiten, erfundene Daten, 51 KB)</a></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="lp-section" aria-labelledby="pruefen">
+        <div class="lp-wrap">
+          <div class="lp-head">
+            <h2 id="pruefen">Was Du hier selbst prüfen kannst</h2>
+            <p>OpenHACCP ist neu. Es gibt noch keine Kundenstimmen, deshalb ist die Demo offen. Jeder Grenzwert nennt seine Quelle. Du kannst ihn strenger stellen, nicht lockerer.</p>
+          </div>
+          <table class="lp-table">
+            <caption>Einige Grenzwerte, wie sie in der App voreingestellt sind</caption>
+            <thead><tr><th scope="col">Kontrolle</th><th scope="col">Grenzwert</th><th scope="col">Grundlage</th></tr></thead>
+            <tbody>
+              <tr><td>Hackfleisch</td><td data-th="Grenzwert">höchstens 2 °C</td><td data-th="Grundlage">Tier-LMHV Anlage 5</td></tr>
+              <tr><td>Geflügelfleisch</td><td data-th="Grenzwert">höchstens 4 °C</td><td data-th="Grundlage">Tier-LMHV Anlage 5</td></tr>
+              <tr><td>Kühlware allgemein</td><td data-th="Grenzwert">höchstens 7 °C</td><td data-th="Grundlage">VO (EG) 852/2004 Anhang II Kap. IX Nr. 5; BfR „Sicher verpflegt“</td></tr>
+              <tr><td>Tiefkühlware</td><td data-th="Grenzwert">höchstens −18 °C</td><td data-th="Grundlage">TLMV § 2; VO (EG) 37/2005</td></tr>
+              <tr><td>Kerntemperatur</td><td data-th="Grenzwert">mindestens 72 °C, 2 Minuten</td><td data-th="Grundlage">BfR „Sicher verpflegt“</td></tr>
+              <tr><td>Heißhalten</td><td data-th="Grenzwert">mindestens 65 °C</td><td data-th="Grundlage">BfR: mindestens 60 °C; 65 °C als verbreitete Vorgabe der Länder</td></tr>
+            </tbody>
+          </table>
+          <ul class="lp-facts">
+            <li><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg><span><strong>Korrekturen bleiben sichtbar.</strong> Ein Eintrag wird nie gelöscht. Eine Korrektur zeigt den alten Wert und den Grund, und die Einträge sind per Prüfsumme verkettet.</span></li>
+            <li><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h.01" /><path d="M8.5 16.43a5 5 0 0 1 7 0" /><path d="M5 12.86a10 10 0 0 1 5.17-2.69" /><path d="M2 8.82a15 15 0 0 1 4.17-2.65" /><path d="m2 2 20 20" /></svg><span><strong>Ohne Netz geht es weiter.</strong> Die Einträge warten auf dem Gerät und gehen beim nächsten Netz raus.</span></li>
+            <li><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 6 6" /><path d="m4 14 6-6 2-3" /><path d="M2 5h12" /><path d="M7 2h1" /><path d="m22 22-5-10-5 10" /><path d="M14 18h6" /></svg><span><strong>Sieben Sprachen beim Erfassen:</strong> Deutsch, Englisch, Türkisch, Polnisch, Rumänisch, Ukrainisch, Arabisch.</span></li>
+            <li><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="m9 15 2 2 4-4" /></svg><span><strong>Mehr als Temperaturen:</strong> Wareneingang, Reinigungsplan, Schädlingskontrolle, Frittierfett, IfSG-Belehrung nach § 43 IfSG, Hygieneschulung nach § 4 LMHV und das Allergenblatt.</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="lp-section" aria-labelledby="gehostet">
+        <div class="lp-wrap lp-offer">
+          <div>
+            <div class="lp-head">
+              <h2 id="gehostet">Kein eigener Server? Wir betreiben es für Dich.</h2>
+              <p><strong>Die App ist frei. Du zahlst für den Betrieb.</strong> Wer einen Server hat, betreibt OpenHACCP selbst und zahlt uns nichts. Alle anderen geben uns das ab: Server, Updates, Datensicherung und jemand, der antwortet.</p>
+            </div>
+            <div class="lp-aside">
+              <h3>Ein Abo vom SaaS Killer?</h3>
+              <p>Ja, aber eins, aus dem Du rauskommst: Deine Daten nimmst Du als Gesamtexport mit, und den Code gibt es weiter kostenlos.</p>
+            </div>
+          </div>
+          <div class="lp-railed"><div class="lp-hang">
+            <div class="lp-ticket lp-price">
+              <p class="lp-status"><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>Geplant, noch nicht buchbar</p>
+              <table>
+                <thead><tr><td></td><th scope="col">Betrieb</th><th scope="col">Betrieb mit Telefon</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">Erster Standort</th><td><span class="lp-amount">49 €</span><br />im Monat</td><td><span class="lp-amount">89 €</span><br />im Monat</td></tr>
+                  <tr><th scope="row">Jeder weitere Standort</th><td>+ 25 €</td><td>+ 25 €</td></tr>
+                  <tr><th scope="row">Mitarbeitende und Geräte</th><td>beliebig viele</td><td>beliebig viele</td></tr>
+                  <tr><th scope="row">Funktionen</th><td>alle</td><td>alle</td></tr>
+                  <tr><th scope="row">Hosting, Updates, Datensicherung</th><td>ja</td><td>ja</td></tr>
+                  <tr><th scope="row">Auftragsverarbeitungs&shy;vertrag (AVV)</th><td>ja</td><td>ja</td></tr>
+                  <tr><th scope="row">Hilfe</th><td>E-Mail</td><td>E-Mail und Telefon, plus gemeinsame Einrichtung</td></tr>
+                </tbody>
+              </table>
+              <p class="lp-price-note">Preise netto zzgl. MwSt., nur für Unternehmen. Stand 15. Dezember 2026.</p>
+              <p>Schreib uns, welche Küche Du hast und wie viele Standorte. Wir melden uns, sobald es losgeht.</p>
+              <a class="lp-mail" href="%CONTACT_URL%?subject=Gehostete%20Version%20von%20OpenHACCP&amp;body=Hallo%2C%0A%0Aich%20interessiere%20mich%20f%C3%BCr%20die%20gehostete%20Version%20von%20OpenHACCP.%0A%0AArt%20des%20Betriebs%3A%20%0AAnzahl%20Standorte%3A%20%0A%0AViele%20Gr%C3%BC%C3%9Fe%0A"><svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>Interesse melden</a>
+            </div>
+          </div></div>
+        </div>
+      </section>
+
+      <section class="lp-section" aria-labelledby="selbst">
+        <div class="lp-wrap lp-two">
+          <div class="lp-head">
+            <h2 id="selbst">Lieber selbst betreiben?</h2>
+          </div>
+          <div class="lp-prose">
+            <p><strong>Der ganze Code liegt offen auf GitHub, unter der AGPL-3.0.</strong> OpenHACCP läuft als ein Docker-Image mit PostgreSQL. Du brauchst einen Server, eine Domain und jemanden, der Updates einspielt. Uns zahlst Du nichts.</p>
+            <p>Die Daten bleiben dann auf Deinem Server. Fühler, die Werte selbst schicken, eine REST-API und Webhooks sind dabei.</p>
+            <p><a class="lp-link" href="https://github.com/krautdawg/openhaccp">Quellcode auf GitHub <svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg></a></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="lp-section" aria-labelledby="agenten">
+        <div class="lp-wrap lp-two">
+          <div class="lp-head">
+            <h2 id="agenten">Dein KI-Assistent liest den Tagesstand und trägt Kontrollen ein</h2>
+            <p>Wenn Du mit Claude oder einem anderen Assistenten arbeitest: OpenHACCP hat einen MCP-Server. Der Assistent fragt, was heute offen ist, und trägt ein, was Du ihm sagst.</p>
+          </div>
+          <div class="lp-prose">
+            <ol class="lp-steps">
+              <li><span><strong>Verbinden</strong>Trag im Assistenten die Adresse <code class="lp-code">https://haccp.saas-killer.de/mcp</code> ein, bei eigenem Betrieb Deine eigene.</span></li>
+              <li><span><strong>Freigeben</strong>Du meldest Dich an und gibst frei, ob er nur lesen oder auch eintragen darf. Ein Assistent darf nie mehr als die Person, die ihn verbunden hat.</span></li>
+              <li><span><strong>Nachsehen</strong>Unter Einstellungen, Agenten siehst Du jede Verbindung und jeden Aufruf und trennst sie mit einem Tipp.</span></li>
+            </ol>
+            <p>Für Claude gibt es ein Plugin im <a href="https://github.com/krautdawg/openhaccp">Repository</a>.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="lp-section" aria-labelledby="fragen">
+        <div class="lp-wrap">
+          <div class="lp-head"><h2 id="fragen">Kurze Fragen</h2></div>
+          <div class="lp-faq">
+            <details><summary>Was kostet OpenHACCP?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>Die App ist Open Source (AGPL-3.0) und kostet nichts, wenn Du sie auf Deinem eigenen Server betreibst. Eine gehostete Version ist geplant: 49 € im Monat für den ersten Standort, jeder weitere 25 €, mit Telefon und gemeinsamer Einrichtung 89 €, netto zzgl. MwSt., nur für Unternehmen. Sie ist noch nicht buchbar.</p></details>
+            <details><summary>Was passiert ohne Netz?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>OpenHACCP lässt sich als App auf das Handy oder Tablet legen. Fällt das Netz aus, erfasst Ihr weiter. Die Einträge warten verschlüsselt auf dem Gerät, gehen beim nächsten Netz raus und sind im Protokoll als „offline erfasst“ markiert.</p></details>
+            <details><summary>Mein Team spricht wenig Deutsch. Geht das?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>Beim Erfassen gibt es sieben Sprachen: Deutsch, Englisch, Türkisch, Polnisch, Rumänisch, Ukrainisch und Arabisch, einstellbar je Person oder je Wandtablet. Die Übersetzungen sind noch nicht von Muttersprachler:innen geprüft.</p></details>
+            <details><summary>Was bekommt die Lebensmittelkontrolle?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>Ein Kontroll-PDF für den Zeitraum, den Du wählst: jeder Eintrag mit Zeit, Kürzel, Grenzwert, Ergebnis und Sofortmaßnahme, Korrekturen mit altem Wert und Grund. Oder einen zeitlich begrenzten Prüf-Link, der ohne Konto funktioniert.</p></details>
+            <details><summary>Ist OpenHACCP rechtssicher oder zertifiziert?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>Nein. OpenHACCP hilft Dir, die Eigenkontrollen ordentlich zu dokumentieren, und nennt zu jedem Grenzwert seine Grundlage. Für Dein HACCP-Konzept und dafür, dass die Kontrollen zu Deinem Betrieb passen, bleibst Du verantwortlich.</p></details>
+            <details><summary>Wo liegen meine Daten?<svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary><p>Betreibst Du OpenHACCP selbst, auf Deinem Server und nirgends sonst. Die öffentliche Demo ist für alle offen und wird jeden Tag zurückgesetzt: Trag dort keine echten Daten ein.</p></details>
+          </div>
+        </div>
+      </section>
     </main>
-    <footer class="lp-foot">
-      Open Source (AGPL): <a href="https://github.com/krautdawg/openhaccp">Quellcode auf GitHub</a>
+
+    <section class="lp-rail lp-close" aria-labelledby="los">
+      <div class="lp-wrap">
+        <h2 id="los">Probier es mit 9 °C an der Hackfleisch-Theke.</h2>
+        <p>Die Demo braucht keine Anmeldung mit Deinen Daten. Zwei Zugänge, ein Tipp.</p>
+        <div class="lp-go">
+          <a class="lp-cta" href="/app/anmelden">Demo öffnen <svg class="lp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg></a>
+        </div>
+      </div>
+    </section>
+
+    <footer class="lp-wrap lp-foot">
+      <p>OpenHACCP ist ein Projekt von SaaS Killer aus Werder (Havel). Diese Seite setzt keine Tracking-Cookies und lädt nichts von Dritten. Nur wenn Du die Sprache wechselst, merkt sich ein Cookie Deine Wahl.</p>
+      <nav aria-label="Rechtliches">
+        <a href="https://saas-killer.com/de/impressum">Impressum</a>
+        <a href="https://saas-killer.com/de/datenschutz">Datenschutzerklärung</a>
+        <a href="https://github.com/krautdawg/openhaccp">Quellcode (AGPL-3.0)</a>
+      </nav>
     </footer>
   </body>
 </html>

@@ -1,0 +1,7 @@
+# Served at /robots.txt with %ORIGIN% replaced (see HANDOFF-L1.md). Only the landing page may be indexed (decision D14).
+User-agent: *
+Allow: /$
+Allow: /landing/
+Disallow: /
+
+Sitemap: %ORIGIN%/sitemap.xml

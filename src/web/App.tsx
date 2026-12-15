@@ -44,6 +44,7 @@ import { SensorsPage } from './pages/haccp/sensors/index.tsx';
 import { StationsSettingsPage } from './pages/haccp/stations/index.tsx';
 import { UiLangProvider } from './lang/index.ts';
 import { Agents } from './pages/settings/Agents.tsx';
+import { Connect } from './pages/agents/Connect.tsx';
 
 export function App() {
   const me = useMe();
@@ -92,6 +93,7 @@ function AdminApp() {
         <Route path="/einladung" element={<AcceptInvite />} />
         <Route path="/passwort-neu" element={<ResetPassword />} />
         <Route path="/abmelden" element={<Unsubscribe />} />
+        <Route path="/verbinden" element={<Connect me={null} />} />
         <Route path="*" element={<Navigate to="/anmelden" replace />} />
       </Routes>
     );
@@ -112,6 +114,7 @@ function AdminApp() {
         <Route path="/export" element={<ExportPage me={me.data} />} />
         <Route path="/sensoren/:id?" element={<SensorsPage me={me.data} />} />
         <Route path="/einrichtung" element={<OnboardingPage me={me.data} />} />
+        <Route path="/verbinden" element={<Connect me={me.data} />} />
         <Route path="/aufgaben" element={<Tasks me={me.data} />} />
         {/* One route per list page: opening or closing a sheet must not remount the list (search text, selection). */}
         <Route path="/personen/:id?" element={<Persons me={me.data} />} />

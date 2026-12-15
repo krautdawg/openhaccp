@@ -31,6 +31,7 @@ function storeRail(collapsed: boolean) {
 
 export function Shell({ me, demo }: { me: Me; demo: boolean }) {
   const navigate = useNavigate();
+  const tx = useText();
   const location = useLocation();
   const qc = useQueryClient();
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -64,13 +65,11 @@ export function Shell({ me, demo }: { me: Me; demo: boolean }) {
   const logout = useCallback(async () => {
     // Sends what waits and removes the offline bundle (staff names) from the device first.
     const waiting = await prepareSignOut();
-    if (waiting > 0 && !window.confirm(`Es warten noch ${waiting} Einträge auf das Senden. Sie werden gesendet, sobald Du Dich mit diesem Konto wieder anmeldest. Trotzdem abmelden?`)) return;
+    if (waiting > 0 && !window.confirm(tx('shell.signOut.waiting', { count: waiting }))) return;
     await api('/auth/logout', { method: 'POST' });
     qc.setQueryData(['me'], null);
     navigate('/anmelden');
-  }, [qc, navigate]);
-
-  const tx = useText();
+  }, [qc, navigate, tx]);
   const items = useMemo(() => navFor(me.permissions, me.station), [me.permissions, me.station]);
   const count = (n: NavItem) => navCount(n.path, counts);
   const inGroup = (g: NavItem['group']) => items.filter((n) => n.group === g);
@@ -81,10 +80,10 @@ export function Shell({ me, demo }: { me: Me; demo: boolean }) {
   const inMore = !tabs.some(under);
   const commands = useMemo<Command[]>(
     () => [
-      ...items.map((n) => ({ id: `nav-${n.path}`, label: n.label, hint: 'Gehe zu', icon: n.icon, keywords: n.keywords, run: () => navigate(n.path) })),
-      { id: 'logout', label: 'Abmelden', icon: LogOut, keywords: 'logout ausloggen', run: () => void logout() },
+      ...items.map((n) => ({ id: `nav-${n.path}`, label: tx(n.label), hint: tx('shell.goTo'), icon: n.icon, keywords: n.keywords, run: () => navigate(n.path) })),
+      { id: 'logout', label: tx('shell.signOut'), icon: LogOut, keywords: 'logout sign out abmelden ausloggen', run: () => void logout() },
     ],
-    [items, navigate, logout],
+    [items, navigate, logout, tx],
   );
 
   // A station account (shared kitchen device) sees Heute and Allergene only; every other route goes to Heute.
@@ -92,33 +91,33 @@ export function Shell({ me, demo }: { me: Me; demo: boolean }) {
 
   return (
     <div className="shell" data-rail={collapsed ? 'collapsed' : undefined}>
-      <a href="#main" className="sr-only skip-link">Zum Inhalt springen</a>
+      <a href="#main" className="sr-only skip-link">{tx('shell.skipToContent')}</a>
       <aside className="rail">
         <div className="rail-top">
           <div className="rail-org">
             {me.organization.name}
             <small>{me.name}</small>
           </div>
-          <button className="rail-toggle" aria-expanded={!collapsed} aria-controls="rail-nav" title={collapsed ? 'Menü ausklappen' : 'Menü einklappen'} onClick={toggleRail}>
+          <button className="rail-toggle" aria-expanded={!collapsed} aria-controls="rail-nav" title={collapsed ? tx('shell.rail.expand') : tx('shell.rail.collapse')} onClick={toggleRail}>
             {collapsed ? <PanelLeftOpen size={18} aria-hidden /> : <PanelLeftClose size={18} aria-hidden />}
-            <span className="sr-only">Menü</span>
+            <span className="sr-only">{tx('shell.rail.menu')}</span>
           </button>
         </div>
-        <button className="rail-search" title={collapsed ? 'Suchen' : undefined} onClick={() => setPaletteOpen(true)}>
-          <Search size={16} aria-hidden /> <span className="rail-label">Suchen</span>
-          <kbd className="rail-label">{isMac ? '⌘' : 'Strg'} K</kbd>
+        <button className="rail-search" title={collapsed ? tx('shell.search') : undefined} onClick={() => setPaletteOpen(true)}>
+          <Search size={16} aria-hidden /> <span className="rail-label">{tx('shell.search')}</span>
+          <kbd className="rail-label">{isMac ? '⌘' : tx('shell.ctrlKey')} K</kbd>
         </button>
-        <nav id="rail-nav" aria-label="Hauptnavigation">
+        <nav id="rail-nav" aria-label={tx('shell.mainNav')}>
           {inGroup('top').map((n) => <RailLink key={n.path} n={n} count={count(n)} collapsed={collapsed} />)}
           {(['main'] as const).map((g) => inGroup(g).length > 0 && (
             <div key={g} role="group" aria-labelledby={`rail-${g}`}>
-              <div className="rail-group" id={`rail-${g}`}><span className="rail-label">{NAV_GROUPS[g]}</span></div>
+              <div className="rail-group" id={`rail-${g}`}><span className="rail-label">{tx(NAV_GROUPS[g])}</span></div>
               {inGroup(g).map((n) => <RailLink key={n.path} n={n} count={count(n)} collapsed={collapsed} />)}
             </div>
           ))}
         </nav>
         <div className="rail-foot">
-          {inGroup('foot').map((n) => <NavLink key={n.path} to={n.path} title={collapsed ? n.label : undefined}><n.icon size={16} aria-hidden /> <span className="rail-label">{n.label}</span></NavLink>)}
+          {inGroup('foot').map((n) => <NavLink key={n.path} to={n.path} title={collapsed ? tx(n.label) : undefined}><n.icon size={16} aria-hidden /> <span className="rail-label">{tx(n.label)}</span></NavLink>)}
           <LangSwitch className="lang-switch" collapsed={collapsed} />
           <button title={collapsed ? tx('shell.signOut') : undefined} onClick={() => void logout()}><LogOut size={16} aria-hidden className="rail-icon-collapsed" /><span className="rail-label">{tx('shell.signOut')}</span></button>
         </div>
@@ -126,39 +125,39 @@ export function Shell({ me, demo }: { me: Me; demo: boolean }) {
       <div className="main">
         <header className="topbar">
           <strong>{me.organization.name}</strong>
-          <button className="icon-btn" aria-label="Suchen" onClick={() => setPaletteOpen(true)}><Search size={20} /></button>
+          <button className="icon-btn" aria-label={tx('shell.search')} onClick={() => setPaletteOpen(true)}><Search size={20} /></button>
         </header>
         {me.mfa.required && !me.mfa.enrolled && (
           <div className="mfa-banner" role="note">
-            <span>Für neue Zugänge und andere kritische Aktionen brauchst Du die Anmeldung mit zweitem Faktor.</span>
-            <NavLink to="/einstellungen/sicherheit">Jetzt einrichten</NavLink>
+            <span>{tx('shell.mfaBanner')}</span>
+            <NavLink to="/einstellungen/sicherheit">{tx('shell.mfaBanner.link')}</NavLink>
           </div>
         )}
         {demo && (
           <div className="demo-banner" role="note">
-            <strong>Demo</strong> Alle Personen und Zahlen hier sind erfunden. Die Daten werden regelmäßig zurückgesetzt.
+            <strong>Demo</strong> {tx('shell.demoBanner')}
           </div>
         )}
         <main id="main" tabIndex={-1}>
           <Outlet />
         </main>
       </div>
-      <nav className="tabbar" aria-label="Hauptbereiche">
+      <nav className="tabbar" aria-label={tx('shell.tabNav')}>
         {tabs.map((n) => (
           <Link key={n.path} to={n.path} aria-current={under(n) ? 'page' : undefined}>
-            <n.icon size={20} aria-hidden />{n.label}
-            {count(n) > 0 && <span className="tab-count">{count(n)}<span className="sr-only"> offen</span></span>}
+            <n.icon size={20} aria-hidden />{tx(n.label)}
+            {count(n) > 0 && <span className="tab-count">{count(n)}<span className="sr-only"> {tx('shell.open')}</span></span>}
           </Link>
         ))}
-        {more.length > 0 && <button aria-haspopup="dialog" aria-expanded={tabSheet === 'mehr'} aria-current={inMore ? 'page' : undefined} onClick={() => setTabSheet('mehr')}><Menu size={20} aria-hidden />Mehr</button>}
+        {more.length > 0 && <button aria-haspopup="dialog" aria-expanded={tabSheet === 'mehr'} aria-current={inMore ? 'page' : undefined} onClick={() => setTabSheet('mehr')}><Menu size={20} aria-hidden />{tx('shell.more')}</button>}
       </nav>
-      <Sheet title="Mehr" open={tabSheet !== null} onClose={() => setTabSheet(null)}>
+      <Sheet title={tx('shell.more')} open={tabSheet !== null} onClose={() => setTabSheet(null)}>
         <ul className="tab-sheet-list">
           {more.map((n) => (
             <li key={n.path}>
               <Link to={n.path} aria-current={under(n) ? 'page' : undefined}>
-                <n.icon size={18} aria-hidden />{n.label}
-                {count(n) > 0 && <span className="rail-count">{count(n)}<span className="sr-only"> offen</span></span>}
+                <n.icon size={18} aria-hidden />{tx(n.label)}
+                {count(n) > 0 && <span className="rail-count">{count(n)}<span className="sr-only"> {tx('shell.open')}</span></span>}
               </Link>
             </li>
           ))}
@@ -174,11 +173,12 @@ export function Shell({ me, demo }: { me: Me; demo: boolean }) {
 }
 
 function RailLink({ n, count, collapsed }: { n: NavItem; count: number; collapsed: boolean }) {
+  const tx = useText();
   return (
-    <NavLink to={n.path} end={n.path === '/'} className="rail-link" title={collapsed ? n.label : undefined}>
+    <NavLink to={n.path} end={n.path === '/'} className="rail-link" title={collapsed ? tx(n.label) : undefined}>
       <n.icon size={18} aria-hidden />
-      <span className="rail-label">{n.label}</span>
-      {count > 0 && <span className="rail-count">{count}<span className="sr-only"> offen</span></span>}
+      <span className="rail-label">{tx(n.label)}</span>
+      {count > 0 && <span className="rail-count">{count}<span className="sr-only"> {tx('shell.open')}</span></span>}
     </NavLink>
   );
 }

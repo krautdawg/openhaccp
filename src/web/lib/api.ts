@@ -1,3 +1,9 @@
+import { isUiLang } from '../../shared/lang.ts';
+import { text, type TextKey } from '../lang/index.ts';
+
+/** Texts the client makes up itself (no server answer), in the language the page shows (UiLangProvider sets <html lang>). */
+const own = (key: TextKey) => text(isUiLang(document.documentElement.lang) ? document.documentElement.lang : 'de', key);
+
 /** Problem document (RFC 9457) as returned by the API. */
 export interface ApiProblem {
   type: string;
@@ -47,13 +53,13 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   try {
     res = await fetch(`/api/v1${path}`, { method, headers, body, credentials: 'same-origin' });
   } catch {
-    throw new ApiError({ type: 'network', title: 'Keine Verbindung zum Server. Bitte prüfe Deine Internetverbindung.', status: 0 });
+    throw new ApiError({ type: 'network', title: own('shell.api.offline'), status: 0 });
   }
   // The server answered: the outcome is known (a stored success or a failure that freed the key).
   // A 5xx leaves the outcome open (the write may have committed): keep the key, so a retry cannot book twice.
   if (sig && res.status !== 409 && res.status < 500) openKeys.delete(sig);
   if (res.status === 204) return undefined as T;
-  const data = await res.json().catch(() => ({ title: 'Keine Antwort vom Server.', status: res.status, type: 'network' }));
+  const data = await res.json().catch(() => ({ title: own('shell.api.noAnswer'), status: res.status, type: 'network' }));
   if (!res.ok) {
     if (!retried && res.status === 403 && String((data as ApiProblem).type).endsWith('/step-up-required') && stepUpHandler && (await stepUp(data as ApiProblem))) return api<T>(path, init, true);
     throw new ApiError(data as ApiProblem);
@@ -69,9 +75,9 @@ export async function uploadFile<T>(path: string, file: File, query: Record<stri
   try {
     res = await fetch(`/api/v1${path}${qs.size ? `?${qs}` : ''}`, { method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-file-type': file.type || 'application/octet-stream', 'x-file-name': encodeURIComponent(query.name ?? file.name), 'idempotency-key': idempotencyKey }, body: file, credentials: 'same-origin' });
   } catch {
-    throw new ApiError({ type: 'network', title: 'Keine Verbindung zum Server. Bitte prüfe Deine Internetverbindung.', status: 0 });
+    throw new ApiError({ type: 'network', title: own('shell.api.offline'), status: 0 });
   }
-  const data = await res.json().catch(() => ({ title: res.status === 413 ? 'Die Datei ist größer als 20 MB.' : 'Keine Antwort vom Server.', status: res.status, type: 'network' }));
+  const data = await res.json().catch(() => ({ title: res.status === 413 ? own('shell.api.tooLarge') : own('shell.api.noAnswer'), status: res.status, type: 'network' }));
   if (!res.ok) throw new ApiError(data as ApiProblem);
   return data as T;
 }
@@ -82,7 +88,7 @@ export async function uploadAll(files: FileList | File[], query: Record<string, 
     try {
       await uploadFile('/files', f, query);
     } catch (err) {
-      return `${f.name}: ${err instanceof ApiError ? (err.problem.detail ?? err.problem.title) : 'Hochladen fehlgeschlagen.'}`;
+      return `${f.name}: ${err instanceof ApiError ? (err.problem.detail ?? err.problem.title) : own('shell.api.uploadFailed')}`;
     }
   }
   return undefined;

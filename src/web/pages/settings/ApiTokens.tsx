@@ -2,16 +2,19 @@ import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Role } from '../../../shared/access.ts';
 import type { Me } from '../../../shared/auth.ts';
-import { formatDate } from '../../../shared/dates.ts';
 import { Field } from '../../components/Field.tsx';
 import { SecondFactorHint } from '../../components/SecondFactorHint.tsx';
 import { api, ApiError } from '../../lib/api.ts';
 import { useTitle } from '../../lib/useTitle.ts';
+import { useFormat } from '../../lib/format.ts';
+import { useText } from '../../lang/index.ts';
 
 interface Token { id: string; name: string; prefix: string; roleName: string; expiresAt: string; lastUsedAt: string | null; revoked: boolean }
 
 export function ApiTokens({ me }: { me: Me }) {
-  useTitle('API-Schlüssel');
+  const tx = useText();
+  const fmt = useFormat();
+  useTitle(tx('settings.tab.api'));
   const qc = useQueryClient();
   const canWrite = me.permissions.api === 'write' && me.permissions.settings === 'write';
   const tokens = useQuery({ queryKey: ['api-tokens'], queryFn: () => api<Token[]>('/api-tokens') });
@@ -42,50 +45,50 @@ export function ApiTokens({ me }: { me: Me }) {
     <>
       <div className="page-head" style={{ marginBottom: 'var(--s-4)' }}>
         <div>
-          <h2>API-Schlüssel</h2>
-          <p>Für Website, Skripte und andere Werkzeuge. Jeder Schlüssel handelt mit genau einer Rolle. Die Beschreibung aller Schnittstellen findest Du unter <a href="/api/docs" target="_blank" rel="noreferrer">/api/docs</a>.</p>
+          <h2>{tx('settings.tab.api')}</h2>
+          <p>{tx('settings.api.intro')} <a href="/api/docs" target="_blank" rel="noreferrer">/api/docs</a>.</p>
         </div>
       </div>
-      {canWrite && <SecondFactorHint me={me} what="API-Schlüssel anlegen" />}
+      {canWrite && <SecondFactorHint me={me} what={tx('settings.api.hintWhat')} />}
       {secret && (
         <div className="alert alert-ok" role="status" style={{ marginBottom: 'var(--s-4)' }}>
-          <p style={{ marginBottom: 'var(--s-2)' }}>Dein neuer Schlüssel. Er wird nur dieses eine Mal angezeigt.</p>
+          <p style={{ marginBottom: 'var(--s-2)' }}>{tx('settings.api.once')}</p>
           <div className="token-once">{secret}</div>
-          <button className="btn" style={{ marginTop: 'var(--s-2)' }} onClick={() => void navigator.clipboard?.writeText(secret)}>Kopieren</button>
+          <button className="btn" style={{ marginTop: 'var(--s-2)' }} onClick={() => void navigator.clipboard?.writeText(secret)}>{tx('settings.api.copy')}</button>
         </div>
       )}
       {canWrite && roles.data && (
-        <form className="inline-form" style={{ marginBottom: 'var(--s-5)', marginTop: 0 }} onSubmit={create} noValidate aria-label="Neuer API-Schlüssel">
+        <form className="inline-form" style={{ marginBottom: 'var(--s-5)', marginTop: 0 }} onSubmit={create} noValidate aria-label={tx('settings.api.new')}>
           {error && !error.problem.errors && <div className="alert alert-error" role="alert">{error.problem.detail ?? error.problem.title}</div>}
           <div className="form-row">
-            <Field label="Wofür?" name="name" placeholder="Website" required error={error?.fieldError('name')} />
+            <Field label={tx('settings.api.purpose')} name="name" placeholder={tx('settings.api.purpose.placeholder')} required error={error?.fieldError('name')} />
             <div className="field">
-              <label htmlFor="token-role">Rolle</label>
+              <label htmlFor="token-role">{tx('settings.api.role')}</label>
               <select id="token-role" name="roleId" className="select" style={{ width: '100%' }}>{roles.data.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
             </div>
           </div>
           <div className="field" style={{ maxWidth: 240 }}>
-            <label htmlFor="token-days">Gültig für</label>
-            <select id="token-days" name="days" className="select" defaultValue="365"><option value="30">30 Tage</option><option value="90">90 Tage</option><option value="365">1 Jahr</option></select>
+            <label htmlFor="token-days">{tx('settings.api.validFor')}</label>
+            <select id="token-days" name="days" className="select" defaultValue="365"><option value="30">{tx('settings.api.days30')}</option><option value="90">{tx('settings.api.days90')}</option><option value="365">{tx('settings.api.year')}</option></select>
           </div>
-          <div className="actions-row" style={{ marginTop: 0 }}><button className="btn btn-primary">Schlüssel erstellen</button></div>
+          <div className="actions-row" style={{ marginTop: 0 }}><button className="btn btn-primary">{tx('settings.api.create')}</button></div>
         </form>
       )}
       <div className="table-wrap">
         {tokens.data?.length === 0 ? (
-          <div className="empty-state"><h3>Noch keine API-Schlüssel.</h3><p>Die Oberfläche nutzt dieselbe API. Alles, was Du hier klickst, geht also auch per Skript.</p></div>
+          <div className="empty-state"><h3>{tx('settings.api.empty')}</h3><p>{tx('settings.api.emptyHint')}</p></div>
         ) : (
-          <table className="table" aria-label="API-Schlüssel">
-            <thead><tr><th scope="col">Name</th><th scope="col" className="hide-sm">Kennung</th><th scope="col">Rolle</th><th scope="col" className="hide-sm">Gültig bis</th><th scope="col" className="hide-sm">Zuletzt genutzt</th><th scope="col" /></tr></thead>
+          <table className="table" aria-label={tx('settings.tab.api')}>
+            <thead><tr><th scope="col">{tx('settings.api.name')}</th><th scope="col" className="hide-sm">{tx('settings.api.prefix')}</th><th scope="col">{tx('settings.api.role')}</th><th scope="col" className="hide-sm">{tx('settings.api.validUntil')}</th><th scope="col" className="hide-sm">{tx('settings.api.lastUsed')}</th><th scope="col" /></tr></thead>
             <tbody>
               {tokens.data?.map((t) => (
                 <tr key={t.id}>
                   <td className="name">{t.name}</td>
                   <td className="hide-sm num">ov_{t.prefix}_…</td>
                   <td>{t.roleName}</td>
-                  <td className="hide-sm num">{formatDate(t.expiresAt.slice(0, 10))}</td>
-                  <td className="hide-sm num">{t.lastUsedAt ? new Date(t.lastUsedAt).toLocaleDateString('de-DE') : '—'}</td>
-                  <td className="r">{t.revoked ? <span className="pill">widerrufen</span> : canWrite && <button className="btn btn-ghost btn-danger" onClick={() => void revoke(t.id)}>Widerrufen</button>}</td>
+                  <td className="hide-sm num">{fmt.day(t.expiresAt.slice(0, 10))}</td>
+                  <td className="hide-sm num">{t.lastUsedAt ? fmt.date(t.lastUsedAt) : '—'}</td>
+                  <td className="r">{t.revoked ? <span className="pill">{tx('settings.api.revoked')}</span> : canWrite && <button className="btn btn-ghost btn-danger" onClick={() => void revoke(t.id)}>{tx('settings.api.revoke')}</button>}</td>
                 </tr>
               ))}
             </tbody>

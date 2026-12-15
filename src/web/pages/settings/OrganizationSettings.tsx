@@ -4,10 +4,12 @@ import type { Organization } from '../../../shared/organization.ts';
 import { InlineEdit } from '../../components/InlineEdit.tsx';
 import { api, ApiError } from '../../lib/api.ts';
 import { useTitle } from '../../lib/useTitle.ts';
+import { useText } from '../../lang/index.ts';
 
 /** Name and letterhead of the organisation. Look and product name are not settings: they live in shared/brand.ts. */
 export function OrganizationSettings({ me }: { me: Me }) {
-  useTitle('Einstellungen');
+  const tx = useText();
+  useTitle(tx('settings.title'));
   const qc = useQueryClient();
   const canWrite = me.permissions.settings === 'write';
   const { data: org } = useQuery({ queryKey: ['organization'], queryFn: () => api<Organization>('/organization') });
@@ -32,20 +34,20 @@ export function OrganizationSettings({ me }: { me: Me }) {
   return (
     <>
       <section aria-labelledby="org">
-        <h2 id="org" style={{ marginBottom: 'var(--s-4)' }}>Organisation</h2>
+        <h2 id="org" style={{ marginBottom: 'var(--s-4)' }}>{tx('settings.tab.organization')}</h2>
         <dl className="facts">
-          <dt>Name</dt><dd>{edit('Name der Organisation', 'name')}</dd>
-          <dt>Zeitzone</dt><dd>{org.timeZone}</dd>
+          <dt>{tx('settings.org.name')}</dt><dd>{edit(tx('settings.org.nameLabel'), 'name')}</dd>
+          <dt>{tx('settings.org.timeZone')}</dt><dd>{org.timeZone}</dd>
         </dl>
       </section>
       <section className="section" aria-labelledby="letterhead">
-        <h2 id="letterhead">Briefkopf</h2>
-        <p className="muted" style={{ marginTop: 0 }}>Steht auf Briefen und in der Fußzeile von PDFs.</p>
+        <h2 id="letterhead">{tx('settings.org.letterhead')}</h2>
+        <p className="muted" style={{ marginTop: 0 }}>{tx('settings.org.letterheadHint')}</p>
         <dl className="facts">
-          <dt>Straße</dt><dd>{edit('Straße', 'street')}</dd>
-          <dt>PLZ</dt><dd>{edit('PLZ', 'postalCode')}</dd>
-          <dt>Ort</dt><dd>{edit('Ort', 'city')}</dd>
-          <dt>E-Mail</dt><dd>{edit('E-Mail', 'email')}</dd>
+          <dt>{tx('settings.org.street')}</dt><dd>{edit(tx('settings.org.street'), 'street')}</dd>
+          <dt>{tx('settings.org.postalCode')}</dt><dd>{edit(tx('settings.org.postalCode'), 'postalCode')}</dd>
+          <dt>{tx('settings.org.city')}</dt><dd>{edit(tx('settings.org.city'), 'city')}</dd>
+          <dt>{tx('settings.org.email')}</dt><dd>{edit(tx('settings.org.email'), 'email')}</dd>
         </dl>
       </section>
     </>

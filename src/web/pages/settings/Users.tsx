@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FIELD_LABEL, LEVEL_LABEL, MODULE_LABEL, type Role, type User } from '../../../shared/access.ts';
+import type { Role, User } from '../../../shared/access.ts';
+import { fieldLabel, levelLabel, moduleLabel } from '../../lib/labels.ts';
+import { useFormat } from '../../lib/format.ts';
+import { useText } from '../../lang/index.ts';
 import type { Me } from '../../../shared/auth.ts';
 import { Field } from '../../components/Field.tsx';
 import { SecondFactorHint } from '../../components/SecondFactorHint.tsx';
@@ -12,9 +15,10 @@ import { appPath } from '../../../shared/appBase.ts';
 export const inviteUrl = (token: string) => `${window.location.origin}${appPath('/einladung')}#${token}`;
 
 function GrantPicker({ roles, defaultRole }: { roles: Role[]; defaultRole?: string }) {
+  const tx = useText();
   return (
     <div className="field">
-      <label htmlFor="roleId">Rolle</label>
+      <label htmlFor="roleId">{tx('settings.users.role')}</label>
       <select id="roleId" name="roleId" className="select" style={{ width: '100%' }} defaultValue={defaultRole}>
         {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
       </select>
@@ -27,18 +31,20 @@ const grantFrom = (f: FormData) => ({ roleId: f.get('roleId') });
 interface Invite { inviteToken: string; mailed: boolean }
 
 function OneTimeLink({ invite }: { invite: Invite }) {
+  const tx = useText();
   const url = inviteUrl(invite.inviteToken);
   return (
     <div className="alert alert-ok" role="status">
-      <p style={{ marginBottom: 'var(--s-2)' }}>{invite.mailed ? 'Der Einladungslink ist per E-Mail an die Person unterwegs. Er gilt 7 Tage. Kommt die E-Mail nicht an, schick ihr diesen Link selbst; er wird nur jetzt angezeigt.' : 'Die E-Mail konnte nicht verschickt werden. Einladungslink, 7 Tage gültig. Er wird nur jetzt angezeigt; schick ihn der Person.'}</p>
+      <p style={{ marginBottom: 'var(--s-2)' }}>{invite.mailed ? tx('settings.users.mailed') : tx('settings.users.notMailed')}</p>
       <div className="token-once">{url}</div>
-      <button className="btn" style={{ marginTop: 'var(--s-2)' }} onClick={() => void navigator.clipboard?.writeText(url)}>Link kopieren</button>
+      <button className="btn" style={{ marginTop: 'var(--s-2)' }} onClick={() => void navigator.clipboard?.writeText(url)}>{tx('settings.users.copyLink')}</button>
     </div>
   );
 }
 
 export function Users({ me }: { me: Me }) {
-  useTitle('Zugänge');
+  const tx = useText();
+  useTitle(tx('settings.tab.users'));
   const qc = useQueryClient();
   // Every change to accesses needs a fresh second factor (step-up); without one set up, the actions stay off.
   const canWrite = me.permissions.settings === 'write' && me.mfa.enrolled;
@@ -65,35 +71,35 @@ export function Users({ me }: { me: Me }) {
   return (
     <>
       <div className="page-head" style={{ marginBottom: 'var(--s-4)' }}>
-        <div><h2>Zugänge</h2><p>Wer die Verwaltung nutzen darf. Ein Zugang ist unabhängig von den Personen in der Verwaltung.</p></div>
-        {me.permissions.settings === 'write' && !creating && <button className="btn btn-primary" disabled={!canWrite} onClick={() => { setCreating(true); setInvite(undefined); }}>Zugang anlegen</button>}
+        <div><h2>{tx('settings.tab.users')}</h2><p>{tx('settings.users.intro')}</p></div>
+        {me.permissions.settings === 'write' && !creating && <button className="btn btn-primary" disabled={!canWrite} onClick={() => { setCreating(true); setInvite(undefined); }}>{tx('settings.users.create')}</button>}
       </div>
-      {me.permissions.settings === 'write' && <SecondFactorHint me={me} what="Zugänge anlegen und ändern" />}
+      {me.permissions.settings === 'write' && <SecondFactorHint me={me} what={tx('settings.users.hintWhat')} />}
       {invite && <OneTimeLink invite={invite} />}
       {creating && roles.data && (
-        <form className="inline-form" style={{ marginBottom: 'var(--s-5)' }} onSubmit={create} noValidate aria-label="Neuer Zugang">
+        <form className="inline-form" style={{ marginBottom: 'var(--s-5)' }} onSubmit={create} noValidate aria-label={tx('settings.users.new')}>
           {error && !error.problem.errors && <div className="alert alert-error" role="alert">{error.problem.detail ?? error.problem.title}</div>}
           <div className="form-row">
-            <Field label="Name" name="name" required autoFocus error={error?.fieldError('name')} />
-            <Field label="E-Mail" name="email" type="email" required error={error?.fieldError('email')} />
+            <Field label={tx('settings.users.name')} name="name" required autoFocus error={error?.fieldError('name')} />
+            <Field label={tx('settings.users.email')} name="email" type="email" required error={error?.fieldError('email')} />
           </div>
           <GrantPicker roles={roles.data} />
           <div className="actions-row" style={{ marginTop: 0 }}>
-            <button className="btn btn-primary">Anlegen und Link erzeugen</button>
-            <button type="button" className="btn btn-ghost" onClick={() => setCreating(false)}>Abbrechen</button>
+            <button className="btn btn-primary">{tx('settings.users.createSubmit')}</button>
+            <button type="button" className="btn btn-ghost" onClick={() => setCreating(false)}>{tx('shell.cancel')}</button>
           </div>
         </form>
       )}
       <div className="table-wrap" style={{ marginTop: 'var(--s-4)' }}>
-        <table className="table" aria-label="Zugänge">
-          <thead><tr><th scope="col">Name</th><th scope="col" className="hide-sm">E-Mail</th><th scope="col">Rollen</th><th scope="col">Status</th></tr></thead>
+        <table className="table" aria-label={tx('settings.tab.users')}>
+          <thead><tr><th scope="col">{tx('settings.users.name')}</th><th scope="col" className="hide-sm">{tx('settings.users.email')}</th><th scope="col">{tx('settings.users.roles')}</th><th scope="col">{tx('settings.users.status')}</th></tr></thead>
           <tbody>
             {users.data?.map((u) => (
               <tr key={u.id} data-href tabIndex={0} onClick={() => setOpen(u.id)} onKeyDown={(e) => e.key === 'Enter' && setOpen(u.id)}>
                 <td className="name">{u.name}</td>
                 <td className="hide-sm">{u.email}</td>
                 <td>{u.grants.map((g) => g.roleName).join(', ')}</td>
-                <td>{u.status === 'disabled' ? <span className="pill">gesperrt</span> : u.invited ? <span className="pill">eingeladen</span> : 'aktiv'}</td>
+                <td>{u.status === 'disabled' ? <span className="pill">{tx('settings.users.disabled')}</span> : u.invited ? <span className="pill">{tx('settings.users.invited')}</span> : tx('settings.users.active')}</td>
               </tr>
             ))}
           </tbody>
@@ -106,10 +112,12 @@ export function Users({ me }: { me: Me }) {
 
 function UserSheet({ user, roles, me, onClose }: { user: User | null; roles: Role[]; me: Me; onClose: () => void }) {
   const qc = useQueryClient();
+  const tx = useText();
+  const fmt = useFormat();
   const canWrite = me.permissions.settings === 'write' && me.mfa.enrolled;
   const perms = useQuery({
     queryKey: ['permissions', user?.id, user?.grants],
-    queryFn: () => api<{ modules: { module: string; level: keyof typeof LEVEL_LABEL }[]; restrictedFields: string[] }>(`/users/${user!.id}/permissions`),
+    queryFn: () => api<{ modules: { module: string; level: 'none' | 'read' | 'write' }[]; restrictedFields: string[] }>(`/users/${user!.id}/permissions`),
     enabled: !!user,
   });
   const [error, setError] = useState<string>();
@@ -126,39 +134,39 @@ function UserSheet({ user, roles, me, onClose }: { user: User | null; roles: Rol
   }
 
   return (
-    <Sheet title={user?.name ?? 'Zugang'} open={!!user} onClose={() => { setInvite(undefined); onClose(); }}>
+    <Sheet title={user?.name ?? tx('settings.users.account')} open={!!user} onClose={() => { setInvite(undefined); onClose(); }}>
       {user && (
         <>
           {error && <div className="alert alert-error" role="alert">{error}</div>}
-          {me.permissions.settings === 'write' && <SecondFactorHint me={me} what="Zugänge ändern" />}
+          {me.permissions.settings === 'write' && <SecondFactorHint me={me} what={tx('settings.users.hintChange')} />}
           {invite && <OneTimeLink invite={invite} />}
           <section className="sheet-section">
-            <p className="muted">{user.email}{user.lastLoginAt && ` · zuletzt angemeldet ${new Date(user.lastLoginAt).toLocaleString('de-DE')}`} · zweiter Faktor {user.totpEnabled ? 'eingerichtet' : 'nicht eingerichtet'}</p>
+            <p className="muted">{user.email}{user.lastLoginAt && ` · ${tx('settings.users.lastLogin', { date: fmt.dateTime(user.lastLoginAt) })}`} · {user.totpEnabled ? tx('settings.users.mfaOn') : tx('settings.users.mfaOff')}</p>
             {canWrite && (
-              <form className="inline-form" onSubmit={(e) => { e.preventDefault(); void patch({ grants: [grantFrom(new FormData(e.currentTarget))] }); }} aria-label="Rolle ändern" key={user.id}>
+              <form className="inline-form" onSubmit={(e) => { e.preventDefault(); void patch({ grants: [grantFrom(new FormData(e.currentTarget))] }); }} aria-label={tx('settings.users.changeRole')} key={user.id}>
                 <GrantPicker roles={roles} defaultRole={user.grants[0]?.roleId} />
-                <div className="actions-row" style={{ marginTop: 0 }}><button className="btn btn-primary">Rolle speichern</button></div>
+                <div className="actions-row" style={{ marginTop: 0 }}><button className="btn btn-primary">{tx('settings.users.saveRole')}</button></div>
               </form>
             )}
             {canWrite && (
               <div className="actions-row">
-                {user.id !== me.id && <button className="btn" onClick={() => void patch({ status: user.status === 'active' ? 'disabled' : 'active' })}>{user.status === 'active' ? 'Zugang sperren' : 'Zugang entsperren'}</button>}
-                {user.invited && <button className="btn" onClick={async () => setInvite(await api<Invite>(`/users/${user.id}/invite`, { method: 'POST' }))}>Neuen Einladungslink</button>}
-                {user.totpEnabled && user.id !== me.id && <button className="btn" onClick={async () => { try { await api(`/users/${user.id}/totp/reset`, { method: 'POST' }); setError(undefined); await qc.invalidateQueries({ queryKey: ['users'] }); } catch (e) { setError(e instanceof ApiError ? (e.problem.detail ?? e.problem.title) : String(e)); } }}>Zweiten Faktor zurücksetzen</button>}
+                {user.id !== me.id && <button className="btn" onClick={() => void patch({ status: user.status === 'active' ? 'disabled' : 'active' })}>{user.status === 'active' ? tx('settings.users.block') : tx('settings.users.unblock')}</button>}
+                {user.invited && <button className="btn" onClick={async () => setInvite(await api<Invite>(`/users/${user.id}/invite`, { method: 'POST' }))}>{tx('settings.users.newInvite')}</button>}
+                {user.totpEnabled && user.id !== me.id && <button className="btn" onClick={async () => { try { await api(`/users/${user.id}/totp/reset`, { method: 'POST' }); setError(undefined); await qc.invalidateQueries({ queryKey: ['users'] }); } catch (e) { setError(e instanceof ApiError ? (e.problem.detail ?? e.problem.title) : String(e)); } }}>{tx('settings.users.resetMfa')}</button>}
               </div>
             )}
           </section>
           <section className="sheet-section" aria-labelledby="eff">
-            <h3 id="eff">Berechtigungen prüfen</h3>
+            <h3 id="eff">{tx('settings.users.effective')}</h3>
             <dl className="facts">
               {perms.data?.modules.filter((m) => m.level !== 'none').map((m) => (
                 <div key={m.module} style={{ display: 'contents' }}>
-                  <dt>{MODULE_LABEL[m.module] ?? m.module}</dt>
-                  <dd>{LEVEL_LABEL[m.level]}</dd>
+                  <dt>{moduleLabel(tx, m.module)}</dt>
+                  <dd>{levelLabel(tx, m.level)}</dd>
                 </div>
               ))}
             </dl>
-            {perms.data && perms.data.restrictedFields.length > 0 && <p className="meta" style={{ marginTop: 'var(--s-3)' }}>Ausgeblendete Felder: {perms.data.restrictedFields.map((f) => FIELD_LABEL[f] ?? f).join(', ')}</p>}
+            {perms.data && perms.data.restrictedFields.length > 0 && <p className="meta" style={{ marginTop: 'var(--s-3)' }}>{tx('settings.users.hiddenFields', { fields: perms.data.restrictedFields.map((f) => fieldLabel(tx, f)).join(', ') })}</p>}
           </section>
         </>
       )}

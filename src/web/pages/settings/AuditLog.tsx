@@ -1,19 +1,21 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ACTION_LABEL } from '../../../shared/access.ts';
+import { actionLabel } from '../../lib/labels.ts';
+import { useFormat } from '../../lib/format.ts';
+import { useText } from '../../lang/index.ts';
 import { api } from '../../lib/api.ts';
 import { useTitle } from '../../lib/useTitle.ts';
 
 interface Ev { id: number; at: string; actor: string; action: string; entityType: string; entityId: string | null; diff: unknown }
 
 const FILTERS = [
-  { value: '', label: 'Alles' },
-  { value: 'person', label: 'Personen' },
-  { value: 'auth', label: 'Anmeldungen' },
-  { value: 'user', label: 'Zugänge' },
-  { value: 'role', label: 'Rollen' },
-  { value: 'api_token', label: 'API-Schlüssel' },
-];
+  { value: '', label: 'settings.audit.filter.all' },
+  { value: 'person', label: 'settings.audit.filter.person' },
+  { value: 'auth', label: 'settings.audit.filter.auth' },
+  { value: 'user', label: 'settings.audit.filter.user' },
+  { value: 'role', label: 'settings.audit.filter.role' },
+  { value: 'api_token', label: 'settings.audit.filter.api_token' },
+] as const;
 
 function describe(diff: unknown) {
   if (!diff || typeof diff !== 'object') return '';
@@ -24,7 +26,9 @@ function describe(diff: unknown) {
 }
 
 export function AuditLog() {
-  useTitle('Protokoll');
+  const tx = useText();
+  const fmt = useFormat();
+  useTitle(tx('settings.tab.audit'));
   const [action, setAction] = useState('');
   const q = useInfiniteQuery({
     queryKey: ['audit', action],
@@ -36,27 +40,27 @@ export function AuditLog() {
   return (
     <>
       <div className="page-head" style={{ marginBottom: 'var(--s-4)' }}>
-        <div><h2>Protokoll</h2><p>Wer hat wann was geändert. Einträge lassen sich nicht ändern oder löschen.</p></div>
-        <select className="select" aria-label="Bereich" value={action} onChange={(e) => setAction(e.target.value)}>
-          {FILTERS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
+        <div><h2>{tx('settings.tab.audit')}</h2><p>{tx('settings.audit.intro')}</p></div>
+        <select className="select" aria-label={tx('settings.audit.area')} value={action} onChange={(e) => setAction(e.target.value)}>
+          {FILTERS.map((f) => <option key={f.value} value={f.value}>{tx(f.label)}</option>)}
         </select>
       </div>
       <div className="table-wrap">
-        <table className="table" aria-label="Protokoll">
-          <thead><tr><th scope="col">Zeit</th><th scope="col">Wer</th><th scope="col">Was</th><th scope="col" className="hide-sm">Details</th></tr></thead>
+        <table className="table" aria-label={tx('settings.tab.audit')}>
+          <thead><tr><th scope="col">{tx('settings.audit.time')}</th><th scope="col">{tx('settings.audit.who')}</th><th scope="col">{tx('settings.audit.what')}</th><th scope="col" className="hide-sm">{tx('settings.audit.details')}</th></tr></thead>
           <tbody>
             {rows.map((e) => (
               <tr key={e.id}>
-                <td className="num" style={{ whiteSpace: 'nowrap' }}>{new Date(e.at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}</td>
+                <td className="num" style={{ whiteSpace: 'nowrap' }}>{fmt.dateTime(e.at)}</td>
                 <td>{e.actor}</td>
-                <td>{ACTION_LABEL[e.action] ?? e.action}</td>
+                <td>{actionLabel(tx, e.action)}</td>
                 <td className="hide-sm muted" style={{ maxWidth: 420, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{describe(e.diff)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {q.hasNextPage && <div className="table-foot"><span /><button className="btn" onClick={() => void q.fetchNextPage()}>Ältere laden</button></div>}
+      {q.hasNextPage && <div className="table-foot"><span /><button className="btn" onClick={() => void q.fetchNextPage()}>{tx('settings.audit.older')}</button></div>}
     </>
   );
 }

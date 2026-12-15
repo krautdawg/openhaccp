@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { customText, type CustomField } from '../../shared/customFields.ts';
 import type { Person } from '../../shared/persons.ts';
 import { api, ApiError } from '../lib/api.ts';
+import { useText } from '../lang/index.ts';
 
 export const useCustomFields = () => useQuery({ queryKey: ['custom-fields'], queryFn: () => api<CustomField[]>('/custom-fields') });
 
@@ -27,13 +28,14 @@ export function readCustom(form: FormData, fields: CustomField[]) {
 
 /** One input per active field, named `custom.<id>`. */
 export function CustomInputs({ fields, values = {}, error, only }: { fields: CustomField[]; values?: Record<string, unknown>; error?: ApiError; only?: 'required' }) {
+  const tx = useText();
   return (
     <>
       {fields.filter((f) => !f.archived && (!only || f.required)).map((f) => {
         const id = `cf-${f.id}`;
         const err = error?.fieldError(name(f));
         const v = values[f.id];
-        const label = <label htmlFor={id}>{f.label}{f.required ? '' : ' (optional)'}</label>;
+        const label = <label htmlFor={id}>{f.label}{f.required ? '' : ` ${tx('shell.optional')}`}</label>;
         const msg = err && <span className="error" role="alert">{err}</span>;
         switch (f.type) {
           case 'checkbox':
@@ -45,7 +47,7 @@ export function CustomInputs({ fields, values = {}, error, only }: { fields: Cus
           case 'multiselect':
             return (
               <fieldset key={f.id} className="field" style={{ border: 0, padding: 0, margin: 0 }} aria-invalid={!!err || undefined}>
-                <legend className="label" style={{ marginBottom: 'var(--s-1)' }}>{f.label}{f.required ? '' : ' (optional)'}</legend>
+                <legend className="label" style={{ marginBottom: 'var(--s-1)' }}>{f.label}{f.required ? '' : ` ${tx('shell.optional')}`}</legend>
                 {f.options.map((o) => <label key={o} className="check"><input type="checkbox" name={name(f)} value={o} defaultChecked={Array.isArray(v) && v.includes(o)} /> {o}</label>)}
                 {msg}
               </fieldset>
@@ -60,6 +62,7 @@ export function CustomInputs({ fields, values = {}, error, only }: { fields: Cus
 
 /** "Weitere Angaben" in the person sheet: values at a glance, a form to change them. */
 export function PersonCustom({ m, canWrite, onChanged, ifMatch }: { m: Person; canWrite: boolean; onChanged: (m: Person) => void; ifMatch?: () => string | undefined }) {
+  const tx = useText();
   const { data: fields } = useCustomFields();
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<ApiError>();
@@ -78,19 +81,19 @@ export function PersonCustom({ m, canWrite, onChanged, ifMatch }: { m: Person; c
   }
   return (
     <section className="sheet-section" aria-labelledby="m-custom">
-      <h3 id="m-custom">Weitere Angaben</h3>
+      <h3 id="m-custom">{tx('persons.custom.title')}</h3>
       {editing ? (
         <form className="form" noValidate onSubmit={(e) => void save(e)}>
           {error && !error.problem.errors && <div className="alert alert-error" role="alert">{error.problem.detail ?? error.problem.title}</div>}
           <CustomInputs fields={active} values={m.custom} error={error} />
-          <div className="actions-row" style={{ marginTop: 0 }}><button className="btn btn-primary">Speichern</button><button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>Abbrechen</button></div>
+          <div className="actions-row" style={{ marginTop: 0 }}><button className="btn btn-primary">{tx('shell.save')}</button><button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>{tx('shell.cancel')}</button></div>
         </form>
       ) : (
         <>
           <dl className="facts">
             {active.map((f) => <Fragment key={f.id}><dt>{f.label}</dt><dd>{customText(f.type, m.custom[f.id]) || <span className="muted">–</span>}</dd></Fragment>)}
           </dl>
-          {canWrite && <div className="actions-row"><button className="btn" onClick={() => setEditing(true)}>Ändern</button></div>}
+          {canWrite && <div className="actions-row"><button className="btn" onClick={() => setEditing(true)}>{tx('shell.change')}</button></div>}
         </>
       )}
     </section>

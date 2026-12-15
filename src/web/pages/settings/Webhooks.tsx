@@ -6,14 +6,18 @@ import { WEBHOOK_TOPICS } from '../../../shared/webhooks.ts';
 import { Field } from '../../components/Field.tsx';
 import { api, ApiError } from '../../lib/api.ts';
 import { useTitle } from '../../lib/useTitle.ts';
+import { useFormat } from '../../lib/format.ts';
+import { useText, type TextKey } from '../../lang/index.ts';
 
 interface Hook { id: string; url: string; topics: string[]; active: boolean; createdAt: string; counts: { sent: number; queued: number; failed: number } }
 interface Delivery { id: string; event: string; occurredAt: string; status: string; attempts: number; responseStatus: number | null; error: string | null }
-const STATUS: Record<string, string> = { queued: 'wartet', sending: 'wird gesendet', sent: 'zugestellt', failed: 'fehlgeschlagen' };
+const STATUS: Record<string, TextKey> = { queued: 'settings.webhooks.status.queued', sending: 'settings.webhooks.status.sending', sent: 'settings.webhooks.status.sent', failed: 'settings.webhooks.status.failed' };
+const topicLabel = (tx: (k: TextKey) => string, t: string) => (t in WEBHOOK_TOPICS ? tx(`settings.webhooks.topic.${t as keyof typeof WEBHOOK_TOPICS}`) : t);
 
 /** Webhooks: the organisation's website or tools hear about changes; payloads carry ids, details come from the API. */
 export function Webhooks({ me }: { me: Me }) {
-  useTitle('Webhooks');
+  const tx = useText();
+  useTitle(tx('settings.tab.webhooks'));
   const qc = useQueryClient();
   const hooks = useQuery({ queryKey: ['webhooks'], queryFn: () => api<Hook[]>('/webhooks'), retry: false });
   const [secret, setSecret] = useState<string>();
@@ -39,37 +43,37 @@ export function Webhooks({ me }: { me: Me }) {
 
   return (
     <section aria-labelledby="wh-title">
-      <h2 id="wh-title" style={{ marginBottom: 'var(--s-2)' }}>Webhooks</h2>
+      <h2 id="wh-title" style={{ marginBottom: 'var(--s-2)' }}>{tx('settings.tab.webhooks')}</h2>
       <p className="muted" style={{ maxWidth: '72ch', marginBottom: 'var(--s-4)' }}>
-        {BRAND.name} meldet Änderungen an eine Adresse Deiner Website oder eines Werkzeugs, etwa wenn eine Person angelegt wird. Die Nachricht enthält nur Art und Kennung; die Details holt der Empfänger mit einem API-Schlüssel. Jede Nachricht ist signiert (Kopfzeile X-OpenApp-Signature) und wird bei Fehlern bis zu sechsmal wiederholt.
+        {tx('settings.webhooks.intro', { product: BRAND.name })}
       </p>
-      {hooks.error && <div className="alert alert-error" role="alert">{hooks.error instanceof ApiError ? hooks.error.problem.title : 'Nicht verfügbar.'}</div>}
-      {secret && <div className="alert alert-ok" role="status" style={{ marginBottom: 'var(--s-4)' }}>Geheimnis zum Prüfen der Signatur (nur jetzt sichtbar): <code style={{ wordBreak: 'break-all' }}>{secret}</code></div>}
+      {hooks.error && <div className="alert alert-error" role="alert">{hooks.error instanceof ApiError ? hooks.error.problem.title : tx('settings.webhooks.unavailable')}</div>}
+      {secret && <div className="alert alert-ok" role="status" style={{ marginBottom: 'var(--s-4)' }}>{tx('settings.webhooks.secret')} <code style={{ wordBreak: 'break-all' }}>{secret}</code></div>}
       {canWrite && !hooks.error && (
-        <form className="form" style={{ maxWidth: 640, marginBottom: 'var(--s-6)' }} noValidate onSubmit={(e) => void create(e)} aria-label="Neuer Webhook">
+        <form className="form" style={{ maxWidth: 640, marginBottom: 'var(--s-6)' }} noValidate onSubmit={(e) => void create(e)} aria-label={tx('settings.webhooks.new')}>
           {error && <div className="alert alert-error" role="alert">{error.problem.errors?.map((x) => x.message).join(' ') ?? error.problem.title}</div>}
-          <Field label="Adresse (https)" name="url" type="url" placeholder="https://www.example.org/webhook" error={error?.fieldError('url')} />
+          <Field label={tx('settings.webhooks.url')} name="url" type="url" placeholder="https://www.example.org/webhook" error={error?.fieldError('url')} />
           <fieldset className="checks">
-            <legend>Themen</legend>
-            {Object.entries(WEBHOOK_TOPICS).map(([k, v]) => <label key={k} className="check"><input type="checkbox" name="topics" value={k} defaultChecked={k === 'person'} /> {v}</label>)}
+            <legend>{tx('settings.webhooks.topics')}</legend>
+            {Object.keys(WEBHOOK_TOPICS).map((k) => <label key={k} className="check"><input type="checkbox" name="topics" value={k} defaultChecked={k === 'person'} /> {topicLabel(tx, k)}</label>)}
           </fieldset>
-          <div className="actions-row"><button className="btn btn-primary">Webhook anlegen</button></div>
+          <div className="actions-row"><button className="btn btn-primary">{tx('settings.webhooks.create')}</button></div>
         </form>
       )}
-      <ul className="timeline" aria-label="Webhooks">
-        {hooks.data?.length === 0 && <li style={{ gridTemplateColumns: '1fr' }}><span className="muted">Noch keine Webhooks.</span></li>}
+      <ul className="timeline" aria-label={tx('settings.tab.webhooks')}>
+        {hooks.data?.length === 0 && <li style={{ gridTemplateColumns: '1fr' }}><span className="muted">{tx('settings.webhooks.none')}</span></li>}
         {hooks.data?.map((h) => (
           <li key={h.id} style={{ gridTemplateColumns: '1fr auto' }}>
             <span>
               <span className="name" style={{ wordBreak: 'break-all' }}>{h.url}</span>
-              <span className="meta" style={{ display: 'block' }}>{h.topics.map((t) => WEBHOOK_TOPICS[t as keyof typeof WEBHOOK_TOPICS] ?? t).join(', ')} · {h.counts.sent} zugestellt{h.counts.queued ? `, ${h.counts.queued} wartend` : ''}{h.counts.failed ? `, ${h.counts.failed} fehlgeschlagen` : ''}{h.active ? '' : ' · ausgeschaltet'}</span>
+              <span className="meta" style={{ display: 'block' }}>{h.topics.map((t) => topicLabel(tx, t)).join(', ')} · {tx('settings.webhooks.delivered', { count: h.counts.sent })}{h.counts.queued ? tx('settings.webhooks.waiting', { count: h.counts.queued }) : ''}{h.counts.failed ? tx('settings.webhooks.failed', { count: h.counts.failed }) : ''}{h.active ? '' : ` ${tx('settings.webhooks.off')}`}</span>
               {open === h.id && <Deliveries id={h.id} />}
             </span>
             <span className="actions-inline">
-              <button className="btn btn-ghost" aria-expanded={open === h.id} onClick={() => setOpen(open === h.id ? null : h.id)}>Zustellungen</button>
-              {canWrite && <button className="btn btn-ghost" onClick={() => void api(`/webhooks/${h.id}/test`, { method: 'POST' }).then(refresh)}>Test senden</button>}
-              {canWrite && <button className="btn btn-ghost" onClick={() => void api(`/webhooks/${h.id}`, { method: 'PATCH', body: { active: !h.active } }).then(refresh)}>{h.active ? 'Ausschalten' : 'Einschalten'}</button>}
-              {canWrite && <button className="btn btn-ghost" onClick={() => void api(`/webhooks/${h.id}`, { method: 'DELETE' }).then(refresh)}>Löschen</button>}
+              <button className="btn btn-ghost" aria-expanded={open === h.id} onClick={() => setOpen(open === h.id ? null : h.id)}>{tx('settings.webhooks.deliveries')}</button>
+              {canWrite && <button className="btn btn-ghost" onClick={() => void api(`/webhooks/${h.id}/test`, { method: 'POST' }).then(refresh)}>{tx('settings.webhooks.test')}</button>}
+              {canWrite && <button className="btn btn-ghost" onClick={() => void api(`/webhooks/${h.id}`, { method: 'PATCH', body: { active: !h.active } }).then(refresh)}>{h.active ? tx('settings.webhooks.turnOff') : tx('settings.webhooks.turnOn')}</button>}
+              {canWrite && <button className="btn btn-ghost" onClick={() => void api(`/webhooks/${h.id}`, { method: 'DELETE' }).then(refresh)}>{tx('settings.webhooks.delete')}</button>}
             </span>
           </li>
         ))}
@@ -79,11 +83,13 @@ export function Webhooks({ me }: { me: Me }) {
 }
 
 function Deliveries({ id }: { id: string }) {
+  const tx = useText();
+  const fmt = useFormat();
   const d = useQuery({ queryKey: ['webhook-deliveries', id], queryFn: () => api<Delivery[]>(`/webhooks/${id}/deliveries`), refetchInterval: 5000 });
-  if (!d.data?.length) return <p className="meta">Noch keine Zustellungen.</p>;
+  if (!d.data?.length) return <p className="meta">{tx('settings.webhooks.noDeliveries')}</p>;
   return (
     <ul className="meta" style={{ margin: 'var(--s-2) 0 0', paddingLeft: 'var(--s-4)' }}>
-      {d.data.map((x) => <li key={x.id}>{new Date(x.occurredAt).toLocaleString('de-DE')} · {x.event} · {STATUS[x.status] ?? x.status}{x.attempts > 1 ? ` (${x.attempts}. Versuch)` : ''}{x.error ? `: ${x.error}` : ''}</li>)}
+      {d.data.map((x) => <li key={x.id}>{fmt.dateTime(x.occurredAt)} · {x.event} · {STATUS[x.status] ? tx(STATUS[x.status]!) : x.status}{x.attempts > 1 ? ` ${tx('settings.webhooks.attempt', { count: x.attempts })}` : ''}{x.error ? `: ${x.error}` : ''}</li>)}
     </ul>
   );
 }

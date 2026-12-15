@@ -42,7 +42,7 @@
 
 /* ---------- CheckTile: one due check as a ticket ---------- */
 .kit-tile {
-  display: grid; align-content: start; gap: var(--s-1);
+  display: flex; flex-direction: column; align-items: stretch; gap: var(--s-1);
   width: 100%; min-height: 176px;
   padding: var(--s-3) var(--s-4) calc(var(--s-4) + var(--perf) / 2);
   border: 0; border-top: var(--clip) solid var(--ink-2); border-radius: 0;
@@ -54,10 +54,13 @@
 .kit-tile:hover { background: var(--surface); }
 /* The mask clips anything outside the ticket, so the focus ring sits inside it. */
 .kit-tile:focus-visible { outline-offset: -5px; }
-.kit-tile-time { justify-self: start; font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: 700; font-size: var(--text-2xl); line-height: 1; font-variant-numeric: tabular-nums; }
+.kit-tile-time { align-self: flex-start; font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: 700; font-size: var(--text-2xl); line-height: 1; font-variant-numeric: tabular-nums; }
 .kit-tile-title { font-weight: 700; font-size: var(--text-lg); line-height: 1.25; margin-top: var(--s-1); }
 .kit-tile-place { color: var(--ink-2); font-size: var(--text-sm); }
-.kit-tile-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); margin-top: var(--s-3); }
+/* The foot sits on the ticket's bottom edge, so status lines align across a row of tickets of different length. */
+.kit-tile-foot { display: flex; align-items: center; gap: var(--s-2) var(--s-3); margin-top: auto; padding-top: var(--s-3); }
+.kit-tile-foot > :not(.kit-pill, .kit-tile-go) { min-width: 0; }
+.kit-tile-go, .kit-tile-foot > .kit-pill { flex: none; }
 .kit-tile-result { font-weight: 700; font-variant-numeric: tabular-nums; }
 .kit-tile-go { margin-inline-start: auto; color: var(--ink-3); }
 .kit-tile[data-s='overdue'] { border-top-color: var(--warn); }

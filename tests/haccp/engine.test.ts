@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { templateDefinition, type TemplateDefinition } from '../../src/shared/haccp/fields.ts';
 import { ensureDue, isLate, localDay, slotsFor, zonedInstant } from '../../src/server/haccp/due.ts';
 import { evaluate, LimitProfileMissing, resolveLimits, type ProfileLike } from '../../src/server/haccp/evaluate.ts';

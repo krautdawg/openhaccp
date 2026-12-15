@@ -32,7 +32,7 @@ export function limitText(l: { min: number | null; max: number | null; unit?: st
 export const formatMinutes = (m: number, lang: FormatLang = 'de') => `${m} ${w(lang).minutes}`;
 
 /** "2026-12-15" → "15.12.2026"; in English "15/12/2026". */
-export const formatDate = (d: string, lang: FormatLang = 'de') => (lang === 'en' ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`);
+export const formatDate = (d: string | null | undefined, lang: FormatLang = 'de') => (!d ? '' : lang === 'en' ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`);
 
 /** A field's value as text for lists, CSV and PDF. Photos and signatures show as a word, the file is linked separately. */
 export function formatValue(f: Field | undefined, v: unknown, lang: FormatLang = 'de'): string {

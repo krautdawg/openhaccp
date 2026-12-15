@@ -1,0 +1,42 @@
+# Coolify (docker compose build pack): Coolify's proxy terminates TLS and routes the domain to app:3400.
+# All ${...} values are environment variables of the Coolify application. The database is reachable only inside the stack.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    # Creates the admin and test accounts when ADMIN_EMAIL etc. are set (safe to repeat), then starts the server.
+    command: ["sh", "-c", "node src/server/seed-accounts-cli.ts || true; exec node src/server/index.ts"]
+    environment:
+      DATABASE_URL: postgres://openapps:${POSTGRES_PASSWORD:?}@db:5432/openapps
+      PUBLIC_URL: ${PUBLIC_URL:?}
+      COOKIE_SECURE: "true"
+      # Only Coolify's proxy (docker networks) may set X-Forwarded-For.
+      TRUST_PROXY: ${TRUST_PROXY:-10.0.0.0/8}
+      DATA_KEY: ${DATA_KEY:?}
+      SMTP_URL: ${SMTP_URL:-smtp://localhost:1025}
+      MAIL_FROM: ${MAIL_FROM:-OpenApp <noreply@example.org>}
+      ALLOW_INDEXING: ${ALLOW_INDEXING:-false}
+      ORGANIZATION_NAME: ${ORGANIZATION_NAME:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      TEST_EMAIL: ${TEST_EMAIL:-}
+      TEST_PASSWORD: ${TEST_PASSWORD:-}
+    volumes: [files:/data]
+    depends_on:
+      db: { condition: service_healthy }
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: openapps
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: openapps
+    # PostgreSQL 18 images keep their data under /var/lib/postgresql (not .../data).
+    volumes: [pgdata:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U openapps"]
+      interval: 5s
+      retries: 30
+volumes:
+  pgdata:
+  files:

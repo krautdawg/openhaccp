@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { FileDown, Link2Off, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { CircleAlert, CircleCheck, FileDown, Link2Off, ShieldAlert, ShieldCheck, Thermometer } from 'lucide-react';
 import { useParams } from 'react-router';
 import type { z } from 'zod';
 import type { inspectionView } from '../../../../shared/haccp/exports.ts';
@@ -39,6 +39,8 @@ export function InspectPage() {
   const v = view.data;
   const tpl = new Map(v.templates.map((t) => [t.id, t]));
   const ChainIcon = v.chain.ok ? ShieldCheck : ShieldAlert;
+  // Several sites in one view: name the site with each unit.
+  const manySites = new Set(v.entries.map((e) => e.site)).size > 1;
 
   return (
     <main className="page ins">
@@ -51,6 +53,7 @@ export function InspectPage() {
         <dl className="facts ins-facts">
           <dt>Ausschnitt</dt><dd>{v.label}</dd>
           <dt>Zeitraum</dt><dd>{formatDate(v.from)} bis {formatDate(v.to)}</dd>
+          <dt>Standort</dt><dd>{v.site ?? 'Alle Standorte'}</dd>
           <dt>Link gültig bis</dt><dd>{when(v.expiresAt)}</dd>
         </dl>
       </header>
@@ -101,6 +104,57 @@ export function InspectPage() {
         )}
       </section>
 
+      <section className="section" aria-labelledby="ins-inc">
+        <h2 id="ins-inc">Vorfälle</h2>
+        {v.incidents.length === 0 ? <p className="muted">Keine Vorfälle im Zeitraum.</p> : (
+          <ul className="ins-devs">
+            {v.incidents.map((d) => (
+              <li key={d.id}>
+                <div className="ins-dev-top"><StatusPill status="deviation" /><strong>{d.kind}</strong><span className="meta">{when(d.detectedAt)}{manySites || !v.site ? ` · ${d.site}` : ''}</span></div>
+                <p>{d.description}</p>
+                <p>Sofortmaßnahme: {d.correctiveAction}</p>
+                <p className="muted">Nachkontrolle: {d.followUp} · {d.closed === 'Offen' ? 'Noch offen' : `Abgeschlossen ${d.closed}`}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="section" aria-labelledby="ins-find">
+        <h2 id="ins-find">Mängel</h2>
+        {v.findings.length === 0 ? <p className="muted">Keine Mängel im Zeitraum.</p> : (
+          <ul className="ins-devs">
+            {v.findings.map((f) => {
+              const done = f.state.startsWith('Erledigt');
+              const Icon = done ? CircleCheck : CircleAlert;
+              return (
+                <li key={f.id}>
+                  <div className="ins-dev-top"><span className="ins-word" data-done={done}><Icon size={16} strokeWidth={2.5} aria-hidden />{done ? 'Erledigt' : 'Offen'}</span><strong>{f.title}</strong></div>
+                  <p className="meta">{f.site} · festgestellt {f.foundAt}{f.responsible ? ` · zuständig ${f.responsible}` : ''}{f.dueOn ? ` · Frist ${f.dueOn}` : ''}</p>
+                  <p>{f.state}</p>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section className="section" aria-labelledby="ins-alarm">
+        <h2 id="ins-alarm">Fühler-Alarme</h2>
+        {v.sensorAlarms.length === 0 ? <p className="muted">Keine Fühler-Alarme im Zeitraum.</p> : (
+          <ul className="ins-devs">
+            {v.sensorAlarms.map((a) => (
+              <li key={a.id}>
+                <div className="ins-dev-top"><span className="ins-word"><Thermometer size={16} strokeWidth={2.5} aria-hidden />{a.kind}</span><strong>{a.source}</strong></div>
+                <p className="meta">Seit {a.since}{a.peak ? ` · Höchstwert ${a.peak}` : ''}{manySites || !v.site ? ` · ${a.site}` : ''}</p>
+                <p>Ende: {a.end}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="meta">Ein Fühler erfasst nur Werte im Grenzwert. Jede Abweichung misst und dokumentiert eine Person von Hand.</p>
+      </section>
+
       {v.templates.map((t) => {
         const rows = v.entries.filter((e) => e.templateId === t.id);
         return (
@@ -109,20 +163,25 @@ export function InspectPage() {
             {rows.length === 0 ? <p className="muted">Keine Einträge im Zeitraum.</p> : (
               <div className="table-wrap">
                 <table className="table ins-table ins-entries">
-                  <thead><tr><th>Nr.</th><th>Zeit</th><th>Gerät</th><th>Werte</th><th>Ergebnis</th><th>Kennzeichen</th><th>Kürzel</th><th>Sofortmaßnahme</th></tr></thead>
+                  <thead><tr><th>Nr.</th><th>Zeit</th><th>Gerät</th><th>Werte</th><th>Ergebnis</th><th>Kennzeichen</th><th>Kürzel</th><th>Sofortmaßnahme</th><th>Bemerkung</th></tr></thead>
                   <tbody>
-                    {rows.map((e) => (
+                    {rows.map((e) => {
+                      const marks = [e.late && 'nachgetragen', e.corrected && 'korrigiert', ...e.marks].filter(Boolean).join(', ');
+                      const unit = [manySites && e.site, e.equipmentName].filter(Boolean).join(' · ');
+                      return (
                       <tr key={e.seq} data-dev={e.outcome === 'deviation'}>
                         <td data-label="Nr." className="num">{e.seq}</td>
                         <td data-label="Zeit" className="ins-when">{when(e.performedAt)}</td>
-                        <td data-label="Gerät" data-empty={!e.equipmentName}>{e.equipmentName ?? '–'}</td>
+                        <td data-label="Gerät" data-empty={!unit}>{unit || '–'}</td>
                         <td data-label="Werte" className="ins-values">{e.values}</td>
                         <td data-label="Ergebnis"><StatusPill status={e.outcome === 'ok' ? 'ok' : 'deviation'} /></td>
-                        <td data-label="Kennzeichen" data-empty={!e.late && !e.corrected}>{[e.late && 'nachgetragen', e.corrected && 'korrigiert'].filter(Boolean).join(', ') || '–'}</td>
+                        <td data-label="Kennzeichen" data-empty={!marks}>{marks || '–'}</td>
                         <td data-label="Kürzel">{e.performer}</td>
                         <td data-label="Sofortmaßnahme" data-empty={!e.correctiveAction}>{e.correctiveAction ?? '–'}</td>
+                        <td data-label="Bemerkung" data-empty={!e.note}>{e.note ?? '–'}</td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

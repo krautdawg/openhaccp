@@ -29,7 +29,7 @@ async function useLink(db: Db, token: string, what: 'view' | 'pdf') {
     await tx.updateTable('inspector_link').set({ use_count: sql`use_count + 1`, last_used_at: new Date() }).where('id', '=', link.id).execute();
     await audit(tx, link.organization_id, actor, { action: 'inspector_link.used', entityType: 'inspector_link', entityId: link.id, diff: { what } });
   });
-  const scope: ExportScope = { from: link.date_from, to: link.date_to, templateIds: link.template_ids, includeStaff: link.include_staff };
+  const scope: ExportScope = { from: link.date_from, to: link.date_to, templateIds: link.template_ids, includeStaff: link.include_staff, siteId: link.site_id };
   return { link, actor, scope };
 }
 
@@ -48,11 +48,15 @@ export const inspectRoutes: FastifyPluginAsyncZod = async (app) => {
       from: link.date_from,
       to: link.date_to,
       expiresAt: link.expires_at.toISOString(),
+      site: link.site_id ? (d.sites[0]?.name ?? null) : null,
       templates: d.templates.map((t) => ({ id: t.id, name: t.name, legalBasis: t.legalBasis, sourceUrl: t.sourceUrl, entries: t.entries.length, deviations: t.deviations, missed: t.missed })),
       entries: d.templates.flatMap((t) =>
-        t.entries.map((e) => ({ seq: e.seq, performedAt: e.performedAt.toISOString(), templateId: t.id, equipmentName: e.equipmentName, values: e.values, outcome: e.outcome, late: e.late, corrected: !!e.correction, performer: e.initials, correctiveAction: e.correctiveAction || null })),
+        t.entries.map((e) => ({ seq: e.seq, performedAt: e.performedAt.toISOString(), templateId: t.id, site: e.site, equipmentName: e.equipmentName, values: e.values, outcome: e.outcome, late: e.late, corrected: !!e.correction, performer: e.initials, correctiveAction: e.correctiveAction || null, note: e.note || null, marks: e.marks })),
       ),
       deviations: d.deviations.map((v) => ({ id: v.id, detectedAt: v.detectedAt.toISOString(), summary: v.summary, correctiveAction: v.correctiveAction, status: v.status, closeNote: v.closeNote })),
+      incidents: d.incidents.map((v) => ({ id: v.id, detectedAt: v.detectedAt.toISOString(), site: v.site, kind: v.kind, description: v.description, correctiveAction: v.correctiveAction, followUp: v.followUp, closed: v.closed })),
+      findings: d.findings.map((f) => ({ id: f.id, title: f.title, site: f.site, foundAt: f.foundAt, responsible: f.responsible, dueOn: f.dueOn, state: f.state })),
+      sensorAlarms: d.sensorAlarms.map((a) => ({ id: a.id, source: a.source, site: a.site, kind: a.kind, since: a.since, peak: a.peak, end: a.end })),
       staff: d.staff?.map((p) => ({ name: p.name, records: p.records.filter((r) => r.kind !== 'other_training').map((r) => ({ kind: STAFF_RECORD_KIND[r.kind], doneOn: r.doneOn, state: r.state })) })) ?? null,
       chain: d.chain,
     };

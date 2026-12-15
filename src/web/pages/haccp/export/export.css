@@ -87,3 +87,22 @@
   .ins-entries td[data-label='Sofortmaßnahme']::before { content: 'Sofortmaßnahme: '; font-size: inherit; color: inherit; font-weight: 700; }
   .ins-entries td[data-label='Kürzel']::before { content: 'Kürzel '; color: var(--ink-3); font-size: inherit; font-weight: 400; }
 }
+
+/* ---------- Wave 2: site choice, paper form ---------- */
+.xp-sites { justify-self: start; }
+.xp-paper { max-width: 760px; }
+.xp-paper .btn { justify-self: start; }
+.xp-paperform { display: grid; gap: var(--s-4); }
+.xp-paperform .select { width: 100%; }
+.xp-units { border: 0; margin: 0; padding: 0; display: grid; gap: var(--s-2); min-width: 0; }
+.xp-paperform .btn-primary { width: 100%; }
+@media (max-width: 600px) {
+  .xp-paper .btn { width: 100%; }
+  .xp-sites { display: grid; grid-template-columns: 1fr; width: 100%; }
+}
+.ins-word { display: inline-flex; align-items: center; gap: var(--s-1); font-size: var(--text-sm); font-weight: 700; color: var(--ink-2); }
+.ins-word[data-done='true'] { color: var(--ok); }
+@media (max-width: 760px) {
+  .ins-entries td[data-label='Bemerkung'] { flex-basis: 100%; }
+  .ins-entries td[data-label='Bemerkung']::before { content: 'Bemerkung: '; font-size: inherit; color: inherit; font-weight: 700; }
+}

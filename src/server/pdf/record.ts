@@ -89,6 +89,8 @@ export function renderRecord(d: RecordDoc): Promise<Buffer> {
   const range = doc.bufferedPageRange();
   for (let i = range.start; i < range.start + range.count; i++) {
     doc.switchToPage(i);
+    // The footer sits inside the bottom margin; without this pdfkit would start a new page for it.
+    doc.page.margins.bottom = 0;
     const line = `${d.org} · ${d.title} · ${productLine}`;
     face(doc, 'text', line).fontSize(7.5).fillColor(C.muted).text(line, left, doc.page.height - mm(14), { width: width * 0.75, lineBreak: false, ellipsis: true });
     doc.font('text').text(`Seite ${i + 1} von ${range.count}`, left + width * 0.75, doc.page.height - mm(14), { width: width * 0.25, align: 'right', lineBreak: false });

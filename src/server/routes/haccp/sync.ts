@@ -188,10 +188,17 @@ export const syncRoutes: FastifyPluginAsyncZod = async (app) => {
           const due = await db.selectFrom('check_due').select('id').where('id', '=', item.entry.dueId).where('organization_id', '=', org).executeTakeFirst();
           if (!due) throw new Problem(404, 'due-not-found', 'Diese Kontrolle gibt es nicht mehr.');
         }
-        const { entry } = await recordEntry(db, actor, { ...item.entry, performer: station ? item.performer : null }, undefined, { fromSync: { skewMs, deviceId: req.body.deviceId, queuedAt: item.queuedAt } });
+        const { entry } = await recordEntry(db, actor, { ...item.entry, performer: station ? item.performer : null }, undefined, { fromSync: { skewMs, deviceId: req.body.deviceId, queuedAt: item.queuedAt, clientId } });
         await writeReceipt('recorded', entry.id);
         results.push({ clientId, status: 'recorded', entryId: entry.id });
       } catch (err) {
+        // A parallel request with the same item won the race (unique client_entry_id): answer with its entry.
+        const twin = item.kind === 'entry' ? await db.selectFrom('check_entry').select('id').where('organization_id', '=', org).where('client_entry_id', '=', clientId).executeTakeFirst() : undefined;
+        if (twin) {
+          await writeReceipt('recorded', twin.id);
+          results.push({ clientId, status: 'duplicate', entryId: twin.id });
+          continue;
+        }
         results.push(conflictOf(clientId, err));
       }
     }

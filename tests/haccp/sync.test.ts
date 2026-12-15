@@ -67,6 +67,18 @@ describe('POST /sync/entries', () => {
     expect(await ctx.db.selectFrom('sync_receipt').select('status').where('client_id', '=', bad.clientId).executeTakeFirst()).toBeUndefined();
   });
 
+  it('records an item once when the same batch arrives twice at the same moment', async () => {
+    const k = await wave2Org(ctx);
+    const items = [item(k), item(k, {}, { values: { temp: 5, door_seal_ok: true } })];
+    const [a, b] = await Promise.all([send(k, 'staff', items), send(k, 'staff', items)]);
+    expect([a.status, b.status]).toEqual([200, 200]);
+    const ids = (r: typeof a) => r.body.results.map((x: { entryId: string }) => x.entryId);
+    expect(ids(a)).toEqual(ids(b));
+    expect([...a.body.results, ...b.body.results].map((r: { status: string }) => r.status).sort()).toEqual(['duplicate', 'duplicate', 'recorded', 'recorded']);
+    const rows = await ctx.db.selectFrom('check_entry').select('client_entry_id').where('organization_id', '=', k.org).execute();
+    expect(rows.map((r) => r.client_entry_id).sort()).toEqual(items.map((i) => i.clientId).sort());
+  });
+
   it('answers duplicate for an item whose online try committed under the same key', async () => {
     const k = await wave2Org(ctx);
     const it1 = item(k);

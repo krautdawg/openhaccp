@@ -30,11 +30,15 @@ Das System MUSS (SHALL) einen Eintrag oder ein Überspringen, das ohne Netz oder
 - **THEN** lehnt die Erfassung weitere Einträge mit „Speicher voll – bitte online gehen“ ab
 
 ### Requirement: Übertragung mit Belegen
-Das System MUSS (SHALL) unter `POST /api/v1/sync/entries` bis zu 50 Einträge einer Warteschlange annehmen und jeden in einer eigenen Transaktion über denselben Schreibweg wie die Online-Erfassung speichern, mit Bewertung, Abweichung, Hash-Kette und Audit. Jede Kennung DARF höchstens einen Eintrag ergeben: ein erneut gesendeter Eintrag MUSS als `duplicate` mit dem vorhandenen Eintrag beantwortet werden. Das Ergebnis je Eintrag MUSS `recorded`, `duplicate`, `obsolete` oder `conflict` mit Fehlercode sein.
+Das System MUSS (SHALL) unter `POST /api/v1/sync/entries` bis zu 50 Einträge einer Warteschlange annehmen und jeden in einer eigenen Transaktion über denselben Schreibweg wie die Online-Erfassung speichern, mit Bewertung, Abweichung, Hash-Kette und Audit. Jede Kennung DARF höchstens einen Eintrag ergeben: ein erneut gesendeter Eintrag MUSS als `duplicate` mit dem vorhandenen Eintrag beantwortet werden, auch wenn zwei Anfragen mit derselben Kennung gleichzeitig ankommen; die Datenbank MUSS das mit einer eindeutigen Kennung je Organisation am Eintrag sichern. Das Ergebnis je Eintrag MUSS `recorded`, `duplicate`, `obsolete` oder `conflict` mit Fehlercode sein.
 
 #### Scenario: Verbindung reißt während der Übertragung
 - **WHEN** das Gerät dieselben 12 Einträge zweimal sendet, weil die erste Antwort nicht ankam
 - **THEN** gibt es genau 12 Einträge, und die zweite Antwort meldet 12-mal `duplicate`
+
+#### Scenario: Zwei Geräte-Tabs senden gleichzeitig
+- **WHEN** dieselbe Warteschlange mit zwei Einträgen im selben Moment zweimal gesendet wird
+- **THEN** gibt es genau zwei Einträge, und je Kennung meldet eine Antwort `recorded` und die andere `duplicate` mit demselben Eintrag
 
 ### Requirement: Gerätezeit und nachgetragen bei Offline-Einträgen
 Das System MUSS (SHALL) bei Offline-Einträgen die Messzeit des Geräts unverändert speichern, die Abweichung der Geräteuhr aus der beim Senden mitgeschickten Gerätezeit und der Serverzeit berechnen und am Eintrag speichern; die Regel „nachgetragen“ von `haccp-core` MUSS unverändert gelten. Eine Abweichung über 2 Minuten MUSS den Eintrag als „Gerätezeit weicht ab“ kennzeichnen; die Prüfung auf Messzeiten in der Zukunft MUSS die gemessene Abweichung berücksichtigen, die 30-Tage-Grenze nicht. Jeder Offline-Eintrag MUSS als „offline erfasst“ gekennzeichnet sein.

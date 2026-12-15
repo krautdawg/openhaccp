@@ -598,6 +598,8 @@ export interface CheckEntryTable {
   site_id: string | null;
   note: string | null;
   capture: Json<EntryCapture | null>;
+  /** The device's client id of a queued entry (unique per organisation); not part of the hash. */
+  client_entry_id: string | null;
 }
 
 /** How an entry of canonical form 2 was captured (design.md D2); null = online. Absent keys are left out. */

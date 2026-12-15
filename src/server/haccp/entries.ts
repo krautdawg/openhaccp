@@ -33,6 +33,8 @@ export interface FromSync {
   skewMs: number;
   deviceId: string;
   queuedAt: string;
+  /** The queue item's client id; the database refuses a second entry with it. */
+  clientId?: string;
 }
 
 export interface RecordOptions {
@@ -215,7 +217,7 @@ export async function recordEntry(db: Db, actor: Actor, input: EntryInput, corre
     const hash = chainHash(head.prevHash, row);
     const inserted = await tx
       .insertInto('check_entry')
-      .values({ ...row, recorded_by_label: performer.label.slice(0, 200), values: JSON.stringify(values), evaluation: JSON.stringify(ev), corrective_action: action ? JSON.stringify(action) : null, capture: capture ? JSON.stringify(capture) : null, prev_hash: head.prevHash, hash })
+      .values({ ...row, client_entry_id: sync?.clientId ?? null, recorded_by_label: performer.label.slice(0, 200), values: JSON.stringify(values), evaluation: JSON.stringify(ev), corrective_action: action ? JSON.stringify(action) : null, capture: capture ? JSON.stringify(capture) : null, prev_hash: head.prevHash, hash })
       .returningAll()
       .executeTakeFirstOrThrow()
       .catch((err: { constraint?: string }) => {

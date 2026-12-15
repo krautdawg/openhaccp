@@ -12,15 +12,19 @@ import { PageHead } from '../../../components/PageHead.tsx';
 import { Sheet } from '../../../components/Sheet.tsx';
 import { api, ApiError } from '../../../lib/api.ts';
 import { useTitle } from '../../../lib/useTitle.ts';
+import type { UiLang } from '../../../../shared/lang.ts';
+import { text, useText, useUiLang, type TextKey } from '../../../lang/index.ts';
 import '../team/team.css';
 
-const BASIS = 'Rückverfolgbarkeit eine Stufe zurück: Art. 18 VO (EG) 178/2002.';
-const errorText = (err: unknown) => (err instanceof ApiError ? [err.problem.title, err.problem.detail].filter(Boolean).join(' ') : 'Das hat nicht geklappt.');
-const when = (iso: string) => new Date(iso).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const loc = (lang: UiLang) => (lang === 'en' ? 'en-GB' : 'de-DE');
+const errorText = (err: unknown, lang: UiLang) => (err instanceof ApiError ? [err.problem.title, err.problem.detail].filter(Boolean).join(' ') : text(lang, 'haccp.common.failed'));
+const when = (iso: string, lang: UiLang) => new Date(iso).toLocaleString(loc(lang), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 /** Lieferanten: where the goods come from, offered in the goods-in check, with each supplier's deliveries. */
 export function SuppliersPage({ me }: { me: Me }) {
-  useTitle('Lieferanten');
+  const tx = useText();
+  const { lang } = useUiLang();
+  useTitle(tx('haccp.sup.title'));
   const navigate = useNavigate();
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
@@ -40,28 +44,28 @@ export function SuppliersPage({ me }: { me: Me }) {
   return (
     <div className="page">
       <PageHead
-        title="Lieferanten"
-        intro={<>Von wem Deine Ware kommt. Beim Wareneingang wählst Du den Lieferanten aus dieser Liste. {BASIS}</>}
-        actions={canWrite && <button className="btn btn-primary" onClick={() => setCreating(true)}><Plus size={18} aria-hidden /> Neuer Lieferant</button>}
+        title={tx('haccp.sup.title')}
+        intro={`${tx('haccp.sup.intro')} ${tx('haccp.sup.basis')}`}
+        actions={canWrite && <button className="btn btn-primary" onClick={() => setCreating(true)}><Plus size={18} aria-hidden /> {tx('haccp.sup.new')}</button>}
       />
       <div className="toolbar">
         <label className="search">
           <Search size={16} aria-hidden />
-          <span className="sr-only">Suchen</span>
-          <input className="input" type="search" placeholder="Name, Ware oder Ort" defaultValue={q} onChange={(e) => set('q', e.target.value.trim())} />
+          <span className="sr-only">{tx('haccp.team.search')}</span>
+          <input className="input" type="search" placeholder={tx('haccp.sup.searchPh')} defaultValue={q} onChange={(e) => set('q', e.target.value.trim())} />
         </label>
-        <div className="segmented" role="group" aria-label="Status">
-          <button aria-pressed={!archived} onClick={() => set('status', '')}>Aktuell</button>
-          <button aria-pressed={archived} onClick={() => set('status', 'archiv')}>Archiv</button>
+        <div className="segmented" role="group" aria-label={tx('haccp.dev.status')}>
+          <button aria-pressed={!archived} onClick={() => set('status', '')}>{tx('haccp.sup.current')}</button>
+          <button aria-pressed={archived} onClick={() => set('status', 'archiv')}>{tx('haccp.sup.archive')}</button>
         </div>
       </div>
-      {list.error && <div className="alert alert-error" role="alert">{errorText(list.error)}</div>}
+      {list.error && <div className="alert alert-error" role="alert">{errorText(list.error, lang)}</div>}
       {list.data && items.length === 0 ? (
-        <EmptyState icon={Truck} title={q ? 'Kein Lieferant gefunden.' : archived ? 'Nichts im Archiv.' : 'Noch keine Lieferanten.'} action={canWrite && !q && !archived && <button className="btn btn-primary" onClick={() => setCreating(true)}><Plus size={18} aria-hidden /> Ersten Lieferanten anlegen</button>}>
-          {q ? 'Prüf die Schreibweise oder such nach der Ware.' : archived ? 'Archivierte Lieferanten stehen hier. Alte Wareneingänge zeigen sie weiter mit Namen.' : 'Leg an, wer Dir liefert: Großhandel, Bäckerei, Metzgerei, Hof. Dann wählt Dein Team ihn beim Wareneingang aus.'}
+        <EmptyState icon={Truck} title={tx(q ? 'haccp.sup.noneFound' : archived ? 'haccp.sup.archiveEmpty' : 'haccp.sup.empty')} action={canWrite && !q && !archived && <button className="btn btn-primary" onClick={() => setCreating(true)}><Plus size={18} aria-hidden /> {tx('haccp.sup.first')}</button>}>
+          {tx(q ? 'haccp.sup.noneFoundHint' : archived ? 'haccp.sup.archiveHint' : 'haccp.sup.emptyHint')}
         </EmptyState>
       ) : (
-        <ul className="roster" aria-label="Lieferanten">
+        <ul className="roster" aria-label={tx('haccp.sup.title')}>
           {items.map((s) => (
             <li key={s.id}>
               <button className="roster-row" aria-current={s.id === id || undefined} data-inactive={s.archivedAt ? true : undefined} onClick={() => go(s.id)} style={{ gridTemplateColumns: 'minmax(0, 1fr) auto', minHeight: 'var(--s-8)' }}>
@@ -77,7 +81,7 @@ export function SuppliersPage({ me }: { me: Me }) {
         </ul>
       )}
       {creating && (
-        <Sheet title="Neuer Lieferant" open onClose={() => setCreating(false)}>
+        <Sheet title={tx('haccp.sup.new')} open onClose={() => setCreating(false)}>
           <SupplierForm onSaved={(s) => { setCreating(false); go(s.id); }} onCancel={() => setCreating(false)} />
         </Sheet>
       )}
@@ -86,18 +90,20 @@ export function SuppliersPage({ me }: { me: Me }) {
   );
 }
 
-const FIELDS: [keyof Supplier, string, Partial<{ type: string; inputMode: 'numeric' | 'tel' | 'email'; autoComplete: string; max: number }>][] = [
-  ['street', 'Straße und Hausnummer', { max: 200 }],
-  ['postalCode', 'PLZ', { inputMode: 'numeric', max: 20 }],
-  ['city', 'Ort', { max: 100 }],
-  ['contactName', 'Ansprechpartner:in', { max: 120 }],
-  ['phone', 'Telefon', { type: 'tel', max: 60 }],
-  ['email', 'E-Mail', { type: 'email', max: 200 }],
-  ['approvalNumber', 'Identitätskennzeichen', { max: 60 }],
+const FIELDS: [keyof Supplier, TextKey, Partial<{ type: string; inputMode: 'numeric' | 'tel' | 'email'; autoComplete: string; max: number }>][] = [
+  ['street', 'haccp.sup.f.street', { max: 200 }],
+  ['postalCode', 'haccp.sup.f.postalCode', { inputMode: 'numeric', max: 20 }],
+  ['city', 'haccp.sup.f.city', { max: 100 }],
+  ['contactName', 'haccp.sup.f.contactName', { max: 120 }],
+  ['phone', 'haccp.sup.f.phone', { type: 'tel', max: 60 }],
+  ['email', 'haccp.sup.f.email', { type: 'email', max: 200 }],
+  ['approvalNumber', 'haccp.sup.f.approvalNumber', { max: 60 }],
 ];
 
 function SupplierForm({ s, onSaved, onCancel }: { s?: Supplier; onSaved: (s: Supplier) => unknown; onCancel?: () => void }) {
   const qc = useQueryClient();
+  const tx = useText();
+  const { lang } = useUiLang();
   const [error, setError] = useState<ApiError>();
   const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -120,22 +126,22 @@ function SupplierForm({ s, onSaved, onCancel }: { s?: Supplier; onSaved: (s: Sup
     }
   }
   return (
-    <form key={s?.version} className="form" noValidate onSubmit={(e) => void submit(e)} aria-label={s ? 'Lieferant ändern' : 'Neuer Lieferant'}>
-      {error && !error.problem.errors && <div className="alert alert-error" role="alert">{errorText(error)}</div>}
-      <Field label="Name" name="name" defaultValue={s?.name ?? ''} maxLength={200} autoFocus={!s} error={error?.fieldError('name')} />
+    <form key={s?.version} className="form" noValidate onSubmit={(e) => void submit(e)} aria-label={tx(s ? 'haccp.sup.edit' : 'haccp.sup.new')}>
+      {error && !error.problem.errors && <div className="alert alert-error" role="alert">{errorText(error, lang)}</div>}
+      <Field label={tx('haccp.common.name')} name="name" defaultValue={s?.name ?? ''} maxLength={200} autoFocus={!s} error={error?.fieldError('name')} />
       <div className="field">
-        <label htmlFor={`products-${s?.id ?? 'new'}`}>Was liefert er? (optional)</label>
-        <textarea id={`products-${s?.id ?? 'new'}`} name="products" className="input textarea" style={{ minHeight: 72 }} maxLength={1000} defaultValue={s?.products ?? ''} placeholder="z. B. Molkereiprodukte, Eier" />
+        <label htmlFor={`products-${s?.id ?? 'new'}`}>{tx('haccp.sup.products')}</label>
+        <textarea id={`products-${s?.id ?? 'new'}`} name="products" className="input textarea" style={{ minHeight: 72 }} maxLength={1000} defaultValue={s?.products ?? ''} placeholder={tx('haccp.sup.productsPh')} />
       </div>
       <div className="form-row">
         {FIELDS.map(([k, label, o]) => (
-          <Field key={k} label={`${label} (optional)`} name={k} type={o.type ?? 'text'} inputMode={o.inputMode} maxLength={o.max} defaultValue={(s?.[k] as string | null) ?? ''} hint={k === 'approvalNumber' ? 'Bei Fleisch, Fisch, Milch und Eiern: das ovale Zeichen auf der Ware.' : undefined} error={error?.fieldError(k)} />
+          <Field key={k} label={tx('haccp.team.optional', { label: tx(label) })} name={k} type={o.type ?? 'text'} inputMode={o.inputMode} maxLength={o.max} defaultValue={(s?.[k] as string | null) ?? ''} hint={k === 'approvalNumber' ? tx('haccp.sup.approvalHint') : undefined} error={error?.fieldError(k)} />
         ))}
       </div>
-      <Field label="Notiz (optional)" name="note" maxLength={1000} defaultValue={s?.note ?? ''} />
+      <Field label={tx('haccp.common.optionalNote')} name="note" maxLength={1000} defaultValue={s?.note ?? ''} />
       <div className="actions-row" style={{ marginTop: 0 }}>
-        <button className="btn btn-primary" disabled={busy}>{s ? 'Änderungen speichern' : 'Anlegen'}</button>
-        {onCancel && <button type="button" className="btn btn-ghost" onClick={onCancel}>Abbrechen</button>}
+        <button className="btn btn-primary" disabled={busy}>{tx(s ? 'haccp.sup.saveChanges' : 'haccp.team.create')}</button>
+        {onCancel && <button type="button" className="btn btn-ghost" onClick={onCancel}>{tx('haccp.common.cancel')}</button>}
       </div>
     </form>
   );
@@ -143,6 +149,8 @@ function SupplierForm({ s, onSaved, onCancel }: { s?: Supplier; onSaved: (s: Sup
 
 function SupplierSheet({ id, canWrite, onClose }: { id: string | null; canWrite: boolean; onClose: () => void }) {
   const qc = useQueryClient();
+  const tx = useText();
+  const { lang } = useUiLang();
   const detail = useQuery({ queryKey: ['supplier', id], queryFn: () => api<{ supplier: Supplier; entries: Entry[] }>(`/suppliers/${id}`), enabled: !!id });
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string>();
@@ -153,51 +161,51 @@ function SupplierSheet({ id, canWrite, onClose }: { id: string | null; canWrite:
       await api(`/suppliers/${id}/archive`, { method: 'POST' });
       await Promise.all([qc.invalidateQueries({ queryKey: ['suppliers'] }), qc.invalidateQueries({ queryKey: ['supplier', id] })]);
     } catch (err) {
-      setError(errorText(err));
+      setError(errorText(err, lang));
     }
   }
-  const footer = s && canWrite && !s.archivedAt ? <button type="button" className="btn btn-ghost" onClick={() => void archive()}>Archivieren</button> : undefined;
+  const footer = s && canWrite && !s.archivedAt ? <button type="button" className="btn btn-ghost" onClick={() => void archive()}>{tx('haccp.common.archive')}</button> : undefined;
   return (
-    <Sheet title={s?.name ?? 'Lieferant'} open={!!id} onClose={() => { setEditing(false); onClose(); }} footer={footer}>
-      {detail.error && <div className="alert alert-error" role="alert">{errorText(detail.error)}</div>}
+    <Sheet title={s?.name ?? tx('haccp.sup.supplier')} open={!!id} onClose={() => { setEditing(false); onClose(); }} footer={footer}>
+      {detail.error && <div className="alert alert-error" role="alert">{errorText(detail.error, lang)}</div>}
       {error && <div className="alert alert-error" role="alert">{error}</div>}
       {!s && !detail.error && <div className="skeleton" style={{ width: '60%' }} />}
       {s && (
         <>
-          {s.archivedAt && <div className="alert alert-warn" role="status" style={{ marginBottom: 'var(--s-4)' }}>Archiviert am {new Date(s.archivedAt).toLocaleDateString('de-DE')}. Beim Wareneingang nicht mehr wählbar.</div>}
+          {s.archivedAt && <div className="alert alert-warn" role="status" style={{ marginBottom: 'var(--s-4)' }}>{tx('haccp.sup.archivedOn', { date: new Date(s.archivedAt).toLocaleDateString(loc(lang)) })}</div>}
           <section className="sheet-section">
             {editing ? (
               <SupplierForm s={s} onSaved={() => setEditing(false)} onCancel={() => setEditing(false)} />
             ) : (
               <>
                 <dl className="facts">
-                  {s.products && <><dt>Liefert</dt><dd>{s.products}</dd></>}
-                  {(s.street || s.city) && <><dt>Anschrift</dt><dd>{[s.street, [s.postalCode, s.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</dd></>}
-                  {s.contactName && <><dt>Ansprechpartner:in</dt><dd>{s.contactName}</dd></>}
-                  {s.phone && <><dt>Telefon</dt><dd><a href={`tel:${s.phone.replace(/\s/g, '')}`}>{s.phone}</a></dd></>}
-                  {s.email && <><dt>E-Mail</dt><dd><a href={`mailto:${s.email}`}>{s.email}</a></dd></>}
-                  {s.approvalNumber && <><dt>Identitätskennzeichen</dt><dd>{s.approvalNumber}</dd></>}
-                  {s.note && <><dt>Notiz</dt><dd>{s.note}</dd></>}
+                  {s.products && <><dt>{tx('haccp.sup.delivers')}</dt><dd>{s.products}</dd></>}
+                  {(s.street || s.city) && <><dt>{tx('haccp.sup.address')}</dt><dd>{[s.street, [s.postalCode, s.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</dd></>}
+                  {s.contactName && <><dt>{tx('haccp.sup.f.contactName')}</dt><dd>{s.contactName}</dd></>}
+                  {s.phone && <><dt>{tx('haccp.sup.f.phone')}</dt><dd><a href={`tel:${s.phone.replace(/\s/g, '')}`}>{s.phone}</a></dd></>}
+                  {s.email && <><dt>{tx('haccp.sup.f.email')}</dt><dd><a href={`mailto:${s.email}`}>{s.email}</a></dd></>}
+                  {s.approvalNumber && <><dt>{tx('haccp.sup.f.approvalNumber')}</dt><dd>{s.approvalNumber}</dd></>}
+                  {s.note && <><dt>{tx('haccp.sup.note')}</dt><dd>{s.note}</dd></>}
                 </dl>
-                {canWrite && !s.archivedAt && <div className="actions-row"><button className="btn" onClick={() => setEditing(true)}>Angaben ändern</button></div>}
+                {canWrite && !s.archivedAt && <div className="actions-row"><button className="btn" onClick={() => setEditing(true)}>{tx('haccp.sup.editDetails')}</button></div>}
               </>
             )}
           </section>
           <section className="sheet-section" aria-labelledby="goods-head">
-            <h3 id="goods-head">Wareneingänge</h3>
+            <h3 id="goods-head">{tx('haccp.sup.goodsIn')}</h3>
             {detail.data!.entries.length === 0 ? (
-              <p className="muted">Noch kein Wareneingang von diesem Lieferanten. Er erscheint hier, sobald jemand ihn beim Wareneingang auswählt.</p>
+              <p className="muted">{tx('haccp.sup.noGoods')}</p>
             ) : (
               <ul className="goods-list">
                 {detail.data!.entries.map((e) => (
                   <li key={e.id}>
-                    <span><time dateTime={e.performedAt}>{when(e.performedAt)}</time> · {e.performerLabel}{e.late && ' · nachgetragen'}</span>
+                    <span><time dateTime={e.performedAt}>{when(e.performedAt, lang)}</time> · {e.performerLabel}{e.late && tx('haccp.sup.late')}</span>
                     <StatusPill status={e.outcome === 'deviation' ? 'deviation' : 'ok'} />
                   </li>
                 ))}
               </ul>
             )}
-            <p className="meta" style={{ marginTop: 'var(--s-3)' }}>Die letzten 50. {BASIS}</p>
+            <p className="meta" style={{ marginTop: 'var(--s-3)' }}>{tx('haccp.sup.last50')} {tx('haccp.sup.basis')}</p>
           </section>
         </>
       )}

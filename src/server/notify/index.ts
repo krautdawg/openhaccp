@@ -4,6 +4,10 @@ import { BRAND } from '../../shared/brand.ts';
 import { formatDate, formatTemp, initialsOf } from '../../shared/haccp/format.ts';
 import { STAFF_RECORD_KIND, type NotificationKindKey } from '../../shared/haccp/labels.ts';
 import { textToHtml } from '../../shared/mail.ts';
+
+/** The HTML part: "Label: URL" lines become a link on the label, so long tokens do not stretch a phone screen. */
+export const mailHtml = (text: string) =>
+  `<div style="max-width:40em;overflow-wrap:anywhere">${textToHtml(text).replace(/([^>\n:]+): <a href="([^"]+)">\2<\/a>/g, '<a href="$2">$1</a>')}</div>`;
 import { blindIndex } from '../crypto.ts';
 import type { Db } from '../db.ts';
 import { addDays, isClosed, loadClosedDays, localDay, zonedInstant } from '../haccp/due.ts';
@@ -434,7 +438,7 @@ export async function sendNotifications(db: Db, now = new Date()): Promise<{ sen
     const text = `${n.body}\n\n--\n${BRAND.name} · ${n.name}\nEinstellungen: ${base}/einstellungen/benachrichtigungen\nDiese E-Mails abbestellen: ${base}/benachrichtigungen/abmelden?t=${unsubscribeTokenOf(n.id)}`;
     const sender = senderOf(n);
     try {
-      await mailer().sendMail({ from: { name: sender.name, address: sender.address }, replyTo: sender.replyTo ?? undefined, to: r.email, subject: n.subject, text, html: textToHtml(text) });
+      await mailer().sendMail({ from: { name: sender.name, address: sender.address }, replyTo: sender.replyTo ?? undefined, to: r.email, subject: n.subject, text, html: mailHtml(text) });
       await db.updateTable('notification').set({ status: 'sent', sent_at: new Date(), error: null }).where('id', '=', id).execute();
       sent++;
     } catch (err) {
@@ -456,5 +460,5 @@ export async function sendTestMail(db: Db, userId: string) {
   const u = await db.selectFrom('app_user as u').innerJoin('organization as o', 'o.id', 'u.organization_id').select(['u.email', 'o.name', 'o.hostname', 'o.mail_from_name', 'o.mail_from_address', 'o.mail_reply_to']).where('u.id', '=', userId).executeTakeFirstOrThrow();
   const sender = senderOf(u);
   const text = `Diese Test-E-Mail kommt von ${BRAND.name} (${u.name}).\n\nWenn Du sie liest, kommen Meldungen zu Abweichungen, Erinnerungen und der Tagesbericht bei Dir an. Landet sie im Spam, markier sie als „Kein Spam“.\n\nEinstellungen: ${baseUrlOf(u)}/einstellungen/benachrichtigungen`;
-  await mailer().sendMail({ from: { name: sender.name, address: sender.address }, replyTo: sender.replyTo ?? undefined, to: u.email, subject: `Test-E-Mail von ${BRAND.name}`, text, html: textToHtml(text) });
+  await mailer().sendMail({ from: { name: sender.name, address: sender.address }, replyTo: sender.replyTo ?? undefined, to: u.email, subject: `Test-E-Mail von ${BRAND.name}`, text, html: mailHtml(text) });
 }

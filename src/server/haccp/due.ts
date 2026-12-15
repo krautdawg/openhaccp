@@ -27,18 +27,18 @@ function offsetMinutes(at: Date, timeZone: string) {
 }
 
 /**
- * The instant of a wall-clock time on a day in a time zone (DST-safe). A time that does not exist (spring gap) maps to
- * the first instant after it; a repeated time (autumn) maps to its first occurrence.
+ * The instant of a wall-clock time on a day in a time zone (DST-safe). A time that does not exist (spring gap) moves
+ * forward by the gap (02:30 → 03:30, like Temporal's "compatible"); a repeated time (autumn) maps to its first occurrence.
  */
 export function zonedInstant(day: string, time: string, timeZone: string): Date {
   const [y, m, d] = day.split('-').map(Number) as [number, number, number];
   const [h, mi] = time.split(':').map(Number) as [number, number];
   const wall = Date.UTC(y, m - 1, d, h, mi);
-  // Two passes settle the offset; the earlier candidate wins for repeated hours.
-  const first = wall - offsetMinutes(new Date(wall), timeZone) * 60_000;
-  const second = wall - offsetMinutes(new Date(first), timeZone) * 60_000;
-  const candidates = [first, second].filter((t) => wallOf(new Date(t), timeZone) === `${day} ${time}`).sort((a, b) => a - b);
-  return new Date(candidates[0] ?? Math.max(first, second));
+  // The offsets a day before and after cover both sides of a transition (zones change at most once a day).
+  const before = wall - offsetMinutes(new Date(wall - 86_400_000), timeZone) * 60_000;
+  const after = wall - offsetMinutes(new Date(wall + 86_400_000), timeZone) * 60_000;
+  const candidates = [before, after].filter((t) => wallOf(new Date(t), timeZone) === `${day} ${time}`).sort((a, b) => a - b);
+  return new Date(candidates[0] ?? before);
 }
 const wallOf = (at: Date, timeZone: string) => new Intl.DateTimeFormat('sv-SE', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
 

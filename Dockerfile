@@ -6,8 +6,9 @@ RUN npm ci
 COPY . .
 RUN npm run build && npm prune --omit=dev
 
-# The exact source of the built commit for GET /source (AGPL-3.0 section 13). Needs .git in the build context;
-# without it (a build from a tarball) the image simply has no archive and /source answers 404.
+# The exact source of the built commit for GET /source (AGPL-3.0 section 13): `git archive` when the build context has
+# .git. Without it (Coolify deletes .git before it builds; a build from a tarball) the build context is that source, so
+# it is packed as it is, minus what .dockerignore keeps out; the commit then comes from GIT_SHA or SOURCE_COMMIT at run time.
 FROM alpine:3 AS source
 RUN apk add --no-cache git
 WORKDIR /repo
@@ -15,6 +16,8 @@ COPY . .
 RUN mkdir -p /out && if [ -d .git ]; then \
       git -c safe.directory='*' archive --format=tar.gz -o /out/source.tar.gz HEAD && \
       git -c safe.directory='*' rev-parse HEAD > /out/GIT_SHA; \
+    else \
+      tar -czf /out/source.tar.gz --exclude=./.env . ; \
     fi
 
 FROM node:24-slim

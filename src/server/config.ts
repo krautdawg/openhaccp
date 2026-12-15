@@ -59,8 +59,8 @@ export const config = {
   hostedSignupUrl: env.HOSTED_SIGNUP_URL ?? '',
   /** Source archive of the running version (AGPL-3.0 section 13), written by the Dockerfile; absent in development. */
   sourceArchive: env.SOURCE_ARCHIVE ?? fileURLToPath(new URL('../../source/source.tar.gz', import.meta.url)),
-  /** Commit of the running version: GIT_SHA, else the file the Dockerfile wrote next to the archive; empty = unknown. */
-  gitSha: env.GIT_SHA || readOptional(fileURLToPath(new URL('../../source/GIT_SHA', import.meta.url))),
+  /** Commit of the running version: GIT_SHA, else SOURCE_COMMIT (Coolify sets it), else the file the Dockerfile wrote next to the archive; empty = unknown. */
+  gitSha: env.GIT_SHA || env.SOURCE_COMMIT || readOptional(fileURLToPath(new URL('../../source/GIT_SHA', import.meta.url))),
   /** Managed hosting: the most mails per minute any one organisation may send through the shared server. */
   mailPerMinuteMax: Number(env.MAIL_PER_MINUTE_MAX ?? 60),
 };

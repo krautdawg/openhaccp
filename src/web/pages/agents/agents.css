@@ -1,0 +1,52 @@
+/* Agenten (settings) and Verbinden (consent): tokens only. An agent is a ticket on the rail: paper on tile, its call
+   log printed below like a receipt. No shadows, no rounded cards. */
+.ag { display: grid; gap: var(--s-6); max-width: 64rem; }
+.ag h3 { font-family: var(--font-display); font-stretch: var(--display-stretch); font-size: var(--text-lg); margin: 0 0 var(--s-2); }
+.ag-lead { color: var(--ink-2); max-width: 65ch; margin: 0 0 var(--s-3); }
+
+.ag-address { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); align-items: stretch; }
+.ag-address output { display: flex; align-items: center; min-height: var(--control-h); padding: 0 var(--s-3); background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: var(--radius-control); font-family: var(--font-mono); font-size: var(--text-sm); overflow-wrap: anywhere; user-select: all; }
+.ag-code { margin: var(--s-3) 0 0; padding: var(--s-3); background: var(--surface-sunk); border-radius: var(--radius); font-family: var(--font-mono); font-size: var(--text-xs); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ag-code-label { font-size: var(--text-xs); font-weight: 700; color: var(--ink-2); margin-top: var(--s-3); }
+
+.ag-choice { border: 0; padding: 0; margin: 0; display: grid; gap: var(--s-2); }
+.ag-choice legend { font-size: var(--text-sm); font-weight: 700; margin-bottom: var(--s-1); padding: 0; }
+.ag-option { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: var(--s-3); align-items: start; min-height: 48px; padding: var(--s-3); background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius-control); cursor: pointer; }
+.ag-option:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.ag-option input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--accent); }
+.ag-option strong { display: block; }
+.ag-option span span { display: block; font-size: var(--text-sm); color: var(--ink-2); }
+.ag-modules { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0 var(--s-4); }
+
+.ag-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.ag-ticket { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s-4); }
+.ag-ticket[data-live='false'] { background: transparent; }
+.ag-ticket-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--s-3); }
+.ag-ticket-name { font-weight: 700; font-size: var(--text-md); overflow-wrap: anywhere; }
+.ag-tags { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-2); margin-top: var(--s-1); }
+.ag-meta { font-size: var(--text-sm); color: var(--ink-2); margin-top: var(--s-2); font-variant-numeric: tabular-nums; }
+.ag-ticket .btn { min-height: 48px; }
+
+/* The receipt: dashed tear line, one call per line, word plus code for the result (never colour alone). */
+.ag-log { list-style: none; margin: var(--s-3) 0 0; padding: var(--s-3) 0 0; border-top: 1px dashed var(--line-strong); display: grid; gap: var(--s-1); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.ag-log li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--s-3); }
+.ag-log-op { font-family: var(--font-mono); overflow-wrap: anywhere; }
+.ag-log-result { font-weight: 700; white-space: nowrap; }
+.ag-log-result[data-state='failed'] { color: var(--danger); }
+.ag-log-meta { grid-column: 1 / -1; color: var(--ink-3); }
+@media (min-width: 700px) {
+  .ag-log li { grid-template-columns: minmax(0, 1fr) auto 12rem; }
+  .ag-log-meta { grid-column: auto; text-align: right; }
+}
+
+.ag-past summary { cursor: pointer; font-weight: 700; min-height: 48px; display: flex; align-items: center; }
+
+/* Consent: one decision, the thumb button at the bottom. */
+.ag-consent { max-width: 36rem; display: grid; gap: var(--s-4); }
+.ag-consent .uri { font-family: var(--font-mono); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.ag-consent .meta { font-size: var(--text-sm); color: var(--ink-2); }
+
+@media (min-width: 600px) { .ag-address { grid-template-columns: minmax(0, 1fr) auto; } }
+.ag form.inline-form { max-width: 44rem; }
+@media (min-width: 700px) { .ag-choice:has(.ag-option) { grid-template-columns: 1fr 1fr; } .ag-choice legend { grid-column: 1 / -1; } }
+@media (max-width: 860px) { .page:has(> .ag-consent) { padding: var(--s-5) var(--s-4) var(--s-8); } }

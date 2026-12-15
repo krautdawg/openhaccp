@@ -13,7 +13,7 @@ export const systemRoutes: FastifyPluginAsyncZod = async (app) => {
     return { ok: true };
   });
 
-  app.get('/config', { schema: { security: [], tags: ['system'], summary: 'Öffentliche Einstellungen der Instanz', response: { 200: z.object({ demo: z.boolean(), demoLogins: z.array(z.object({ role: z.string(), hint: z.string(), email: z.string(), password: z.string() })).nullable(), demoResetHours: z.number().nullable(), language: z.enum(UI_LANGS), languages: z.array(z.enum(UI_LANGS)), operator: z.object({ line: z.string(), imprintUrl: z.string(), privacyUrl: z.string(), sourceUrl: z.string(), contactUrl: z.string() }) }) } } }, (req) => ({
+  app.get('/config', { schema: { security: [], tags: ['system'], summary: 'Öffentliche Einstellungen der Instanz', response: { 200: z.object({ demo: z.boolean(), demoLogins: z.array(z.object({ role: z.string(), hint: z.string(), email: z.string(), password: z.string() })).nullable(), demoResetHours: z.number().nullable(), language: z.enum(UI_LANGS), languages: z.array(z.enum(UI_LANGS)), operator: z.object({ line: z.string(), imprintUrl: z.string(), privacyUrl: z.string(), sourceUrl: z.string(), sourceArchiveUrl: z.string(), contactUrl: z.string() }) }) } } }, (req) => ({
     demo: config.demoMode,
     demoLogins: config.demoMode ? demoLogins(requestLang(req)) : null,
     // How often the demo starts afresh (0: never), for the demo's sign-in page.

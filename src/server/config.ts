@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { BRAND } from '../shared/brand.ts';
 const env = process.env;
@@ -54,11 +55,18 @@ export const config = {
   oidcTrustMfa: env.OIDC_TRUST_MFA === 'true',
   oidcMfaAmr: (env.OIDC_MFA_AMR || 'mfa').split(',').map((s) => s.trim()).filter(Boolean),
   oidcMfaAcr: (env.OIDC_MFA_ACR ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+  /** Sign-up page of a hosted edition; set, the landing page offers the trial there instead of "Interesse melden". */
+  hostedSignupUrl: env.HOSTED_SIGNUP_URL ?? '',
+  /** Source archive of the running version (AGPL-3.0 section 13), written by the Dockerfile; absent in development. */
+  sourceArchive: env.SOURCE_ARCHIVE ?? fileURLToPath(new URL('../../source/source.tar.gz', import.meta.url)),
+  /** Commit of the running version: GIT_SHA, else the file the Dockerfile wrote next to the archive; empty = unknown. */
+  gitSha: env.GIT_SHA || readOptional(fileURLToPath(new URL('../../source/GIT_SHA', import.meta.url))),
   /** Managed hosting: the most mails per minute any one organisation may send through the shared server. */
   mailPerMinuteMax: Number(env.MAIL_PER_MINUTE_MAX ?? 60),
 };
 if (config.multiTenant && config.operatorToken.length < 32) throw new Error('MULTI_TENANT=true braucht OPERATOR_TOKEN mit mindestens 32 Zeichen.');
 if (config.multiTenant && config.oidcTrustMfa) throw new Error('OIDC_TRUST_MFA gilt nur für eine Organisation: Mit MULTI_TENANT richtet jede Organisation ihren eigenen Anbieter ein.');
+if (config.hostedSignupUrl && !/^https?:\/\//.test(config.hostedSignupUrl)) throw new Error('HOSTED_SIGNUP_URL muss eine http- oder https-Adresse sein.');
 if (config.multiTenant && config.demoMode) throw new Error('DEMO_MODE und MULTI_TENANT schließen sich aus.');
 
 /** Whole hours between demo resets, 0 to switch them off; anything else stops the start (a typo must not mean "never"). */
@@ -66,4 +74,12 @@ export function demoResetHours(v: string | undefined) {
   if (v === undefined || v === '') return 24;
   if (!/^\d+$/.test(v.trim()) || Number(v) > 24 * 24) throw new Error(`DEMO_RESET_HOURS muss eine ganze Zahl von 0 bis 576 sein, nicht „${v}“.`);
   return Number(v);
+}
+
+function readOptional(path: string) {
+  try {
+    return readFileSync(path, 'utf8').trim();
+  } catch {
+    return '';
+  }
 }

@@ -17,6 +17,7 @@ export function LegalFooter({ className }: { className?: string }) {
         {o.imprintUrl && <a href={o.imprintUrl}>{tx('legal.imprint')}</a>}
         {o.privacyUrl && <a href={o.privacyUrl}>{tx('legal.privacy')}</a>}
         <a href={o.sourceUrl}>{tx('legal.source')}</a>
+        {o.sourceArchiveUrl && <a href={o.sourceArchiveUrl}>{tx('legal.sourceArchive')}</a>}
       </nav>
     </footer>
   );

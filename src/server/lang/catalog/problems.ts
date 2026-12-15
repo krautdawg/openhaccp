@@ -18,6 +18,8 @@ export const PROBLEM_TEXTS: readonly (readonly [string, string])[] = [
   ['Diese Angaben kollidieren mit einem vorhandenen Eintrag.', 'This clashes with an existing entry.'],
   ['Darauf bauen noch andere Daten auf.', 'Other data still depends on this.'],
   ['Da ist etwas schiefgegangen.', 'Something went wrong.'],
+  ['Diese Installation hat kein Quellarchiv.', 'This installation has no source archive.'],
+  ['Das Archiv entsteht beim Bau des Docker-Images. Den Quellcode gibt es unter {url}.', 'The archive is made when the Docker image is built. The source code is at {url}.'],
   ['Zu viele Anfragen.', 'Too many requests.'],
   ['Schreibende Anfragen brauchen einen JSON-Body (Content-Type: application/json).', 'Requests that write need a JSON body (Content-Type: application/json).'],
   ['Anfragen von fremden Seiten werden abgelehnt.', 'Requests from other sites are refused.'],

@@ -12,6 +12,7 @@ const de = {
   'legal.imprint': 'Impressum',
   'legal.privacy': 'Datenschutz',
   'legal.source': 'Quellcode (AGPL-3.0)',
+  'legal.sourceArchive': 'Quellcode dieser Version',
 } as const;
 
 const en: Record<keyof typeof de, string> = {
@@ -23,6 +24,7 @@ const en: Record<keyof typeof de, string> = {
   'legal.imprint': 'Legal notice',
   'legal.privacy': 'Privacy',
   'legal.source': 'Source code (AGPL-3.0)',
+  'legal.sourceArchive': 'Source code of this version',
 };
 
 export const core = { de, en };

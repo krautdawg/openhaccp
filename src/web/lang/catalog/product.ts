@@ -1199,6 +1199,21 @@ const de = {
   'haccp.al.newVersionHint': "Die neue Fassung startet mit den Angaben der letzten. Ändere, was sich am Rezept oder bei der Zutat geändert hat.",
   'haccp.al.whatChanged': "Was hat sich geändert? (optional)",
   'haccp.al.saveVersion': "Fassung speichern",
+  'haccp.today.title': "Heute",
+  'haccp.al.short.gluten': "Gluten",
+  'haccp.al.short.crustaceans': "Krebs­tiere",
+  'haccp.al.short.eggs': "Eier",
+  'haccp.al.short.fish': "Fisch",
+  'haccp.al.short.peanuts': "Erd­nüsse",
+  'haccp.al.short.soy': "Soja",
+  'haccp.al.short.milk': "Milch",
+  'haccp.al.short.nuts': "Schalen­früchte",
+  'haccp.al.short.celery': "Sel­lerie",
+  'haccp.al.short.mustard': "Senf",
+  'haccp.al.short.sesame': "Sesam",
+  'haccp.al.short.sulphites': "Sulfite",
+  'haccp.al.short.lupin': "Lupi­nen",
+  'haccp.al.short.molluscs': "Weich­tiere",
   // @de-end
 } as const;
 
@@ -2397,6 +2412,21 @@ const en: Record<keyof typeof de, string> = {
   'haccp.al.newVersionHint': "The new version starts with the details of the last one. Change what has changed in the recipe or the ingredients.",
   'haccp.al.whatChanged': "What has changed? (optional)",
   'haccp.al.saveVersion': "Save version",
+  'haccp.today.title': "Today",
+  'haccp.al.short.gluten': "Gluten",
+  'haccp.al.short.crustaceans': "Crusta­ceans",
+  'haccp.al.short.eggs': "Eggs",
+  'haccp.al.short.fish': "Fish",
+  'haccp.al.short.peanuts': "Pea­nuts",
+  'haccp.al.short.soy': "Soya",
+  'haccp.al.short.milk': "Milk",
+  'haccp.al.short.nuts': "Tree nuts",
+  'haccp.al.short.celery': "Cel­ery",
+  'haccp.al.short.mustard': "Mus­tard",
+  'haccp.al.short.sesame': "Sesame",
+  'haccp.al.short.sulphites': "Sul­phites",
+  'haccp.al.short.lupin': "Lupin",
+  'haccp.al.short.molluscs': "Mol­luscs",
   // @en-end
 };
 

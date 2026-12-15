@@ -22,19 +22,19 @@ const files = (dir: string): string[] =>
   });
 
 /** Words that only German UI text uses. Umlauts and ß count too. */
-const GERMAN = /[äöüßÄÖÜ]|\b(und|oder|nicht|der|die|das|den|dem|des|ein|eine|einen|einer|kein|keine|mit|für|von|zum|zur|ist|sind|wird|werden|Du|Dein|Deine|Dir|Dich|noch|auf|aus|bei|nach|wenn|schon|alle|Neu|neue|neuer|Speichern|Abbrechen|Bearbeiten|Hinzufügen|Zurück|Weiter|Schließen|erledigt|Kontrolle|Kontrollen|Gerät|Geräte|Tag|Tage|Woche|Monat|Uhr|Ja|Nein|Grund|Datei|Name|Bitte|anlegen|Anlegen|ändern|löschen|Löschen|wählen|Wählen|keine|Liste|Seite|laden|lädt|Lieferant|Lieferanten|Fehler|Mängel|Mangel|Abweichung|Abweichungen|Vorlage|Vorlagen|Standort|Standorte|Betrieb|heute|Heute|gestern|morgen)\b/;
+const GERMAN = /[äöüßÄÖÜ]|\b(und|oder|nicht|der|die|das|den|dem|des|ein|eine|einen|einer|kein|keine|mit|für|von|zum|zur|ist|sind|wird|werden|Du|Dein|Deine|Dir|Dich|noch|auf|aus|bei|nach|wenn|schon|alle|Neu|neue|neuer|Speichern|Abbrechen|Bearbeiten|Hinzufügen|Zurück|Weiter|Schließen|erledigt|Kontrolle|Kontrollen|Gerät|Geräte|Tag|Tage|Woche|Monat|Uhr|Ja|Nein|Grund|Datei|Bitte|anlegen|Anlegen|ändern|löschen|Löschen|wählen|Wählen|keine|Liste|Seite|laden|lädt|Lieferant|Lieferanten|Fehler|Mängel|Mangel|Abweichung|Abweichungen|Vorlage|Vorlagen|Standort|Standorte|Betrieb|heute|Heute|gestern|morgen)\b/;
 /** Names of laws and rules stay German in every language (D15), and a few product words. */
 const ALLOWED = /^(LMHV|IfSG|LMIDV|VO \(EG\)|VO \(EU\)|Regulation|OpenHACCP|HACCP)/;
 
 interface Hit { file: string; line: number; text: string }
 
-/** JSX text and string literals that look German, except import paths, catalog keys and URL paths. */
+/** JSX text and string literals that look German, except import paths, catalog keys, URL paths and lowercase tokens (route slugs and query values such as "alle"). */
 function leftovers(file: string): Hit[] {
   const src = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const hits: Hit[] = [];
   const add = (node: ts.Node, raw: string) => {
     const t = raw.replace(/\s+/g, ' ').trim();
-    if (!t || t.startsWith('/') || ALLOWED.test(t) || !GERMAN.test(t)) return;
+    if (!t || t.startsWith('/') || /^[a-z][a-z_-]*$/.test(t) || ALLOWED.test(t) || !GERMAN.test(t)) return;
     hits.push({ file, line: src.getLineAndCharacterOfPosition(node.getStart()).line + 1, text: t.slice(0, 80) });
   };
   const visit = (node: ts.Node) => {

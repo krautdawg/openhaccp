@@ -17,6 +17,7 @@ import { waitingRows } from '../../../lib/waiting.ts';
 import { loadToday } from '../../../offline/index.ts';
 import { CaptureSheet, type Target } from './CaptureSheet.tsx';
 import { baseLang, languagesFor } from './lang.ts';
+import { useText } from '../../../lang/index.ts';
 import { RoundSheet } from './RoundSheet.tsx';
 import { AreaSheet, LanguageSheet, OneOffSheet, SyncBar } from './TodayParts.tsx';
 import { dayIn, limitText, roundsOf, splitByArea, statusOf, when, type T } from './today.ts';
@@ -31,7 +32,7 @@ type Open = { kind: 'capture'; target: Target } | { kind: 'round'; templateName:
  * missed ones first; rounds, incident report and on-demand checks. All of it in the capture language.
  */
 export function TodayPage({ me }: { me: Me }) {
-  useTitle('Heute');
+  useTitle(useText()('haccp.today.title'));
   const [lang, setLang] = useState<Lang>(() => baseLang(me));
   return (
     <CaptureScope lang={lang} className="cap-scope">

@@ -6,8 +6,7 @@ import type { Me } from '../../../../shared/auth.ts';
 import { formatDate } from '../../../../shared/haccp/format.ts';
 import type { Dish } from '../../../../shared/haccp/allergens.ts';
 import { ALLERGENS, label, type AllergenKey } from '../../../../shared/haccp/labels.ts';
-import type { UiLang } from '../../../../shared/lang.ts';
-import { useText, useUiLang } from '../../../lang/index.ts';
+import { useText, useUiLang, type TextKey } from '../../../lang/index.ts';
 import { EmptyState } from '../../../components/kit/EmptyState.tsx';
 import { PageHead } from '../../../components/PageHead.tsx';
 import { api } from '../../../lib/api.ts';
@@ -15,16 +14,8 @@ import { useTitle } from '../../../lib/useTitle.ts';
 import { DishSheet, NewDishSheet } from './DishSheet.tsx';
 import './allergens.css';
 
-/** Short column heads for the 14-column table. */
-export const SHORT: Record<AllergenKey, string> = {
-  gluten: 'Gluten', crustaceans: 'Krebs\u00adtiere', eggs: 'Eier', fish: 'Fisch', peanuts: 'Erd\u00adnüsse', soy: 'Soja', milk: 'Milch',
-  nuts: 'Schalen\u00adfrüchte', celery: 'Sel\u00adlerie', mustard: 'Senf', sesame: 'Sesam', sulphites: 'Sulfite', lupin: 'Lupi\u00adnen', molluscs: 'Weich\u00adtiere',
-};
-const SHORT_EN: Record<AllergenKey, string> = {
-  gluten: 'Gluten', crustaceans: 'Crusta\u00adceans', eggs: 'Eggs', fish: 'Fish', peanuts: 'Pea\u00adnuts', soy: 'Soya', milk: 'Milk',
-  nuts: 'Tree nuts', celery: 'Cel\u00adery', mustard: 'Mus\u00adtard', sesame: 'Sesame', sulphites: 'Sul\u00adphites', lupin: 'Lupin', molluscs: 'Mol\u00adluscs',
-};
-export const shortOf = (lang: UiLang) => (lang === 'en' ? SHORT_EN : SHORT);
+/** Short column heads for the 14-column table (soft hyphens in the catalog). */
+const SHORT = (k: AllergenKey): TextKey => `haccp.al.short.${k}`;
 
 const contained = (d: Dish) => ALLERGENS.filter((k) => d.current.allergens[k]?.contains);
 
@@ -33,7 +24,6 @@ export function AllergensPage({ me }: { me: Me }) {
   const tx = useText();
   const { lang } = useUiLang();
   const name = (k: AllergenKey) => label(lang, 'ALLERGEN', k);
-  const short = shortOf(lang);
   useTitle(tx('haccp.al.title'));
   const { id } = useParams();
   const navigate = useNavigate();
@@ -65,7 +55,7 @@ export function AllergensPage({ me }: { me: Me }) {
             <legend>{tx('haccp.al.guestAsks')}</legend>
             <div className="al-ask-row">
               {ALLERGENS.map((k) => (
-                <button key={k} type="button" aria-pressed={ask === k} aria-label={name(k)} onClick={() => setAsk(ask === k ? null : k)}>{short[k].replaceAll('\u00ad', '')}</button>
+                <button key={k} type="button" aria-pressed={ask === k} aria-label={name(k)} onClick={() => setAsk(ask === k ? null : k)}>{tx(SHORT(k)).replaceAll('\u00ad', '')}</button>
               ))}
             </div>
           </fieldset>
@@ -100,7 +90,7 @@ export function AllergensPage({ me }: { me: Me }) {
               <thead>
                 <tr>
                   <th scope="col">{tx('haccp.al.dish')}</th>
-                  {ALLERGENS.map((k) => <th key={k} scope="col" data-ask={ask === k || undefined} title={name(k)}><span aria-hidden>{short[k]}</span><span className="sr-only">{name(k)}</span></th>)}
+                  {ALLERGENS.map((k) => <th key={k} scope="col" data-ask={ask === k || undefined} title={name(k)}><span aria-hidden>{tx(SHORT(k))}</span><span className="sr-only">{name(k)}</span></th>)}
                 </tr>
               </thead>
               <tbody>

@@ -45,7 +45,7 @@ function TodayInner({ me, setLang }: { me: Me; setLang: (l: Lang) => void }) {
   const lang = useLang();
   const qc = useQueryClient();
   const [siteId, setSiteId] = useState<string | undefined>(undefined);
-  const today = useQuery({ queryKey: ['today', siteId ?? null], queryFn: () => loadToday(siteId), refetchInterval: 60_000 });
+  const today = useQuery({ queryKey: ['today', siteId ?? null, lang], queryFn: () => loadToday(siteId, lang), refetchInterval: 60_000 });
   const manager = me.permissions.deviations === 'write' || me.permissions.staff === 'write';
   const canPlanDues = me.permissions.deviations === 'write' || me.permissions.plan === 'write';
   const counts = useQuery({ queryKey: ['overview-counts'], queryFn: () => api<OverviewCounts>('/overview/counts'), enabled: manager });

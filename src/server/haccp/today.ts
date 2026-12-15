@@ -5,7 +5,8 @@ import { isStation, type Actor } from '../policy.ts';
 import type { ResolvedLimit } from '../../shared/haccp/fields.ts';
 import { templateDefinition } from '../../shared/haccp/fields.ts';
 import { addDays, areaCompletionValues, ensureDue, localDay, orgTimeZone } from './due.ts';
-import { formParts } from './forms.ts';
+import type { Lang } from '../../shared/haccp/i18n.ts';
+import { formParts, nameFor } from './forms.ts';
 import { currentProfiles } from './limits.ts';
 
 const dueRows = (db: Db, org: string) =>
@@ -15,15 +16,15 @@ const dueRows = (db: Db, org: string) =>
     .leftJoin('equipment as q', 'q.id', 'd.equipment_id')
     .leftJoin('check_entry as e', 'e.id', 'd.entry_id')
     .selectAll('d')
-    .select(['t.name as template_name', 't.category', 'q.name as equipment_name', 'e.outcome', 'e.late', sql<string | null>`coalesce(q.area_id, t.area_id)`.as('area_id')])
+    .select(['t.name as template_name', 't.key as template_key', 't.pack_key', 't.category', 'q.name as equipment_name', 'e.outcome', 'e.late', sql<string | null>`coalesce(q.area_id, t.area_id)`.as('area_id')])
     .where('d.organization_id', '=', org)
     .orderBy('d.window_start')
     .orderBy('t.position')
     .orderBy('q.position');
 type DueRow = Awaited<ReturnType<ReturnType<typeof dueRows>['execute']>>[number];
 
-/** Due rows as the API shows them, with the limits of their template and unit (cached per call). */
-export function dueViewer(db: Db, organizationId: string) {
+/** Due rows as the API shows them, with the limits of their template and unit (cached per call), names in `lang`. */
+export function dueViewer(db: Db, organizationId: string, lang: Lang = 'de') {
   let profiles: Awaited<ReturnType<typeof currentProfiles>> | undefined;
   const cache = new Map<string, ResolvedLimit[]>();
   const limitsOf = async (templateId: string, equipmentId: string | null) => {
@@ -35,7 +36,7 @@ export function dueViewer(db: Db, organizationId: string) {
   return async (r: DueRow) => ({
     id: r.id,
     templateId: r.template_id,
-    templateName: r.template_name,
+    templateName: nameFor({ key: r.template_key, name: r.template_name, pack_key: r.pack_key }, lang),
     category: r.category as never,
     equipmentId: r.equipment_id,
     equipmentName: r.equipment_name,
@@ -87,9 +88,10 @@ export async function siteChoice(db: Db, actor: Actor, requested?: string | null
 /**
  * Heute for one site (design.md of haccp-wave-2, §2): open dues of the day (and earlier ones still in their window),
  * the day's done and skipped ones, missed ones of the last 7 days, on-demand templates, and the site's areas with the
- * number of open dues "Bereich abschließen" can complete. Used by Heute and the offline bundle.
+ * number of open dues "Bereich abschließen" can complete. Used by Heute and the offline bundle. Template names are in
+ * `lang` (pack translation while unchanged); names the owner typed stay as they are.
  */
-export async function todayFor(db: Db, actor: Actor, day?: string, siteId?: string | null) {
+export async function todayFor(db: Db, actor: Actor, day?: string, siteId?: string | null, lang: Lang = 'de') {
   const org = actor.organizationId;
   const timeZone = await orgTimeZone(db, org);
   const now = new Date();
@@ -108,10 +110,10 @@ export async function todayFor(db: Db, actor: Actor, day?: string, siteId?: stri
   );
   if (site) q = q.where('d.site_id', '=', site);
   const rows = await q.execute();
-  const view = dueViewer(db, org);
+  const view = dueViewer(db, org, lang);
   let od = db
     .selectFrom('check_template')
-    .select(['id', 'name', 'category', 'scope'])
+    .select(['id', 'key', 'name', 'pack_key', 'category', 'scope'])
     .where('organization_id', '=', org)
     .where('active', '=', true)
     .where('archived_at', 'is', null)
@@ -147,7 +149,7 @@ export async function todayFor(db: Db, actor: Actor, day?: string, siteId?: stri
     timeZone,
     dues: await Promise.all(rows.filter((r) => r.status !== 'missed').map(view)),
     missed: await Promise.all(rows.filter((r) => r.status === 'missed').map(view)),
-    onDemand: onDemand.map((t) => ({ id: t.id, name: t.name, category: t.category as never, scope: t.scope, equipment: assigned.filter((a) => a.template_id === t.id).map((a) => ({ id: a.id, name: a.name })) })),
+    onDemand: onDemand.map((t) => ({ id: t.id, name: nameFor(t, lang), category: t.category as never, scope: t.scope, equipment: assigned.filter((a) => a.template_id === t.id).map((a) => ({ id: a.id, name: a.name })) })),
     siteId: site,
     sites: choice.sites,
     areas: areas.map((a) => ({ id: a.id, name: a.name, color: a.color, completable: completable.get(a.id) ?? 0 })),

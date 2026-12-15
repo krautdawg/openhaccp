@@ -40,6 +40,13 @@ export function textsFor(t: { key: string; name: string; pack_key: string | null
   return localizeTexts({ ...definition, name: t.name }, { ...shipped.definition, name: shipped.name }, packTexts(lang, t.pack_key, t.key));
 }
 
+/** The template name in a language: the pack's translation while the name still equals the pack's German name. */
+export function nameFor(t: { key: string; name: string; pack_key: string | null }, lang: Lang): string {
+  if (lang === 'de') return t.name;
+  const shipped = packTemplate(t.pack_key, t.key);
+  return (shipped && t.name === shipped.name && packTexts(lang, t.pack_key, t.key)?.name) || t.name;
+}
+
 /**
  * The capture form of a template for one unit: current version, resolved limits, suppliers for supplier choices and
  * the texts of the language. Used by the capture route and the offline bundle, so both show the same form.

@@ -218,10 +218,18 @@ function overlay(v: TodayView, items: QueueItem[]): TodayView {
   return { ...v, dues: v.dues.map(mark), missed: v.missed.map(mark) };
 }
 
-export async function loadToday(siteId?: string): Promise<TodayView & { fromBundle: boolean }> {
+/** The bundle's Heute (German names) with the template names of `lang` from the bundle's texts, as the server gives them. */
+function named(v: TodayView, texts: StoredBundle['texts'], lang: Lang): TodayView {
+  const name = (id: string, de: string) => texts[lang]?.[id]?.name ?? de;
+  const due = (d: DueView): DueView => ({ ...d, templateName: name(d.templateId, d.templateName) });
+  return { ...v, dues: v.dues.map(due), missed: v.missed.map(due), onDemand: v.onDemand.map((o) => ({ ...o, name: name(o.id, o.name) })) };
+}
+
+export async function loadToday(siteId?: string, lang: Lang = 'de'): Promise<TodayView & { fromBundle: boolean }> {
   start();
+  const qs = new URLSearchParams({ ...(siteId ? { siteId } : {}), ...(lang !== 'de' ? { lang } : {}) });
   try {
-    const v = await call<TodayView>(`/checks/today${siteId ? `?siteId=${siteId}` : ''}`);
+    const v = await call<TodayView>(`/checks/today${qs.size ? `?${qs}` : ''}`);
     void refreshBundle(v.siteId);
     return { ...overlay(v, await queueItems().catch(() => [])), fromBundle: false };
   } catch (err) {
@@ -233,7 +241,7 @@ export async function loadToday(siteId?: string): Promise<TodayView & { fromBund
     const now = new Date().toISOString();
     // Windows that closed while offline count as missed, as the server will say.
     const late = base.dues.filter((d) => d.status === 'open' && d.windowEnd <= now).map((d) => ({ ...d, status: 'missed' as const }));
-    const v: TodayView = { ...base, dues: base.dues.filter((d) => !(d.status === 'open' && d.windowEnd <= now)), missed: [...late, ...base.missed] };
+    const v: TodayView = named({ ...base, dues: base.dues.filter((d) => !(d.status === 'open' && d.windowEnd <= now)), missed: [...late, ...base.missed] }, b.texts, lang);
     return { ...overlay(v, await queueItems()), fromBundle: true };
   }
 }

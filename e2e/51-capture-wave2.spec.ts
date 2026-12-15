@@ -107,3 +107,12 @@ test('the language button sets lang and dir on the capture scope only', async ({
   await page.getByRole('dialog').getByLabel('Deutsch').check();
   await expect(page.locator('div[lang="de"][dir="ltr"]').first()).toBeAttached();
 });
+
+test('Heute in Turkish names the pack check in Turkish and keeps the unit name', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Sprache: Deutsch/ }).click();
+  await page.getByRole('dialog').getByLabel('Türkçe').check();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /Soğutma sıcaklığı Kühlschrank 1/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Kühltemperatur Kühlschrank 1/ })).toHaveCount(0);
+});

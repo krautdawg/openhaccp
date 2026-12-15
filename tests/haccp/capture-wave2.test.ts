@@ -101,6 +101,17 @@ describe('Heute per site and area', () => {
     expect(tr.status).toBe(200);
     expect(tr.body.texts).toBeTypeOf('object');
   });
+
+  it('names pack templates in the requested language and keeps names the owner typed', async () => {
+    const own = await template('Spülmaschine prüfen', 'checklist', { fields: [{ key: 'ok', type: 'yes_no', label: 'In Ordnung', required: true, expected: true }] });
+    const nameOf = (v: { onDemand: { id: string; category: string; name: string }[] }, id?: string) => v.onDemand.find((o) => (id ? o.id === id : o.category === 'incident'))?.name;
+    const tr = await k.as('staff').get('/checks/today?lang=tr');
+    expect(tr.status).toBe(200);
+    expect(nameOf(tr.body)).toBe('Olay bildir');
+    expect(nameOf(tr.body, own)).toBe('Spülmaschine prüfen');
+    const de = (await k.as('staff').get('/checks/today')).body;
+    expect(nameOf(de)).toBe('Vorfall melden');
+  });
 });
 
 describe('own language', () => {

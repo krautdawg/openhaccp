@@ -5,7 +5,7 @@ import { AREA_COLORS, TEMPLATE_CATEGORIES } from './labels.ts';
 
 /** Capture: Heute, the capture form, performers, entries (lane L2). First version by L0. */
 
-export const todayQuery = z.object({ date: z.iso.date().optional(), siteId: z.uuid().optional() });
+export const todayQuery = z.object({ date: z.iso.date().optional(), siteId: z.uuid().optional(), lang: z.enum(LANGS).optional() });
 
 export const dueView = z.object({
   id: z.uuid(),

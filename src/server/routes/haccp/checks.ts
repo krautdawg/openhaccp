@@ -59,7 +59,7 @@ export const checkRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get('/checks/today', { schema: { tags, summary: 'Heute: offene, erledigte und übersprungene Fälligkeiten, versäumte der letzten 7 Tage, Vorlagen bei Bedarf', querystring: todayQuery, response: { 200: todayView } } }, async (req) => {
     const actor = requireActor(req);
     requirePermission(actor, 'checks', 'read');
-    return todayFor(db, actor, req.query.date, req.query.siteId);
+    return todayFor(db, actor, req.query.date, req.query.siteId, req.query.lang);
   });
 
   app.get('/checks/templates/:id', { schema: { tags, summary: 'Erfassungsformular: aktuelle Version mit aufgelösten Grenzwerten und Lieferanten', params: idParam, querystring: captureQuery, response: { 200: captureForm } } }, async (req) => {

@@ -2,7 +2,7 @@ import type { Db, Level } from './db.ts';
 import { forbidden, Problem } from './http/problem.ts';
 
 /** Permission modules. A product adds its own here, in MODULE_LABEL (src/shared/access.ts) and in ov_seed_builtin_roles. */
-export const MODULES = ['persons', 'communication', 'documents', 'settings', 'audit', 'exports', 'api'] as const;
+export const MODULES = ['persons', 'communication', 'documents', 'settings', 'audit', 'exports', 'api', 'checks', 'plan', 'deviations', 'staff', 'allergens', 'suppliers', 'haccp'] as const;
 export type Module = (typeof MODULES)[number];
 
 /** Fields a role can hide. Restricted fields are left out of API responses, exports and search. */
@@ -83,6 +83,9 @@ export function restrictedFields(actor: Actor, module: Module = 'persons'): Set<
 export function requirePerson(actor: Actor) {
   if (actor.kind !== 'user') throw new Problem(403, 'person-required', 'Das geht nur angemeldet im Browser, nicht mit einem API-Schlüssel oder Agenten-Token.');
 }
+
+/** A shared-device account: signed in, and every role it holds is the built-in Station role. */
+export const isStation = (actor: Pick<Actor, 'kind' | 'grants'>) => actor.kind === 'user' && actor.grants.length > 0 && actor.grants.every((g) => g.builtinKey === 'station');
 
 /** A signed-in user holding the built-in admin role. */
 export const isAdmin = (actor: Actor) => actor.kind === 'user' && actor.grants.some((g) => g.builtinKey === 'admin');

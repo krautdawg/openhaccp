@@ -11,6 +11,9 @@ import { Problem } from './problem.ts';
  */
 export const IDEMPOTENT_ROUTES: Record<string, Module> = {
   '/api/v1/persons': 'persons',
+  // A double tap on Speichern must not record a check twice.
+  '/api/v1/checks/entries': 'checks',
+  '/api/v1/checks/entries/:id/corrections': 'checks',
 };
 const TTL_HOURS = 24;
 

@@ -1,0 +1,39 @@
+import { z } from 'zod';
+import { entry } from './checks.ts';
+
+/** Deviations: list, detail, note, follow-up, close (lane L3). First version by L0. */
+
+export const deviationListQuery = z.object({
+  status: z.enum(['open', 'closed']).optional(),
+  from: z.iso.date().optional(),
+  to: z.iso.date().optional(),
+  templateId: z.uuid().optional(),
+  cursor: z.string().max(200).optional(),
+});
+
+export const deviation = z.object({
+  id: z.uuid(),
+  entryId: z.uuid(),
+  templateId: z.uuid(),
+  templateName: z.string(),
+  equipmentId: z.uuid().nullable(),
+  equipmentName: z.string().nullable(),
+  detectedAt: z.string(),
+  summary: z.string(),
+  correctiveAction: z.object({ key: z.string().optional(), text: z.string() }),
+  followUpRequired: z.boolean(),
+  followUpDueId: z.uuid().nullable(),
+  followUpEntryId: z.uuid().nullable(),
+  note: z.string().nullable(),
+  status: z.enum(['open', 'closed']),
+  closedAt: z.string().nullable(),
+  closedBy: z.string().nullable(),
+  closeNote: z.string().nullable(),
+  updatedAt: z.string(),
+});
+export type Deviation = z.infer<typeof deviation>;
+export const deviationList = z.object({ items: z.array(deviation), nextCursor: z.string().nullable() });
+export const deviationDetail = z.object({ deviation, entry, followUpEntry: entry.nullable() });
+export const deviationPatch = z.object({ note: z.string().trim().max(2000).nullable() });
+export const followUpCreate = z.object({ dueAt: z.iso.datetime({ offset: true }), equipmentId: z.uuid().optional() });
+export const deviationClose = z.object({ note: z.string().trim().min(3).max(1000) });

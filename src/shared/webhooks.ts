@@ -3,5 +3,7 @@ export const WEBHOOK_TOPICS = {
   person: 'Personen',
   task: 'Aufgaben',
   file: 'Dokumente',
+  check: 'Kontrollen',
+  deviation: 'Abweichungen',
 } as const;
 export type WebhookTopic = keyof typeof WEBHOOK_TOPICS;

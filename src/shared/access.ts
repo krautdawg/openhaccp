@@ -9,6 +9,13 @@ export const MODULE_LABEL: Record<string, string> = {
   audit: 'Protokoll',
   exports: 'Export',
   api: 'API',
+  checks: 'Kontrollen',
+  plan: 'Plan',
+  deviations: 'Abweichungen',
+  staff: 'Team',
+  allergens: 'Allergene',
+  suppliers: 'Lieferanten',
+  haccp: 'HACCP-Konzept',
 };
 export const FIELD_LABEL: Record<string, string> = { note: 'Notizen', birth_date: 'Geburtsdatum', email: 'E-Mail', phone: 'Telefon' };
 export const LEVEL_LABEL = { none: 'Kein Zugriff', read: 'Lesen', write: 'Schreiben' } as const;
@@ -118,9 +125,48 @@ export const ACTION_LABEL: Record<string, string> = {
   'person.archived': 'Person archiviert',
   'person.unarchived': 'Person wiederhergestellt',
   'person.letter': 'Brief erstellt',
+  // OpenHACCP
+  'equipment.created': 'Gerät angelegt',
+  'equipment.updated': 'Gerät geändert',
+  'equipment.archived': 'Gerät archiviert',
+  'limit_profile.changed': 'Grenzwert geändert',
+  'template.created': 'Vorlage angelegt',
+  'template.updated': 'Vorlage geändert',
+  'template.archived': 'Vorlage archiviert',
+  'template.version_created': 'Neue Vorlagenversion',
+  'closed_day.created': 'Ruhetag eingetragen',
+  'closed_day.deleted': 'Ruhetag entfernt',
+  'check.recorded': 'Kontrolle erfasst',
+  'check.corrected': 'Kontrolle korrigiert',
+  'due.skipped': 'Kontrolle übersprungen',
+  'deviation.created': 'Abweichung erfasst',
+  'deviation.updated': 'Abweichung ergänzt',
+  'deviation.follow_up': 'Nachkontrolle angefordert',
+  'deviation.closed': 'Abweichung abgeschlossen',
+  'staff.updated': 'Mitarbeiter:in geändert',
+  'staff.pin_set': 'PIN gesetzt',
+  'staff.pin_locked': 'PIN gesperrt',
+  'staff.pin_reset': 'PIN entsperrt',
+  'staff_record.created': 'Nachweis erfasst',
+  'staff_record.updated': 'Nachweis geändert',
+  'supplier.created': 'Lieferant angelegt',
+  'supplier.updated': 'Lieferant geändert',
+  'supplier.archived': 'Lieferant archiviert',
+  'dish.created': 'Gericht angelegt',
+  'dish.updated': 'Gericht geändert',
+  'dish.version_created': 'Allergenangaben geändert',
+  'haccp_concept.draft_saved': 'HACCP-Konzept: Entwurf gespeichert',
+  'haccp_concept.released': 'HACCP-Konzept freigegeben',
+  'export.inspector_pdf': 'Kontroll-PDF erstellt',
+  'export.csv': 'CSV-Export erstellt',
+  'inspector_link.created': 'Prüf-Link erstellt',
+  'inspector_link.revoked': 'Prüf-Link widerrufen',
+  'inspector_link.used': 'Prüf-Link aufgerufen',
+  'pack.installed': 'Vorlagenpaket installiert',
+  'haccp_settings.updated': 'HACCP-Einstellungen geändert',
 };
 
-/** "Mitarbeit" → "Mitarbeit (Kopie)", then "(Kopie 2)", …: a copy of a copy does not stack suffixes. */
+/** "Mitarbeiter:in" → "Mitarbeiter:in (Kopie)", then "(Kopie 2)", …: a copy of a copy does not stack suffixes. */
 export function copyName(name: string, roles: { name: string }[]) {
   const base = name.replace(/ \(Kopie(?: \d+)?\)$/, '');
   const taken = new Set(roles.map((r) => r.name));

@@ -1,0 +1,55 @@
+import { z } from 'zod';
+import { dueView, entry } from './checks.ts';
+import { templateDefinition } from './fields.ts';
+
+/** Record: entry list, detail with correction chain, coverage, chain check (lane L3). First version by L0. */
+
+const day = z.iso.date();
+const flag = z.enum(['true', 'false']).transform((v) => v === 'true');
+
+export const entryListQuery = z.object({
+  from: day.optional(),
+  to: day.optional(),
+  templateId: z.uuid().optional(),
+  equipmentId: z.uuid().optional(),
+  personId: z.uuid().optional(),
+  outcome: z.enum(['ok', 'deviation']).optional(),
+  late: flag.optional(),
+  corrected: flag.optional(),
+  cursor: z.string().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+});
+export const entryList = z.object({ items: z.array(entry), nextCursor: z.string().nullable() });
+
+export const entryDetail = z.object({
+  entry,
+  /** The whole correction chain, oldest first; the last one counts. */
+  chain: z.array(entry),
+  deviation: z.object({ id: z.uuid(), status: z.enum(['open', 'closed']), summary: z.string() }).nullable(),
+  due: dueView.nullable(),
+  templateVersion: z.object({ id: z.uuid(), version: z.number(), definition: templateDefinition }),
+});
+
+export const coverageQuery = z.object({ from: day, to: day });
+export const coverage = z.object({
+  from: z.string(),
+  to: z.string(),
+  days: z.array(
+    z.object({
+      date: z.string(),
+      closed: z.boolean(),
+      templates: z.array(z.object({ templateId: z.uuid(), due: z.number(), done: z.number(), late: z.number(), missed: z.number(), skipped: z.number() })),
+    }),
+  ),
+});
+
+export const chainVerification = z.object({
+  ok: z.boolean(),
+  count: z.number(),
+  headSeq: z.number().nullable(),
+  headHash: z.string().nullable(),
+  brokenAtSeq: z.number().nullable(),
+  reason: z.string().nullable(),
+  verifiedAt: z.string(),
+});
+export type ChainVerificationDto = z.infer<typeof chainVerification>;

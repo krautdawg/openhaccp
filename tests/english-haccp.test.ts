@@ -6,6 +6,8 @@ import { ALLERGEN, BUSINESS_TYPE, CLASSIFICATION, DUE_STATUS, EQUIPMENT_KIND, FI
 import { checkText, formatValue, limitText } from '../src/shared/haccp/format.ts';
 import { product } from '../src/web/lang/catalog/product.ts';
 import { text } from '../src/web/lang/index.ts';
+import { baseLang } from '../src/web/pages/haccp/capture/lang.ts';
+import type { Me } from '../src/shared/auth.ts';
 
 /**
  * Lane L4 of suite-landing-mcp-english: the HACCP pages and the UI kit speak German and English from the product
@@ -88,5 +90,14 @@ describe('English for the HACCP pages and the kit (L4)', () => {
     expect(formatValue({ key: 'ok', type: 'yes_no', label: 'OK' }, true, 'en')).toBe('Yes');
     expect(checkText({ field: 't', label: 'Core temperature', rule: 'range', value: 68, min: 72, max: null, unit: '°C' } as never, 'en')).toBe('Core temperature 68.0 °C, min. 72.0 °C');
     expect(text('en', 'kit.status.overdue')).toBe('Overdue');
+  });
+
+  it('starts capture in the UI language for personal accounts, but not on stations (5.2)', () => {
+    const person = { station: false, stationProfile: null, staffLanguage: null } as unknown as Me;
+    expect(baseLang(person, 'en')).toBe('en');
+    expect(baseLang(person)).toBe('de');
+    expect(baseLang({ ...person, staffLanguage: 'tr' } as Me, 'en')).toBe('tr');
+    const station = { station: true, stationProfile: { languages: ['de', 'pl'], defaultLanguage: 'pl' }, staffLanguage: null } as unknown as Me;
+    expect(baseLang(station, 'en')).toBe('pl');
   });
 });

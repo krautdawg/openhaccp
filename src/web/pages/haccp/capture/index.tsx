@@ -17,7 +17,7 @@ import { waitingRows } from '../../../lib/waiting.ts';
 import { loadToday } from '../../../offline/index.ts';
 import { CaptureSheet, type Target } from './CaptureSheet.tsx';
 import { baseLang, languagesFor } from './lang.ts';
-import { useText } from '../../../lang/index.ts';
+import { useText, useUiLang } from '../../../lang/index.ts';
 import { RoundSheet } from './RoundSheet.tsx';
 import { AreaSheet, LanguageSheet, OneOffSheet, SyncBar } from './TodayParts.tsx';
 import { dayIn, limitText, roundsOf, splitByArea, statusOf, when, type T } from './today.ts';
@@ -33,7 +33,8 @@ type Open = { kind: 'capture'; target: Target } | { kind: 'round'; templateName:
  */
 export function TodayPage({ me }: { me: Me }) {
   useTitle(useText()('haccp.today.title'));
-  const [lang, setLang] = useState<Lang>(() => baseLang(me));
+  const uiLang = useUiLang().lang;
+  const [lang, setLang] = useState<Lang>(() => baseLang(me, uiLang));
   return (
     <CaptureScope lang={lang} className="cap-scope">
       <TodayInner me={me} setLang={(l) => { setDeviceLang(l); setLang(l); }} />

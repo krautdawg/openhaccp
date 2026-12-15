@@ -19,6 +19,9 @@ const FOLLOW_UP_WINDOW_MS = 2 * 3_600_000;
 const FOLLOW_UP_MAX_AHEAD_MS = 7 * 86_400_000;
 const PAST_TOLERANCE_MS = 5 * 60_000;
 
+/** The site of the deviation's entry; form 1 entries: of their due, their unit, or the default site (as in query.ts). */
+const siteOf = sql<string>`coalesce(e.site_id, dd.site_id, q.site_id, (select hs.default_site_id from haccp_settings hs where hs.organization_id = e.organization_id))`;
+
 const listBase = (db: Db, org: string) =>
   db
     .selectFrom('deviation as d')
@@ -26,8 +29,11 @@ const listBase = (db: Db, org: string) =>
     .leftJoin('equipment as q', 'q.id', 'd.equipment_id')
     .leftJoin('app_user as u', 'u.id', 'd.closed_by')
     .leftJoin('check_due as f', 'f.id', 'd.follow_up_due_id')
+    .innerJoin('check_entry as e', 'e.id', 'd.entry_id')
+    .leftJoin('check_due as dd', 'dd.id', 'e.due_id')
+    .leftJoin('site as s', (j) => j.on('s.id', '=', siteOf))
     .selectAll('d')
-    .select(['t.name as template_name', 'q.name as equipment_name', 'u.name as closed_by_name', 'f.window_start as follow_up_due_at'])
+    .select(['t.name as template_name', 't.category', 'q.name as equipment_name', 'u.name as closed_by_name', 'f.window_start as follow_up_due_at', 's.id as site_id', 's.name as site_name'])
     .where('d.organization_id', '=', org);
 type Row = Awaited<ReturnType<ReturnType<typeof listBase>['execute']>>[number];
 
@@ -38,6 +44,9 @@ const dto = (r: Row) => ({
   templateName: r.template_name,
   equipmentId: r.equipment_id,
   equipmentName: r.equipment_name,
+  kind: r.category === 'incident' ? ('incident' as const) : ('check' as const),
+  siteId: r.site_id,
+  siteName: r.site_name,
   detectedAt: r.detected_at.toISOString(),
   summary: r.summary,
   correctiveAction: r.corrective_action as { key?: string; text: string },
@@ -82,6 +91,9 @@ export const deviationRoutes: FastifyPluginAsyncZod = async (app) => {
     let q = listBase(db, org);
     if (f.status) q = q.where('d.status', '=', f.status);
     if (f.templateId) q = q.where('d.template_id', '=', f.templateId);
+    if (f.kind === 'incident') q = q.where('t.category', '=', 'incident');
+    if (f.kind === 'check') q = q.where('t.category', '<>', 'incident');
+    if (f.siteId) q = q.where('s.id', '=', f.siteId);
     if (f.from || f.to) {
       const tz = await orgTimeZone(db, org);
       if (f.from) q = q.where('d.detected_at', '>=', zonedInstant(f.from, '00:00', tz));

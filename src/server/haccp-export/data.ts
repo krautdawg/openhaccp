@@ -5,8 +5,8 @@ import { addDays, localDay, orgDay, orgTimeZone, zonedInstant } from '../haccp/d
 import { entriesInRange, type RangeEntry } from '../haccp/query.ts';
 import { kindStates, type KindState } from '../haccp/staffDue.ts';
 import type { EvaluationCheck, Field, TemplateDefinition } from '../../shared/haccp/fields.ts';
-import { formatDate, formatValue, initialsOf, limitText, personLabel } from '../../shared/haccp/format.ts';
-import { ALLERGEN, ALLERGENS, BUSINESS_TYPE, WEEKDAY } from '../../shared/haccp/labels.ts';
+import { captureMarks, formatDate, formatNumber, formatValue, initialsOf, limitText, personLabel } from '../../shared/haccp/format.ts';
+import { ALLERGEN, ALLERGENS, BUSINESS_TYPE, CAPTURE_MODE, WEEKDAY } from '../../shared/haccp/labels.ts';
 
 /** What one export covers: a range of organisation-local days, chosen templates (none = all) and optional parts. */
 export interface ExportScope {
@@ -16,6 +16,8 @@ export interface ExportScope {
   includeStaff: boolean;
   includeAllergens?: boolean;
   includeConcept?: boolean;
+  /** One site only; null or missing = every site (the PDF then has one section per site). */
+  siteId?: string | null;
 }
 
 const time = (at: Date, timeZone: string) => new Intl.DateTimeFormat('de-DE', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
@@ -69,9 +71,34 @@ export interface ExportRow {
   hash: string;
   checks: EvaluationCheck[];
   basis: string[];
+  siteId: string;
+  site: string;
+  area: string;
+  note: string;
+  /** online, offline or sensor. */
+  capture: keyof typeof CAPTURE_MODE;
+  /** Device clock minus server clock at sync, in whole minutes; null when not measured. */
+  skewMinutes: number | null;
+  /** The first temperature of the entry, for a number column in CSV and XLSX. */
+  temperature: number | null;
+  /** Capture marks plus how the due came about: "offline erfasst", "einmalig angesetzt", "verschoben (Grund: …)". */
+  marks: string[];
 }
 
-function toRow(e: RangeEntry, byId: Map<string, RangeEntry>, tz: string): ExportRow {
+/** Site and area names and the origin of each due an entry fulfilled, read once per export. */
+interface RowContext {
+  sites: Map<string, string>;
+  areas: Map<string, string>;
+  dues: Map<string, { origin: string; postpone_reason: string | null }>;
+}
+
+/** "einmalig angesetzt", "nach Fühler-Alarm", "verschoben (Grund: …)": how the due behind an entry or a gap came about. */
+export function dueMarks(d: { origin: string; postpone_reason: string | null } | undefined) {
+  if (!d) return [];
+  return [d.origin === 'one_off' ? 'einmalig angesetzt' : d.origin === 'sensor' ? 'nach Fühler-Alarm' : '', d.postpone_reason ? `verschoben (Grund: ${d.postpone_reason})` : ''].filter(Boolean);
+}
+
+function toRow(e: RangeEntry, byId: Map<string, RangeEntry>, tz: string, c: RowContext): ExportRow {
   const def = e.definition as TemplateDefinition;
   const checks = ((e.evaluation as { checks?: EvaluationCheck[] })?.checks ?? []) as EvaluationCheck[];
   const prev = e.corrects_entry_id ? byId.get(e.corrects_entry_id) : undefined;
@@ -97,16 +124,37 @@ function toRow(e: RangeEntry, byId: Map<string, RangeEntry>, tz: string): Export
     correctiveAction: actionText(e.corrective_action),
     hash: e.hash,
     checks,
-    basis: [...new Set(checks.map((c) => c.basis).filter((b): b is string => !!b))],
+    basis: [...new Set(checks.map((x) => x.basis).filter((b): b is string => !!b))],
+    siteId: e.effective_site_id,
+    site: c.sites.get(e.effective_site_id) ?? '',
+    area: e.area_id ? (c.areas.get(e.area_id) ?? '') : '',
+    note: e.note ?? '',
+    capture: e.capture?.mode ?? 'online',
+    skewMinutes: typeof e.capture?.clockSkewMs === 'number' ? Math.round(e.capture.clockSkewMs / 60_000) : null,
+    temperature: firstTemperature(def, e.values as Record<string, unknown>),
+    marks: [...captureMarks(e.capture), ...dueMarks(e.due_id ? c.dues.get(e.due_id) : undefined)],
   };
 }
 
+function firstTemperature(def: TemplateDefinition | null, values: Record<string, unknown>) {
+  const f = def?.fields.find((x) => x.type === 'temperature' && typeof values[x.key] === 'number');
+  return f ? (values[f.key] as number) : null;
+}
+
+async function rowContext(db: Db, organizationId: string, dueIds: string[]): Promise<RowContext> {
+  const sites = await db.selectFrom('site').select(['id', 'name']).where('organization_id', '=', organizationId).execute();
+  const areas = await db.selectFrom('area').select(['id', 'name']).where('organization_id', '=', organizationId).execute();
+  const dues = dueIds.length ? await db.selectFrom('check_due').select(['id', 'origin', 'postpone_reason']).where('organization_id', '=', organizationId).where('id', 'in', dueIds).execute() : [];
+  return { sites: new Map(sites.map((x) => [x.id, x.name])), areas: new Map(areas.map((x) => [x.id, x.name])), dues: new Map(dues.map((d) => [d.id, d])) };
+}
+
 /** All entries of a range (effective and replaced ones), oldest first; the CSV and the chain need every row. */
-export async function allRows(db: Db, organizationId: string, scope: Pick<ExportScope, 'from' | 'to' | 'templateIds'>) {
+export async function allRows(db: Db, organizationId: string, scope: Pick<ExportScope, 'from' | 'to' | 'templateIds' | 'siteId'>) {
   const tz = await orgTimeZone(db, organizationId);
-  const entries = await entriesInRange(db, organizationId, { from: scope.from, to: scope.to, templateIds: scope.templateIds, effectiveOnly: false });
+  const entries = await entriesInRange(db, organizationId, { from: scope.from, to: scope.to, templateIds: scope.templateIds, effectiveOnly: false, siteId: scope.siteId ?? undefined });
   const byId = new Map(entries.map((e) => [e.id, e]));
-  return entries.map((e) => toRow(e, byId, tz));
+  const c = await rowContext(db, organizationId, [...new Set(entries.map((e) => e.due_id).filter((d): d is string => !!d))]);
+  return entries.map((e) => toRow(e, byId, tz, c));
 }
 
 export type ExportData = Awaited<ReturnType<typeof loadExport>>;
@@ -123,14 +171,18 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
   const address = [org.street, [org.postal_code, org.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') || null;
 
   const ids = scope.templateIds?.length ? scope.templateIds : null;
-  const rows = (await allRows(db, organizationId, scope)).filter((r) => !r.superseded);
+  const all = await allRows(db, organizationId, scope);
+  const inScope = new Set(all.map((r) => r.id));
+  const rows = all.filter((r) => !r.superseded);
+  const siteRows = await db.selectFrom('site').select(['id', 'name', 'archived_at']).where('organization_id', '=', organizationId).orderBy('position').orderBy('name').execute();
+  const siteName = new Map(siteRows.map((x) => [x.id, x.name]));
   const start = zonedInstant(scope.from, '00:00', tz);
   const end = zonedInstant(addDays(scope.to, 1), '00:00', tz);
 
   let tq = db
     .selectFrom('check_template as t')
     .innerJoin('check_template_version as v', (j) => j.onRef('v.template_id', '=', 't.id').onRef('v.version', '=', 't.current_version'))
-    .select(['t.id', 't.name', 't.position', 't.archived_at', 'v.definition'])
+    .select(['t.id', 't.name', 't.position', 't.archived_at', 't.category', 't.site_id', 'v.definition'])
     .where('t.organization_id', '=', organizationId);
   if (ids) tq = tq.where('t.id', 'in', ids);
   const tplRows = await tq.orderBy('t.position').orderBy('t.name').execute();
@@ -138,28 +190,36 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
   let dq = db
     .selectFrom('check_due as d')
     .leftJoin('equipment as q', 'q.id', 'd.equipment_id')
-    .select(['d.template_id', 'd.due_on', 'd.slot', 'd.status', 'd.skip_reason', 'q.name as equipment_name'])
+    .select(['d.template_id', 'd.due_on', 'd.slot', 'd.status', 'd.skip_reason', 'd.site_id', 'd.origin', 'd.postpone_reason', 'q.name as equipment_name'])
     .where('d.organization_id', '=', organizationId)
     .where('d.status', 'in', ['missed', 'skipped'])
     .where('d.due_on', '>=', scope.from)
     .where('d.due_on', '<=', scope.to);
   if (ids) dq = dq.where('d.template_id', 'in', ids);
+  if (scope.siteId) dq = dq.where('d.site_id', '=', scope.siteId);
   const dues = await dq.orderBy('d.due_on').orderBy('d.slot').execute();
 
   let vq = db
     .selectFrom('deviation as d')
     .innerJoin('check_entry as e', 'e.id', 'd.entry_id')
+    .innerJoin('check_template_version as ev', 'ev.id', 'e.template_version_id')
     .innerJoin('check_template as t', 't.id', 'd.template_id')
     .leftJoin('equipment as q', 'q.id', 'd.equipment_id')
     .leftJoin('check_entry as f', 'f.id', 'd.follow_up_entry_id')
     .leftJoin('check_due as fd', 'fd.id', 'd.follow_up_due_id')
-    .select(['d.id', 'd.detected_at', 'd.summary', 'd.corrective_action', 'd.follow_up_required', 'd.status', 'd.closed_at', 'd.close_note', 'e.seq', 't.name as template_name', 'q.name as equipment_name', 'f.seq as follow_up_seq', 'f.outcome as follow_up_outcome', 'f.performed_at as follow_up_at', 'fd.status as follow_up_status', 'fd.window_end as follow_up_due'])
+    .select(['d.id', 'd.detected_at', 'd.summary', 'd.corrective_action', 'd.follow_up_required', 'd.status', 'd.closed_at', 'd.close_note', 'e.id as entry_id', 'e.seq', 'e.values', 'ev.definition', 't.category', 't.name as template_name', 'q.name as equipment_name', 'f.seq as follow_up_seq', 'f.outcome as follow_up_outcome', 'f.performed_at as follow_up_at', 'fd.status as follow_up_status', 'fd.window_end as follow_up_due'])
     .where('d.organization_id', '=', organizationId)
     .where('d.detected_at', '>=', start)
     .where('d.detected_at', '<', end);
   if (ids) vq = vq.where('d.template_id', 'in', ids);
-  const deviations = (await vq.orderBy('d.detected_at').execute()).map((d) => ({
+  const rowSite = new Map(all.map((r) => [r.id, r.site]));
+  // Only deviations of entries in scope (site, templates): the entry list already carries the site filter.
+  const allDeviations = (await vq.orderBy('d.detected_at').execute()).filter((d) => !scope.siteId || inScope.has(d.entry_id)).map((d) => ({
     id: d.id,
+    incident: d.category === 'incident',
+    site: rowSite.get(d.entry_id) ?? '',
+    kind: formatValue((d.definition as TemplateDefinition).fields.find((f) => f.key === 'kind'), (d.values as Record<string, unknown>).kind),
+    description: String((d.values as Record<string, unknown>).description ?? ''),
     detectedAt: d.detected_at,
     when: dateTime(d.detected_at, tz),
     seq: Number(d.seq),
@@ -173,9 +233,56 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
     closed: d.status === 'closed' ? `${dateTime(d.closed_at!, tz)}: ${d.close_note ?? ''}` : 'Offen',
     closeNote: d.close_note,
   }));
+  const deviations = allDeviations.filter((d) => !d.incident);
+  const incidents = allDeviations.filter((d) => d.incident);
+
+  // Findings opened in the range, closed in it, or still open at its end.
+  let fq = db
+    .selectFrom('finding as f')
+    .innerJoin('check_entry as e', 'e.id', 'f.entry_id')
+    .leftJoin('area as a', 'a.id', 'f.area_id')
+    .select(['f.id', 'f.title', 'f.site_id', 'f.responsible', 'f.due_on', 'f.status', 'f.done_at', 'f.done_note', 'f.created_at', 'e.seq', 'a.name as area_name'])
+    .where('f.organization_id', '=', organizationId)
+    .where('f.created_at', '<', end)
+    .where((w) => w.or([w('f.status', '=', 'open'), w('f.done_at', '>=', start)]));
+  if (scope.siteId) fq = fq.where('f.site_id', '=', scope.siteId);
+  const findings = (await fq.orderBy('f.created_at').execute()).map((f) => ({
+    id: f.id,
+    title: f.title,
+    site: [siteName.get(f.site_id), f.area_name].filter(Boolean).join(' · '),
+    foundAt: `${dateTime(f.created_at, tz)}, Eintrag Nr. ${f.seq}`,
+    responsible: f.responsible,
+    dueOn: f.due_on ? formatDate(f.due_on) : null,
+    state: f.status === 'done' && f.done_at! < end ? `Erledigt ${dateTime(f.done_at!, tz)}: ${f.done_note ?? ''}` : f.due_on && f.due_on < scope.to ? `Offen am ${formatDate(scope.to)}, Frist überschritten` : `Offen am ${formatDate(scope.to)}`,
+    overdue: f.status === 'open' && !!f.due_on && f.due_on < scope.to,
+  }));
+
+  // Sensor alarms that were open at any time in the range.
+  let aq = db
+    .selectFrom('sensor_alarm as a')
+    .innerJoin('sensor_source as s', 's.id', 'a.source_id')
+    .innerJoin('equipment as q', 'q.id', 's.equipment_id')
+    .select(['a.id', 'a.kind', 'a.since', 'a.peak_value', 'a.status', 'a.closed_at', 'a.close_reason', 'a.close_note', 's.name as source_name', 'q.name as equipment_name', 'q.site_id'])
+    .where('a.organization_id', '=', organizationId)
+    .where('a.opened_at', '<', end)
+    .where((w) => w.or([w('a.closed_at', 'is', null), w('a.closed_at', '>=', start)]));
+  if (scope.siteId) aq = aq.where('q.site_id', '=', scope.siteId);
+  const CLOSE_REASON = { recovered: 'Wert wieder im Grenzwert', acknowledged: 'Bestätigt', source_archived: 'Fühler abgemeldet' } as const;
+  const sensorAlarms = (await aq.orderBy('a.since').execute()).map((a) => ({
+    id: a.id,
+    source: `${a.source_name} (${a.equipment_name})`,
+    site: siteName.get(a.site_id) ?? '',
+    kind: a.kind === 'limit' ? 'Grenzwert überschritten' : 'Keine Messwerte mehr',
+    since: dateTime(a.since, tz),
+    peak: a.peak_value === null ? null : formatNumber(Number(a.peak_value), '°C'),
+    end: a.status === 'closed' ? `${dateTime(a.closed_at!, tz)}: ${CLOSE_REASON[a.close_reason!]}${a.close_note ? `, ${a.close_note}` : ''}` : 'Noch offen',
+  }));
 
   // Templates in scope: chosen ones, or all except archived ones without anything in the range.
   const used = new Set([...rows.map((r) => r.templateId), ...dues.map((d) => d.template_id)]);
+  // Sections per site: the chosen one, else every active site and any archived one with something in the range.
+  const usedSites = new Set([...rows.map((r) => r.siteId), ...dues.map((d) => d.site_id)]);
+  const sites = siteRows.filter((x) => (scope.siteId ? x.id === scope.siteId : !x.archived_at || usedSites.has(x.id))).map((x) => ({ id: x.id, name: x.name }));
   const templates = tplRows
     .filter((t) => ids || !t.archived_at || used.has(t.id))
     .map((t) => {
@@ -185,11 +292,12 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
       return {
         id: t.id,
         name: t.name,
+        siteId: t.site_id,
         legalBasis: def.legalBasis,
         sourceUrl: def.sourceUrl,
         basis: [...new Set(entries.flatMap((r) => r.basis))].filter((b) => b !== def.legalBasis),
         entries,
-        dues: tDues.map((d) => ({ day: formatDate(d.due_on), slot: d.slot, status: d.status, reason: d.skip_reason, equipmentName: d.equipment_name })),
+        dues: tDues.map((d) => ({ day: formatDate(d.due_on), slot: d.slot, status: d.status, reason: d.skip_reason, equipmentName: d.equipment_name, siteId: d.site_id, marks: dueMarks(d) })),
         deviations: entries.filter((r) => r.outcome === 'deviation').length,
         missed: tDues.filter((d) => d.status === 'missed').length,
       };
@@ -235,8 +343,12 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
     timeZone: tz,
     org: { name: org.name, address, businessType: org.business_type ? BUSINESS_TYPE[org.business_type] : null, demo: org.is_demo },
     scope,
+    sites,
     templates,
     deviations,
+    incidents,
+    findings,
+    sensorAlarms,
     closedDays,
     staff,
     allergens,

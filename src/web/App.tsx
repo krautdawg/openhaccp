@@ -8,6 +8,7 @@ import './lib/search.ts';
 import { AcceptInvite } from './pages/AcceptInvite.tsx';
 import { Communication } from './pages/Communication.tsx';
 import { DemoStart } from './pages/DemoStart.tsx';
+import { Design } from './pages/Design.tsx';
 import { Documents } from './pages/Documents.tsx';
 import { Login } from './pages/Login.tsx';
 import { Overview } from './pages/Overview.tsx';
@@ -78,6 +79,8 @@ function AdminApp() {
         <Route path="/personen/:id?" element={<Persons me={me.data} />} />
         <Route path="/kommunikation/:id?" element={<Communication me={me.data} />} />
         <Route path="/dokumente/:id?" element={<Documents me={me.data} />} />
+        {/* Kit reference for builders and reviewers: admins only, linked from the settings, not in the navigation. */}
+        <Route path="/design" element={<Design me={me.data} />} />
         <Route path="/einstellungen" element={<SettingsLayout me={me.data} />}>
           <Route index element={<OrganizationSettings me={me.data} />} />
           <Route path="email" element={<MailSettings me={me.data} />} />

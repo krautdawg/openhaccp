@@ -5,7 +5,7 @@ import { signIn } from './helpers.ts';
 const ROUTES = [
   '/', '/aufgaben', '/personen', '/kommunikation', '/dokumente',
   '/einstellungen', '/einstellungen/email', '/einstellungen/datenschutz', '/einstellungen/export',
-  '/einstellungen/felder', '/einstellungen/sicherheit', '/einstellungen/zugaenge', '/einstellungen/rollen', '/einstellungen/api', '/einstellungen/webhooks', '/einstellungen/protokoll',
+  '/einstellungen/felder', '/einstellungen/sicherheit', '/einstellungen/zugaenge', '/einstellungen/rollen', '/einstellungen/api', '/einstellungen/webhooks', '/einstellungen/protokoll', '/design',
 ];
 
 /** Serious and critical WCAG 2.2 A/AA findings on the page as it is now. */

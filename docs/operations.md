@@ -39,6 +39,12 @@ Die Fußzeile der Landingpage, der Anmeldeseiten und der App nennt, wer diese In
 - `IMPRINT_URL`, `PRIVACY_URL`: Adressen von Impressum und Datenschutzerklärung; `%LANG%` wird zu `de` oder `en`. Leer: kein Link. Mit `PRIVACY_URL` steht unter „Interesse melden“ ein Hinweis auf die Datenschutzerklärung.
 - `CONTACT_URL`: Ziel von „Interesse melden“ und „Problem melden“. Eine `mailto:`-Adresse bekommt Betreff und Text vorbelegt; ohne Wert geht der Link zu den GitHub-Issues, wo Anfragen öffentlich wären.
 
+- `HOSTED_SIGNUP_URL`: Anmeldeseite einer gehosteten Ausgabe. Leer: Der Preisblock der Landingpage sagt „Noch nicht buchbar“ und bietet „Interesse melden“ über `CONTACT_URL`. Gesetzt (http oder https): Der Preisblock wird buchbar, mit Netto- und Bruttopreis, der Zeile „nur für Unternehmer“, „14 Tage kostenlos testen …“ und dem Link „14 Tage testen“ / „Start the 14-day trial“ auf diese Adresse mit `lang=de|en` und `src=landing`. Die FAQ-Antwort zum Preis und das JSON-LD folgen demselben Schalter. In `src/landing/*.html` stehen beide Fassungen zwischen `<!--interest-->…<!--/interest-->` und `<!--signup-->…<!--/signup-->`.
+
+### Quellcode dieser Version (`GET /source`)
+
+Das Docker-Image packt beim Bau den gebauten Commit mit `git archive HEAD` nach `/app/source/source.tar.gz` und dessen SHA nach `/app/source/GIT_SHA`. `GET /source` liefert das Archiv ohne Anmeldung (Header `X-Git-Sha`), und jede Fußzeile zeigt dann neben dem Repository-Link „Quellcode dieser Version“. Ohne Archiv (Entwicklung, Bau ohne `.git` im Kontext) antwortet `/source` mit 404 und einem Problem-Dokument, und der Link fehlt. Das Archiv enthält nur, was committet ist: Baue Images aus einem sauberen Stand. `GIT_SHA` in der Umgebung überschreibt die SHA aus dem Image, `SOURCE_ARCHIVE` den Pfad des Archivs.
+
 Das Server-Protokoll enthält Methode, Adresse und Host jeder Anfrage, aber keine IP-Adresse. Alle drei Compose-Dateien begrenzen die Container-Protokolle auf drei Dateien zu je 10 MB.
 
 ## Sichern und zurückspielen
@@ -76,3 +82,13 @@ Erzwingt der Identitätsanbieter der Organisation schon MFA, kann eine OIDC-Anme
 Der Admin bekommt eine Einladung auf den Hostnamen der Organisation. `GET /api/v1/operator/tenants` listet, `PATCH /api/v1/operator/tenants/<id>` ändert Hostname oder Namen. E-Mails gehen von `MAIL_FROM` mit dem Namen der Organisation hinaus, ihre eigene Adresse wird Reply-To; `MAIL_PER_MINUTE_MAX` begrenzt die Rate je Organisation. Als Betreiber verarbeitest Du Daten im Auftrag: Schließe einen Vertrag nach Art. 28 DSGVO.
 
 **Wenn eine Organisation geht:** Export mit `GET /api/v1/operator/tenants/<id>/export.zip` (Header `X-Operator-Token`), dann `DELETE /api/v1/operator/tenants/<id>` mit `{"confirmHostname":"…"}`. Die Löschung läuft mit abgeschalteten Triggern und braucht deshalb eine Superuser-Verbindung; sie prüft vor dem Commit jeden Fremdschlüssel und steht in `operator_event` und im Löschprotokoll.
+
+## Erweiterungen für einen Fork
+
+Ein Fork (zum Beispiel eine gehostete Ausgabe mit Abrechnung) ergänzt Code, ohne gemeinsame Dateien zu ändern. Ohne die beiden Einstiegsdateien verhält sich die App genau wie ohne diese Erweiterungspunkte.
+
+- **Server:** `src/cloud/server/index.ts` mit `export default` eines `ServerExtension` (oder einer Liste) aus `src/server/extensions.ts`. Felder: `name`; `plugin` (Fastify-Plugin, an der Wurzel nach allen eingebauten Routen registriert); `jobs` (weitere Arten der Job-Warteschlange mit `label`, `resultPath`, `run`; die Migration des Forks erweitert `job_kind_check`); `hourly(db)` (läuft mit der stündlichen Pflege); `migrations` (absolute Ordner mit `*.sql`, laufen nach den eingebauten, Dateinamen dürfen sich nicht wiederholen); `checkConfig()` (wirft beim Start bei falscher Konfiguration); `limits`.
+- **Grenzen:** `src/server/limits.ts`. `limits.assertCanAdd({ db, organizationId, what, bytes })` wird vor dem Anlegen eines Standorts (`site`), einer Messquelle (`sensor_source`) und vor jedem Datei-Upload (`file`, mit `bytes`) gefragt; ein geworfenes `Problem` lehnt ab. `limits.writeGuard(req)` läuft vor jeder schreibenden API-Anfrage (nicht GET/HEAD/OPTIONS), nachdem `req.actor` feststeht, auch für Sensor-Eingänge und die Betreiber-API; er entscheidet selbst, was offen bleibt (Anmeldung, Exporte).
+- **Web:** `src/web/extensions.ts` lädt `src/cloud/web/index.ts` (oder `.tsx`) mit `export default` eines `WebExtension`: `routes` (`{ path, component }`, Seiten in der Shell), `nav` (Einträge wie in `src/web/lib/nav.ts`, `label` als Schlüssel aus `texts`, als `TextKey` gecastet), `banners` (Komponenten über jeder angemeldeten Seite) und `texts` (`{ de, en }`).
+- Das Docker-Image kopiert ganz `src`, also auch `src/cloud`.
+

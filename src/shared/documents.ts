@@ -21,6 +21,8 @@ export const fileDto = z.object({
   retentionClass: z.enum(['document', 'voucher', 'temporary']),
   retainUntil: z.string().nullable(),
   legalHold: z.boolean(),
+  /** Valid until (e.g. a pest control report), the same for every version; null = no expiry. */
+  validUntil: z.string().nullable(),
   version: z.number(),
   uploadedBy: z.string().nullable(),
   createdAt: z.string(),
@@ -31,4 +33,5 @@ export const filePatch = z.object({
   folderId: z.uuid().nullable().optional(),
   retentionClass: z.enum(['document', 'voucher', 'temporary']).optional(),
   legalHold: z.boolean().optional(),
+  validUntil: z.iso.date().nullable().optional(),
 });

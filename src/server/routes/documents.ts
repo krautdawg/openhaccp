@@ -78,6 +78,7 @@ export const documentRoutes: FastifyPluginAsyncZod = async (app) => {
       retentionClass: r.retention_class,
       retainUntil: r.retain_until,
       legalHold: r.legal_hold,
+      validUntil: r.valid_until,
       version: versions.rows.find((v) => v.id === r.id)?.n ?? 1,
       uploadedBy: users.find((u) => u.id === r.uploaded_by)?.name ?? null,
       createdAt: r.created_at.toISOString(),
@@ -231,7 +232,7 @@ export const documentRoutes: FastifyPluginAsyncZod = async (app) => {
         await assertPlace(actor, locked, 'write');
         const f = await tx
           .insertInto('file')
-          .values({ organization_id: actor.organizationId, folder_id: locked.folder_id, person_id: locked.person_id, sha256: sha, size_bytes: bytes.length, mime_type: mimeOf(req), name: locked.name, retention_class: locked.retention_class, retain_until: retainUntil(locked.retention_class, today), legal_hold: locked.legal_hold, previous_id: locked.id, uploaded_by: actor.userId })
+          .values({ organization_id: actor.organizationId, folder_id: locked.folder_id, person_id: locked.person_id, sha256: sha, size_bytes: bytes.length, mime_type: mimeOf(req), name: locked.name, retention_class: locked.retention_class, retain_until: retainUntil(locked.retention_class, today), legal_hold: locked.legal_hold, valid_until: locked.valid_until, previous_id: locked.id, uploaded_by: actor.userId })
           .returningAll()
           .executeTakeFirstOrThrow();
         await audit(tx, actor.organizationId, actor, { action: 'file.version_uploaded', entityType: 'file', entityId: f.id, diff: { previous: [null, old.id], sha256: [old.sha256, sha] } });
@@ -296,11 +297,13 @@ export const documentRoutes: FastifyPluginAsyncZod = async (app) => {
           // A shorter class never shortens a running retention period.
           ...(b.retentionClass ? { retention_class: b.retentionClass, retain_until: sql<string>`greatest(retain_until, ${newUntil}::date)` } : {}),
           ...(b.legalHold !== undefined ? { legal_hold: b.legalHold } : {}),
+          ...(b.validUntil !== undefined ? { valid_until: b.validUntil } : {}),
         })
         .where('id', 'in', chain.map((v) => v.id))
         .execute();
       const u = await tx.selectFrom('file').selectAll().where('id', '=', f.id).executeTakeFirstOrThrow();
       await audit(tx, actor.organizationId, actor, { action: 'file.updated', entityType: 'file', entityId: f.id, diff: { name: [f.name, u.name], folder: [f.folder_id, u.folder_id], retention: [f.retention_class, u.retention_class], legalHold: [f.legal_hold, u.legal_hold] } });
+      if (f.valid_until !== u.valid_until) await audit(tx, actor.organizationId, actor, { action: 'document.validity_updated', entityType: 'file', entityId: f.id, diff: { validUntil: [f.valid_until, u.valid_until], versions: [null, chain.length] } });
       return u;
     });
     return (await dtos([updated]))[0]!;

@@ -149,6 +149,7 @@ async function currentUser(): Promise<User | null> {
     const me = await call<Me>('/auth/me');
     const u = { userId: me.id, orgId: me.organization.id, station: me.station };
     await idb.put('meta', u, 'user');
+    await idb.put('meta', me, 'me');
     if (state.signInNeeded) set({ signInNeeded: false });
     return u;
   } catch (err) {
@@ -161,14 +162,23 @@ async function currentUser(): Promise<User | null> {
   }
 }
 
+/**
+ * The account as last seen online, so the app shell can open Heute without network (`useMe` falls back to it on a
+ * network error). Removed on sign-out.
+ */
+export async function offlineMe(): Promise<Me | null> {
+  if (typeof indexedDB === 'undefined') return null;
+  return (await idb.get<Me>('meta', 'me').catch(() => undefined)) ?? null;
+}
+
 let bundleAt = 0;
 /** Fetches and stores the bundle of a site (Heute's site); at most once a minute. */
 async function refreshBundle(siteId?: string | null) {
   if (Date.now() - bundleAt < 60_000) return;
   bundleAt = Date.now();
-  const user = await idb.get<User>('meta', 'user');
-  if (!user) return;
   try {
+    const user = await currentUser();
+    if (!user) return;
     const b = await call<OfflineBundle>(`/sync/bundle${siteId ? `?siteId=${siteId}` : ''}`, {}, 30_000);
     await idb.put('bundle', { ...b, fetchedAt: new Date().toISOString() }, `${user.orgId}:${b.siteId}`);
     await idb.put('meta', b.siteId, 'lastSite');
@@ -509,6 +519,7 @@ export async function prepareSignOut(): Promise<number> {
   await syncNow().catch(() => undefined);
   await idb.clear('bundle').catch(() => undefined);
   await idb.del('meta', 'lastSite').catch(() => undefined);
+  await idb.del('meta', 'me').catch(() => undefined);
   return (await refresh()).filter((i) => i.state !== 'conflict').length + state.conflicts;
 }
 

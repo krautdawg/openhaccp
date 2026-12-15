@@ -34,7 +34,9 @@ export function valuesText(def: TemplateDefinition | null, values: Record<string
 /** "höchstens 7,0 °C" per judged check; duration rules as "Abkühlzeit höchstens 120 Minuten". */
 export function limitsText(checks: EvaluationCheck[]) {
   return checks
-    .map((c) => (c.rule === 'max_duration' ? `${c.label} höchstens ${c.max} Minuten` : c.expected !== undefined && c.expected !== null ? `${c.label}: ${c.expected ? 'Ja' : 'Nein'}` : limitText({ min: c.min, max: c.max, unit: c.unit })))
+    // Yes/no expectations are no limit; they show in the values and the result.
+    .filter((c) => c.expected === undefined || c.expected === null)
+    .map((c) => (c.rule === 'max_duration' ? `${c.label} höchstens ${c.max} Minuten` : limitText({ min: c.min, max: c.max, unit: c.unit })))
     .filter(Boolean)
     .join(' · ');
 }

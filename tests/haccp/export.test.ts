@@ -78,6 +78,9 @@ describe('inspector PDF', () => {
     const ok366 = await ctx.app.inject({ method: 'POST', url: '/api/v1/exports/inspection.pdf', headers: { cookie: k.cookies.reader, 'content-type': 'application/json' }, payload: { from: '2026-01-01', to: '2027-01-01' } });
     expect(ok366.statusCode).toBe(200);
     expect((await k.as('staff').post('/exports/inspection.pdf', NOV)).status).toBe(403);
+    const tpl = await k.as('reader').get('/exports/templates');
+    expect(tpl.body.map((t: { id: string }) => t.id)).toContain(k.templates.chill);
+    expect((await k.as('staff').get('/exports/templates')).status).toBe(403);
     expect((await k.as('owner').post('/exports/inspection.pdf', { ...NOV, templateIds: ['00000000-0000-4000-8000-000000000000'] })).status).toBe(422);
   });
 });

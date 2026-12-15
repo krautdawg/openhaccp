@@ -70,9 +70,9 @@ export function inspectionDoc(d: ExportData, m: InspectionMeta): TableDoc {
       note: `Rechtsgrundlage: ${[t.legalBasis, ...t.basis].join('; ')}`,
       columns: [
         { key: 'day', label: 'Datum', width: 0.08 },
-        { key: 'time', label: 'Zeit', width: 0.05 },
+        { key: 'time', label: 'Zeit', width: 0.045 },
         { key: 'nr', label: 'Nr.', width: 0.04, align: 'right' },
-        { key: 'eq', label: 'Gerät', width: 0.1 },
+        { key: 'eq', label: 'Gerät', width: 0.105 },
         { key: 'values', label: 'Werte' },
         { key: 'limit', label: 'Grenzwert', width: 0.11 },
         { key: 'result', label: 'Ergebnis', width: 0.08 },

@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { csvExportQuery, inspectionExportRequest, inspectorLink, inspectorLinkCreate, inspectorLinkCreated, inspectorLinkList } from '../../../shared/haccp/exports.ts';
+import { csvExportQuery, exportTemplateList, inspectionExportRequest, inspectorLink, inspectorLinkCreate, inspectorLinkCreated, inspectorLinkList } from '../../../shared/haccp/exports.ts';
 import { audit } from '../../audit.ts';
 import { requireActor, sha256 } from '../../auth/session.ts';
 import type { InspectorLinkTable } from '../../db.ts';
@@ -41,6 +41,13 @@ export const exportRoutes: FastifyPluginAsyncZod = async (app) => {
     const found = await db.selectFrom('check_template').select('id').where('organization_id', '=', organizationId).where('id', 'in', ids).execute();
     if (found.length !== new Set(ids).size) throw new Problem(422, 'unknown-template', 'Unbekannte Kontrolle.', 'Mindestens eine gewählte Kontrolle gibt es in Deinem Betrieb nicht.');
   }
+
+  app.get('/exports/templates', { schema: { tags, summary: 'Kontrollen, die ein Export enthalten kann', response: { 200: exportTemplateList } } }, async (req) => {
+    const actor = requireActor(req);
+    requirePermission(actor, 'exports', 'read');
+    const rows = await db.selectFrom('check_template').select(['id', 'name', 'category', 'archived_at']).where('organization_id', '=', actor.organizationId).orderBy('archived_at', (o) => o.nullsFirst()).orderBy('position').orderBy('name').execute();
+    return rows.map((t) => ({ id: t.id, name: t.name, category: t.category, archived: !!t.archived_at }));
+  });
 
   app.post('/exports/inspection.pdf', { schema: { tags, summary: 'Kontroll-PDF für einen Zeitraum (höchstens 366 Tage)', body: inspectionExportRequest } }, async (req, reply) => {
     const actor = requireActor(req);

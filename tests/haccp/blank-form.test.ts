@@ -30,7 +30,7 @@ describe('paper form', () => {
     // The limit in every row, with its legal basis on the first section; empty value cells; the hint to record afterwards.
     expect(days[0]!.rows.find((r) => r.eq === 'Kühlschrank 1')!.limit).toBe('höchstens 7,0 °C');
     expect(days[0]!.rows[0]!.f_temp).toBeUndefined();
-    expect(days[0]!.columns.map((c) => c.label)).toEqual(['Termin', 'Gemessen um', 'Gerät', 'Temperatur', 'Tür schließt dicht', 'Grenzwert', 'Sofortmaßnahme bei Abweichung', 'Kürzel']);
+    expect(days[0]!.columns.map((c) => c.label)).toEqual(['Termin', 'Uhrzeit', 'Gerät', 'Temperatur', 'Tür schließt dicht', 'Grenzwert', 'Sofortmaßnahme bei Abweichung', 'Kürzel']);
     const cover = doc.sections[0]!;
     expect(cover.rows.find((r) => r.k === 'Kühlschrank 1')!.v).toMatch(/^höchstens 7,0 °C \(.*VO \(EG\) 852\/2004/);
     expect(cover.note).toContain('nachgetragen');

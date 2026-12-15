@@ -20,7 +20,7 @@ export interface BlankFormData {
   days: { day: string; closed: boolean; slots: string[] }[];
 }
 
-const SLOT_WORD: Record<string, string> = { day: 'Im Lauf des Tages', week: 'Diese Woche', month: 'Diesen Monat', on_demand: 'Bei Bedarf' };
+const SLOT_WORD: Record<string, string> = { day: 'Tagsüber', week: 'Diese Woche', month: 'Diesen Monat', on_demand: 'Bei Bedarf' };
 /** Fields that get a column of their own; more than this go into one wide column. */
 const MAX_VALUE_COLUMNS = 4;
 
@@ -51,7 +51,7 @@ export function blankFormDoc(d: BlankFormData): TableDoc {
 
   const columns = [
     { key: 'slot', label: 'Termin', width: 0.11 },
-    { key: 'at', label: 'Gemessen um', width: 0.08 },
+    { key: 'at', label: 'Uhrzeit', width: 0.08 },
     ...(d.units.some((u) => u.name) ? [{ key: 'eq', label: 'Gerät', width: 0.13 }] : []),
     ...(own.length ? own.map((f) => ({ key: `f_${f.key}`, label: f.label })) : [{ key: 'values', label: 'Werte' }]),
     { key: 'limit', label: 'Grenzwert', width: 0.12 },

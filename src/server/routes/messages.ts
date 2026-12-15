@@ -153,7 +153,9 @@ export const messageRoutes: FastifyPluginAsyncZod = async (app) => {
     const rows = await db.selectFrom('mail_template').selectAll().where('organization_id', '=', actor.organizationId).orderBy('name').execute();
     const system = (Object.keys(SYSTEM_TEMPLATES) as SystemTemplateKey[]).map((key) => {
       const own = rows.find((r) => r.key === key);
-      return { id: key, key, name: SYSTEM_TEMPLATES[key].name, subject: own?.subject ?? SYSTEM_TEMPLATES[key].subject, body: own?.body ?? SYSTEM_TEMPLATES[key].body, category: 'notice' as const, custom: !!own };
+      // The built-in text in the reader's language; an organisation's own text as written.
+      const lang = req.uiLang;
+      return { id: key, key, name: msg(lang, `mail.${key}.name`), subject: own?.subject ?? msg(lang, `mail.${key}.subject`), body: own?.body ?? msg(lang, `mail.${key}.body`), category: 'notice' as const, custom: !!own };
     });
     return [...system, ...rows.filter((r) => !r.key).map((r) => ({ id: r.id, key: null, name: r.name, subject: r.subject, body: r.body, category: r.category, custom: true }))];
   });

@@ -7,6 +7,8 @@ import { documents } from './documents.ts';
  */
 const de = {
   // System mails (organisations may replace them with their own text; that text is not translated)
+  'mail.invitation.name': 'Einladung für einen Zugang',
+  'mail.password_reset.name': 'Passwort zurücksetzen',
   'mail.invitation.subject': 'Dein Zugang zu {{organisation}}',
   'mail.invitation.body': 'Hallo {{name}},\n\nfür Dich ist ein Zugang zur Verwaltung von {{organisation}} eingerichtet. Leg hier Dein Passwort fest (der Link gilt 7 Tage):\n\n{{link}}\n\nViele Grüße\n{{organisation}}',
   'mail.password_reset.subject': 'Neues Passwort für {{organisation}}',
@@ -86,6 +88,8 @@ const de = {
 } as const;
 
 const en: Record<keyof typeof de, string> = {
+  'mail.invitation.name': 'Invitation to an account',
+  'mail.password_reset.name': 'Password reset',
   'mail.invitation.subject': 'Your account at {{organisation}}',
   'mail.invitation.body': 'Hello {{name}},\n\nan account for the back office of {{organisation}} has been set up for you. Set your password here (the link is valid for 7 days):\n\n{{link}}\n\nBest wishes\n{{organisation}}',
   'mail.password_reset.subject': 'New password for {{organisation}}',

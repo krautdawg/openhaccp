@@ -155,7 +155,8 @@ export async function alarmNotices(db: Db, orgId: string, now = new Date()) {
   let n = 0;
   for (const a of alarms) {
     const minutes = Math.max(0, Math.round((now.getTime() - a.since.getTime()) / 60_000));
-    const subject = a.kind === 'silent' ? `Fühler ${a.name} sendet seit ${minutes} Minuten nicht` : `Fühler ${a.name}: ${a.unit} zu warm oder zu kalt`;
+    const span = minutes < 120 ? `${minutes} Minuten` : `${Math.floor(minutes / 60)} Stunden`;
+    const subject = a.kind === 'silent' ? `Fühler ${a.name} sendet seit ${span} nicht` : `Fühler ${a.name}: ${a.unit} außerhalb der Grenze`;
     const body = (a.kind === 'silent'
       ? [`Der Fühler ${a.name} (${a.unit}) hat seit ${timeOf(a.since, org.time_zone)} Uhr keinen Wert geschickt.`, 'Prüf Batterie, Empfang und Gateway. Bis dahin misst Ihr von Hand.']
       : [

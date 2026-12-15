@@ -11,6 +11,7 @@ import { imbissPack } from '../packs/imbiss.ts';
 import { installPack } from '../packs/install.ts';
 import { loadGrants, type Actor } from '../policy.ts';
 import { DEMO_LOGIN, DEMO_SEED_KEY } from './login.ts';
+import { seedDemoWave2 } from './wave2.ts';
 
 export { DEMO_LOGIN };
 
@@ -46,6 +47,7 @@ export async function seedDemo(db: Db, opts: { reset?: boolean } = {}) {
     if (r.statusCode >= 400) throw new Error(`PATCH /organization: ${r.statusCode} ${r.body}`);
     const organizationId: string = setup.json().organization.id;
     const content = await seedDemoContent(db, organizationId);
+    await seedDemoWave2(db, organizationId);
     // `persons` is the team size, for the CLI message.
     return { organizationId, persons: 4, ...content };
   } finally {

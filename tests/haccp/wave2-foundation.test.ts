@@ -27,7 +27,7 @@ describe('sites after the migration', () => {
   });
 });
 
-describe('lane routes before the lanes', () => {
+describe('lane routes', () => {
   // GET routes and bodyless POSTs: a body schema would answer 400 before the permission check.
   const ROUTES: { method: 'GET' | 'POST'; url: string; module: Module; need: 'read' | 'write' }[] = [
     { method: 'GET', url: '/sync/bundle', module: 'checks', need: 'read' },
@@ -43,7 +43,7 @@ describe('lane routes before the lanes', () => {
     { method: 'POST', url: '/sensors/00000000-0000-7000-8000-000000000000/rotate-token', module: 'plan', need: 'write' },
   ];
 
-  it('answer 403 without the right and 501 with it, for every built-in role', async () => {
+  it('answer 403 without the right and pass the permission check with it, for every built-in role', async () => {
     const k = await wave2Org(ctx);
     const got: string[] = [];
     const want: string[] = [];
@@ -51,8 +51,8 @@ describe('lane routes before the lanes', () => {
       const actor = await actorOf(ctx.db, k.users[who]);
       for (const r of ROUTES) {
         const res = await ctx.app.inject({ method: r.method, url: `/api/v1${r.url}`, headers: { cookie: k.cookies[who] }, ...(r.method === 'POST' ? { payload: {} } : {}) });
-        got.push(`${who} ${r.method} ${r.url} ${res.statusCode}`);
-        want.push(`${who} ${r.method} ${r.url} ${can(actor, r.module, r.need) ? 501 : 403}`);
+        got.push(`${who} ${r.method} ${r.url} ${res.statusCode === 403 ? 403 : 'allowed'}`);
+        want.push(`${who} ${r.method} ${r.url} ${can(actor, r.module, r.need) ? 'allowed' : 403}`);
       }
     }
     expect(got).toEqual(want);
@@ -61,7 +61,7 @@ describe('lane routes before the lanes', () => {
   it('keeps own notification settings from stations and lets the sensor door through without a session', async () => {
     const k = await wave2Org(ctx);
     expect((await ctx.app.inject({ method: 'GET', url: '/api/v1/notify/prefs', headers: { cookie: k.cookies.station } })).statusCode).toBe(403);
-    expect((await ctx.app.inject({ method: 'GET', url: '/api/v1/notify/prefs', headers: { cookie: k.cookies.staff } })).statusCode).toBe(501);
+    expect((await ctx.app.inject({ method: 'GET', url: '/api/v1/notify/prefs', headers: { cookie: k.cookies.staff } })).statusCode).toBe(200);
     const ingest = await ctx.app.inject({ method: 'POST', url: '/api/v1/ingest/readings', payload: { readings: [{ measuredAt: new Date().toISOString(), value: 4 }] } });
     expect(ingest.statusCode).not.toBe(401);
     const manifest = await ctx.app.inject({ method: 'GET', url: '/manifest.webmanifest' });

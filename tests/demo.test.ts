@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { config } from '../src/server/config.ts';
 import { seedDemo, seedDemoContent, wipe } from '../src/server/demo/seed.ts';
+import { seedDemoWave2 } from '../src/server/demo/wave2.ts';
 import { verifyChain } from '../src/server/haccp/chain.ts';
 import { migrate } from '../src/server/migrate.ts';
 import { testDbUrl } from './global-setup.ts';
@@ -54,6 +55,26 @@ describe('demo mode', () => {
     // Seeding again is a no-op.
     expect(await seedDemoContent(ctx.db, org)).toEqual({ skipped: true, entries: 0 });
     expect(await ctx.db.selectFrom('check_entry').select('id').where('organization_id', '=', org).execute()).toHaveLength(entries.length);
+  }, 120_000);
+
+  it('adds the wave-2 demo parts to a kitchen seeded before, once, and leaves other organisations alone', async () => {
+    const { me } = await setupOrganization(ctx.app, { organizationName: 'Staging-Küche' });
+    const org: string = me.organization.id;
+    expect(await seedDemoWave2(ctx.db, org)).toEqual([]);
+    await seedDemoContent(ctx.db, org);
+    const before = await ctx.db.selectFrom('check_entry').select('id').where('organization_id', '=', org).execute();
+    expect(await seedDemoWave2(ctx.db, org)).toEqual(['Bereich Küche', 'Bereich Lager', 'Vorfall', 'Betriebsbegehung mit Mangel', 'Fühler Kühlschrank 1', 'Dokument mit Ablaufdatum']);
+    expect(await seedDemoWave2(ctx.db, org)).toEqual([]);
+    expect(await ctx.db.selectFrom('area').select('id').where('organization_id', '=', org).execute()).toHaveLength(2);
+    expect(await ctx.db.selectFrom('finding').select('title').where('organization_id', '=', org).execute()).toHaveLength(1);
+    expect(await ctx.db.selectFrom('sensor_reading').select('id').where('organization_id', '=', org).execute()).toHaveLength(24);
+    expect(await ctx.db.selectFrom('file').select('id').where('organization_id', '=', org).where('valid_until', 'is not', null).execute()).toHaveLength(1);
+    const after = await ctx.db.selectFrom('check_entry').select(['id', 'recorded_at']).where('organization_id', '=', org).execute();
+    // Incident and audit, plus at most one sensor entry for today's fridge due; nothing is backdated.
+    const added = after.filter((e) => !before.some((b) => b.id === e.id));
+    expect(added.length).toBeGreaterThanOrEqual(2);
+    expect(added.every((e) => Date.now() - e.recorded_at.getTime() < 120_000)).toBe(true);
+    expect((await verifyChain(ctx.db, org)).ok).toBe(true);
   }, 120_000);
 
   it('locks account and upload routes in the public demo', async () => {

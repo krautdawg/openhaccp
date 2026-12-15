@@ -7,7 +7,7 @@ import { Sheet } from '../../../components/Sheet.tsx';
 import { BigAction } from '../../../components/kit/BigAction.tsx';
 import { useLang, useT } from '../../../i18n/index.ts';
 import { api } from '../../../lib/api.ts';
-import { useConflicts, useSyncState, type PerformerPin, type QueueItemView } from '../../../offline/index.ts';
+import { applyUpdate, syncNow, useConflicts, useSyncState, type PerformerPin, type QueueItemView } from '../../../offline/index.ts';
 import { problemCodeText, problemText } from './lang.ts';
 import { PerformerStep } from './PerformerStep.tsx';
 import { todayISO } from './FieldInput.tsx';
@@ -23,15 +23,21 @@ export function SyncBar({ station }: { station: boolean }) {
   const [open, setOpen] = useState<QueueItemView | null>(null);
   const age = s.oldestPendingAt ? Date.now() - Date.parse(s.oldestPendingAt) : 0;
   const time = (iso: string) => new Date(iso).toLocaleString(`${lang}-u-nu-latn`, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
-  if (s.online && !s.pending && !conflicts.items.length) return null;
+  if (s.online && !s.pending && !conflicts.items.length && !s.clockWarning && !s.signInNeeded && !s.updateReady) return null;
   return (
     <section className="cap-sync" aria-label={t('sync.title')}>
       {!s.online && <p className="alert alert-warn"><CloudOff size={18} aria-hidden /> {t('offline.banner')}</p>}
+      {s.clockWarning && <p className="alert alert-warn"><TriangleAlert size={18} aria-hidden /> {t('today.clockWarning')}</p>}
+      {s.signInNeeded && <p className="alert alert-warn">{t('sync.signIn')}</p>}
+      {s.updateReady && <button type="button" className="btn btn-secondary btn-block" onClick={() => void applyUpdate()}><RefreshCw size={18} aria-hidden /> {t('offline.newVersion')}</button>}
       {s.pending > 0 && (
         <p className="cap-sync-line">
           <RefreshCw size={16} aria-hidden /> {s.pending === 1 ? t('offline.pending.one') : t('offline.pending', { count: s.pending })}{' '}
-          <span className="hint">{s.lastSyncAt ? t('sync.lastSync', { time: time(s.lastSyncAt) }) : t('sync.never')}</span>
+          <span className="hint">{s.sending ? t('sync.sending') : s.lastSyncAt ? t('sync.lastSync', { time: time(s.lastSyncAt) }) : t('sync.never')}</span>
         </p>
+      )}
+      {s.pending > 0 && s.online && !s.sending && (
+        <button type="button" className="btn btn-secondary" onClick={() => void syncNow()}><RefreshCw size={18} aria-hidden /> {t('sync.sendNow')}</button>
       )}
       {age > 25 * DAY ? <p className="alert alert-error" role="alert">{t('offline.oldAlarm')}</p> : age > DAY ? <p className="alert alert-warn">{t('offline.oldWarning')}</p> : null}
       {conflicts.items.length > 0 && (

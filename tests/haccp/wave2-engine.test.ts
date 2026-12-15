@@ -132,7 +132,7 @@ describe('sensor entries', () => {
     const entry = await at(later, () => ctx.db.transaction().execute((tx) => recordSensorEntry(tx, source, { id: cold, measured_at: later, value: 3.5 }, due.id)));
     expect(entry).not.toBeNull();
     const row = await ctx.db.selectFrom('check_entry').selectAll().where('due_id', '=', due.id).executeTakeFirstOrThrow();
-    expect(row).toMatchObject({ via: 'sensor', performed_by_person_id: null, outcome: 'ok', recorded_by_label: 'Fühler Fühler Kühlschrank 1' });
+    expect(row).toMatchObject({ via: 'sensor', performed_by_person_id: null, outcome: 'ok', recorded_by_label: 'Fühler Kühlschrank 1' });
     expect(row.capture).toMatchObject({ mode: 'sensor', sourceId: source.id, readingId: cold });
     expect(entryPayload(row).recordedBy).toBe(`sensor:${source.id}`);
     expect((await ctx.db.selectFrom('check_due').select('status').where('id', '=', due.id).executeTakeFirstOrThrow()).status).toBe('done');

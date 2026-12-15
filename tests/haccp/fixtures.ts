@@ -105,7 +105,7 @@ export async function wave2Org(ctx: Ctx) {
   const sensor = (await ctx.db
     .insertInto('sensor_source')
     .values({
-      organization_id: org, name: 'Fühler Kühlschrank 1', equipment_id: base.equipment.fridge, template_id: base.templates.chill, field_key: 'temp',
+      organization_id: org, name: 'Kühlschrank 1', equipment_id: base.equipment.fridge, template_id: base.templates.chill, field_key: 'temp',
       token_prefix: 'testsens', token_hash: createHash('sha256').update(SENSOR_TOKEN).digest('hex'), created_by: base.users.owner,
     })
     .returning('id')

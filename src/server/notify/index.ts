@@ -146,7 +146,7 @@ export async function alarmNotices(db: Db, orgId: string, now = new Date()) {
     .selectFrom('sensor_alarm as a')
     .innerJoin('sensor_source as s', 's.id', 'a.source_id')
     .innerJoin('equipment as e', 'e.id', 's.equipment_id')
-    .select(['a.id', 'a.kind', 'a.since', 'a.peak_value', 'a.opened_at', 's.name', 's.last_value', 'e.name as unit'])
+    .select(['a.id', 'a.kind', 'a.since', 'a.peak_value', 'a.opened_at', 's.id as sourceId', 's.name', 's.last_value', 'e.name as unit'])
     .where('a.organization_id', '=', orgId)
     .where('a.status', '=', 'open')
     .where('a.opened_at', '>', new Date(now.getTime() - 86_400_000))
@@ -164,7 +164,7 @@ export async function alarmNotices(db: Db, orgId: string, now = new Date()) {
           `Extremwert: ${a.peak_value === null ? '–' : formatTemp(a.peak_value)}`,
           'Auf Heute steht jetzt eine Kontrolle „von Hand messen“. Die Handmessung entscheidet über eine Abweichung.',
         ]
-    ).concat(['', `Zu den Sensoren: ${base}/sensoren`]).join('\n');
+    ).concat(['', `Zum Fühler: ${base}/sensoren/${a.sourceId}`]).join('\n');
     n += await queue(db, orgId, to, 'sensor_alarm', `alarm:${a.id}`, subject, body);
   }
   return n;
@@ -226,7 +226,7 @@ async function escalations(db: Db, org: OrgRow, rs: Recipient[], now: Date, toda
   const findings = await db.selectFrom('finding').select(['id', 'title', 'due_on', 'responsible']).where('organization_id', '=', org.id).where('status', '=', 'open').where('due_on', '<', today).execute();
   for (const f of findings) {
     const overdueSince = zonedInstant(addDays(f.due_on!, 1), '00:00', org.time_zone);
-    const body = [`Die Frist für diesen Mangel aus der Betriebsbegehung war der ${formatDate(f.due_on!)}:`, '', f.title, ...(f.responsible ? [`Zuständig: ${f.responsible}`] : []), '', `Zur Mängelliste: ${base}/abweichungen?ansicht=maengel`].join('\n');
+    const body = [`Die Frist für diesen Mangel aus der Betriebsbegehung war der ${formatDate(f.due_on!)}:`, '', f.title, ...(f.responsible ? [`Zuständig: ${f.responsible}`] : []), '', `Zum Mangel: ${base}/abweichungen/${f.id}?ansicht=maengel`].join('\n');
     n += await queue(db, org.id, stage1, 'escalation', `esc1:${f.id}`, `Mangel überfällig: ${f.title}`, body);
     if (now.getTime() - overdueSince.getTime() >= h * 3_600_000) n += await queue(db, org.id, stage2, 'escalation', `esc2:${f.id}`, `Stufe 2 – Mangel überfällig: ${f.title}`, body);
   }
@@ -359,7 +359,7 @@ async function reportAndDocuments(db: Db, org: OrgRow, rs: Recipient[], now: Dat
       `Ordner: ${d.folder ?? 'Oberste Ebene'}`,
       `Gültig bis: ${formatDate(d.valid_until!)}`,
       '',
-      `Neue Fassung ablegen: ${base}/dokumente`,
+      `Neue Fassung ablegen: ${base}/dokumente/${d.id}`,
     ].join('\n');
     n += await queue(db, org.id, to, 'document_expiry', `${expires ? 'doc0' : 'doc30'}:${d.id}`, `${expires ? 'Läuft heute ab' : 'Läuft in 30 Tagen ab'}: ${d.name}`, body);
   }

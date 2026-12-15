@@ -3,6 +3,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react
 import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api.ts';
+import { prepareSignOut } from '../offline/index.ts';
 import { useMenuFlip } from '../lib/hooks.ts';
 import { navCount, navFor, NAV_GROUPS, stationAllows, type NavItem } from '../lib/nav.ts';
 import type { Command } from '../lib/commands.ts';
@@ -59,6 +60,9 @@ export function Shell({ me, demo }: { me: Me; demo: boolean }) {
   }, []);
 
   const logout = useCallback(async () => {
+    // Sends what waits and removes the offline bundle (staff names) from the device first.
+    const waiting = await prepareSignOut();
+    if (waiting > 0 && !window.confirm(`Es warten noch ${waiting} Einträge auf das Senden. Sie werden gesendet, sobald Du Dich mit diesem Konto wieder anmeldest. Trotzdem abmelden?`)) return;
     await api('/auth/logout', { method: 'POST' });
     qc.setQueryData(['me'], null);
     navigate('/anmelden');

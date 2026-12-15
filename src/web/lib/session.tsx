@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Me } from '../../shared/auth.ts';
 import { api, ApiError } from './api.ts';
+import { offlineMe } from '../offline/index.ts';
 
 export function useMe() {
   return useQuery<Me | null>({
@@ -10,6 +11,11 @@ export function useMe() {
         return await api<Me>('/auth/me');
       } catch (e) {
         if (e instanceof ApiError && e.problem.status === 401) return null;
+        // Installed app opened without network: start from the account stored with the offline bundle.
+        if (e instanceof ApiError && e.problem.type === 'network') {
+          const me = await offlineMe();
+          if (me) return me;
+        }
         throw e;
       }
     },

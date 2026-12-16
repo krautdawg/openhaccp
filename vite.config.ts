@@ -12,7 +12,7 @@ export default defineConfig({
   plugins: [
     react(),
     // Name, favicon and theme colour of index.html come from shared/brand.ts.
-    { name: 'brand', transformIndexHtml: (html) => html.replaceAll('%BRAND_NAME%', BRAND.name).replaceAll('%BRAND_THEME%', BRAND.themeColor).replaceAll('%BRAND_FAVICON%', BRAND.favicon) },
+    { name: 'brand', transformIndexHtml: (html) => html.replaceAll('%BRAND_NAME%', BRAND.name).replaceAll('%BRAND_THEME%', BRAND.themeColor).replaceAll('%BRAND_THEME_DARK%', BRAND.themeColorDark).replaceAll('%BRAND_FAVICON%', BRAND.favicon) },
   ],
   build: {
     outDir: '../../dist/web',

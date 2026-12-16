@@ -15,6 +15,8 @@ export const BRAND = {
   favicon: '/app/favicon.svg',
   /** Browser UI colour (address bar on phones); keep it in step with --rail in tokens.css. */
   themeColor: '#0f4c55',
+  /** The same for the dark theme. */
+  themeColorDark: '#0b3a42',
   /** Default sender when neither MAIL_FROM nor the organisation's own sender is set. */
   mailFrom: 'OpenHACCP <noreply@example.org>',
   /** Base of RFC 9457 problem type URIs. */

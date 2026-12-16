@@ -5,7 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- The server drops this tag when ALLOW_INDEXING=true. -->
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="%BRAND_THEME%" />
+    <meta name="theme-color" content="%BRAND_THEME%" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="%BRAND_THEME_DARK%" media="(prefers-color-scheme: dark)" />
+    <!-- This device's theme choice (src/web/lib/theme.ts), set before the first paint. -->
+    <script>try { var t = localStorage.getItem('ohaccp.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch { /* no storage: follow the system */ }</script>
     <link rel="icon" href="%BRAND_FAVICON%" type="image/svg+xml" />
     <link rel="manifest" href="/app/manifest.webmanifest" />
     <title>%BRAND_NAME%</title>

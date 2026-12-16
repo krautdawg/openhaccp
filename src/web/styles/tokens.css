@@ -1,53 +1,60 @@
 /* OpenHACCP tokens: colours, type, space, radii, motion. Every component references these; nothing else names a colour.
    World: the kitchen ticket rail (Bonschiene). A deep petrol rail, cool tile-grey ground, warm white ticket paper,
    near-black thermal ink. Thermal red is kept for deviations only, amber for overdue, green for in order.
-   Light theme only: kitchens are bright, and a second palette is not worth its cost yet. See DESIGN.md. */
+   Two themes, one set of names: light-dark(light, dark) picks the value from color-scheme, which follows the system
+   and can be forced with data-theme="light|dark" on <html>. The build turns light-dark() into plain custom properties
+   for older browsers (lowered by Lightning CSS for the Vite build target). Printing is always light. See DESIGN.md for the dark palette. */
 @import '@fontsource-variable/atkinson-hyperlegible-next';
 @import '@fontsource-variable/archivo/wdth.css';
 
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
 
   /* Surfaces */
-  --ground: #eceeeb;          /* tile grey */
-  --surface: #ffffff;         /* tables, sheets, inputs */
-  --paper: #fbfaf6;           /* ticket paper (CheckTile, DayStrip stubs) */
-  --surface-sunk: #e2e6e3;    /* hover rows, wells */
-  --rail: #0f4c55;            /* petrol rail; keep in step with BRAND.themeColor */
-  --rail-raised: #17606a;
+  --ground: light-dark(#eceeeb, #0f1517); /* tile grey */
+  --surface: light-dark(#ffffff, #1a2224); /* tables, sheets, inputs */
+  --paper: light-dark(#fbfaf6, #262b29); /* ticket paper (CheckTile, DayStrip stubs) */
+  --surface-sunk: light-dark(#e2e6e3, #2a3437); /* hover rows, wells */
+  --rail: light-dark(#0f4c55, #0b3a42); /* petrol rail; keep in step with BRAND.themeColor */
+  --rail-raised: light-dark(#17606a, #1b5c66);
   --rail-ink: #e6f0ef;        /* 8.3:1 on rail */
   --rail-ink-muted: #a9c9c7;  /* 5.4:1 on rail */
   --rail-line: rgb(230 240 239 / 0.22);
   --rail-hover: rgb(230 240 239 / 0.08);
 
   /* Ink */
-  --ink: #121719;             /* 17:1 on surface, AAA for figures */
-  --ink-2: #3f484b;           /* 8:1 on ground */
-  --ink-3: #5a6266;           /* 5.3:1 on ground; meta, placeholders */
-  --ink-inverse: #ffffff;
-  --ink-inverse-2: #c9d3d6;   /* secondary text on --ink */
-  --line: #d3d8d6;            /* 1px hairlines */
-  --line-strong: #7b8487;     /* control borders, 3.3:1 on ground (WCAG 1.4.11) */
-  --scrim: rgb(18 23 25 / 0.45);
+  --ink: light-dark(#121719, #e9efed); /* 17:1 on surface, AAA for figures */
+  --ink-2: light-dark(#3f484b, #bcc7c7); /* 8:1 on ground */
+  --ink-3: light-dark(#5a6266, #9dabac); /* 5.3:1 on ground; meta, placeholders */
+  --ink-inverse: light-dark(#ffffff, #121719);
+  --ink-inverse-2: light-dark(#c9d3d6, #3f484b); /* secondary text on --ink */
+  --line: light-dark(#d3d8d6, #354043); /* 1px hairlines */
+  --line-strong: light-dark(#7b8487, #7f9092); /* control borders, 3.3:1 on ground (WCAG 1.4.11) */
+  --scrim: light-dark(rgb(18 23 25 / 0.45), rgb(0 0 0 / 0.62));
+
+  /* White plate with dark print, the same in both themes: signature field (its PNG goes into PDFs), QR code, the main button on the rail */
+  --plate: #ffffff;
+  --plate-ink: #121719;
 
   /* Action: primary buttons, current selection, focus */
-  --accent: #0f4c55;
-  --accent-hover: #0a3a41;
-  --accent-ink: #ffffff;
-  --accent-soft: #dcebea;
-  --focus: #0f4c55;
-  --focus-on-dark: #f0c24b;   /* focus ring on the rail and on dark bars */
+  --accent: light-dark(#0f4c55, #66b8c1);
+  --accent-hover: light-dark(#0a3a41, #8fd3da);
+  --accent-ink: light-dark(#ffffff, #06272c);
+  --accent-soft: light-dark(#dcebea, #153d43);
+  --focus: light-dark(#0f4c55, #8fd3da);
+  --focus-on-dark: #f0c24b;   /* focus ring on the rail, which is dark in both themes */
+  --focus-on-inverse: light-dark(#f0c24b, #0f4c55); /* focus ring on bars filled with --ink */
 
   /* Status: always paired with an icon and a word */
-  --ok: #1d6b3a;              /* in order, done */
-  --ok-soft: #e4f2e8;
-  --warn: #8a4b00;            /* overdue */
-  --warn-soft: #fdf0d8;
-  --danger: #b3261e;          /* deviation (thermal red) */
-  --danger-soft: #fbe9e6;
-  --open: #3f484b;            /* open: neutral ink */
-  --open-soft: #e2e6e3;
-  --demo: #f0c24b;            /* demo banner */
+  --ok: light-dark(#1d6b3a, #7fce96); /* in order, done */
+  --ok-soft: light-dark(#e4f2e8, #173323);
+  --warn: light-dark(#8a4b00, #f2b65e); /* overdue */
+  --warn-soft: light-dark(#fdf0d8, #3b2b10);
+  --danger: light-dark(#b3261e, #ff8a7a); /* deviation (thermal red) */
+  --danger-soft: light-dark(#fbe9e6, #421c18);
+  --open: light-dark(#3f484b, #bcc7c7); /* open: neutral ink */
+  --open-soft: light-dark(#e2e6e3, #2a3437);
+  --demo: light-dark(#f0c24b, #dcb04a); /* demo banner */
   --demo-ink: #2a2100;
 
   /* Type: Atkinson Hyperlegible Next for every label and figure, Archivo narrow for heads and ticket times */
@@ -86,12 +93,17 @@
   --sheet-w: min(560px, 100vw);
   --clip: 4px;                /* the dark clip line on top of a ticket */
   --perf: 8px;                /* tooth width of the perforated ticket edge */
-  --shadow-sheet: -12px 0 32px rgb(18 23 25 / 0.14);
-  --shadow-pop: 0 12px 32px rgb(18 23 25 / 0.18);
-  --shadow-ticket: 0 1px 2px rgb(18 23 25 / 0.12);
+  --shadow-sheet: -12px 0 32px light-dark(rgb(18 23 25 / 0.14), rgb(0 0 0 / 0.5)), 0 0 0 1px light-dark(transparent, #354043); /* dark: a hairline carries the edge */
+  --shadow-pop: 0 12px 32px light-dark(rgb(18 23 25 / 0.18), rgb(0 0 0 / 0.55)), 0 0 0 1px light-dark(transparent, #354043);
+  --shadow-ticket: 0 1px 2px light-dark(rgb(18 23 25 / 0.12), rgb(0 0 0 / 0.4));
 
   /* Motion: functional only */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --t-fast: 150ms;
   --t-med: 220ms;
 }
+
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+/* Paper stays paper: prints use the light values whatever the screen shows. */
+@media print { :root, :root[data-theme] { color-scheme: light; } }

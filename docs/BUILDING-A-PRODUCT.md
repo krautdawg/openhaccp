@@ -5,11 +5,11 @@ Fork the repository, rebrand it, then add your domain as modules. Copy the shape
 
 ## Rebrand
 
-1. `src/shared/brand.ts`: `name`, `shortName`, `tagline`, `themeColor`, `problemBase`, `sourceUrl` (your
+1. `src/shared/brand.ts`: `name`, `shortName`, `tagline`, `themeColor`, `themeColorDark`, `problemBase`, `sourceUrl` (your
    repository: AGPL-3.0 requires offering the source to users). The web shell (`index.html` via the vite plugin),
    PDFs, mails, TOTP issuer and passkey name read from here.
 2. `src/web/public/logo.svg` and `favicon.svg`: replace the files, keep the names.
-3. `src/web/styles/tokens.css`: colours, fonts (the `@fontsource` imports at the top), radii, spacing.
+3. `src/web/styles/tokens.css`: colours (each as `light-dark(light, dark)`), fonts (the `@fontsource` imports at the top), radii, spacing.
    Components use only these tokens; do not hard-code colours elsewhere.
 4. `package.json` `name`, `MAIL_FROM` in `.env.example`, the `README.md`.
 

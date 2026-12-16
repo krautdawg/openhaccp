@@ -27,7 +27,7 @@ Open source (AGPL-3.0), self-hostable, German, built for the kitchen floor rathe
 ## Operating Context
 
 - Wall tablet (768 px, portrait or landscape) next to the cold room or pass; phones (390 px, one-handed); owner desktop (1280 px).
-- Bright, flat light, steam, gloves. Light theme by default.
+- Bright, flat light, steam, gloves. Light theme for the kitchen floor, dark theme for the office after closing; the app follows the device and can be set per device.
 - Output: a PDF for the food inspector (existing renderer in `src/server/pdf`).
 
 ## Capabilities and Constraints

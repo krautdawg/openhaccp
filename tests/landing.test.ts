@@ -103,7 +103,7 @@ describe('landing page (lane L1)', () => {
       expect(Buffer.byteLength(html), file).toBeLessThan(40_000);
       expect(html, file).not.toMatch(/[\w.-]+@[\w-]+\.\w+/);
     }
-    for (const img of ['img/heute.webp', 'img/abweichung.webp', 'img/kontroll-pdf.webp', 'img/og.png']) {
+    for (const img of ['img/heute.webp', 'img/heute-dark.webp', 'img/abweichung.webp', 'img/abweichung-dark.webp', 'img/kontroll-pdf.webp', 'img/og.png']) {
       expect((await stat(join(config.landingDir, img))).size, img).toBeLessThan(150_000);
     }
   });

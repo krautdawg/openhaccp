@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Me } from '../../../shared/auth.ts';
 import type { Organization } from '../../../shared/organization.ts';
 import { InlineEdit } from '../../components/InlineEdit.tsx';
 import { api, ApiError } from '../../lib/api.ts';
+import { chooseTheme, storedTheme, THEMES } from '../../lib/theme.ts';
 import { useTitle } from '../../lib/useTitle.ts';
 import { useText } from '../../lang/index.ts';
 
@@ -50,6 +52,22 @@ export function OrganizationSettings({ me }: { me: Me }) {
           <dt>{tx('settings.org.email')}</dt><dd>{edit(tx('settings.org.email'), 'email')}</dd>
         </dl>
       </section>
+      <ThemeChoice />
     </>
+  );
+}
+
+/** Light or dark, for this device only (localStorage): a wall tablet and the owner's phone can differ. */
+function ThemeChoice() {
+  const tx = useText();
+  const [theme, setTheme] = useState(storedTheme);
+  return (
+    <section className="section" aria-labelledby="theme">
+      <h2 id="theme">{tx('settings.theme')}</h2>
+      <p className="muted" style={{ margin: '0 0 var(--s-3)' }}>{tx('settings.theme.hint')}</p>
+      <div className="segmented" role="group" aria-labelledby="theme">
+        {THEMES.map((t) => <button key={t} type="button" aria-pressed={theme === t} onClick={() => { chooseTheme(t); setTheme(t); }}>{tx(`settings.theme.${t}`)}</button>)}
+      </div>
+    </section>
   );
 }

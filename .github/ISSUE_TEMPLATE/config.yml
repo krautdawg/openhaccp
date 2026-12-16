@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Sicherheitslücke melden
+    url: https://github.com/krautdawg/openhaccp/security/policy
+    about: Bitte vertraulich melden, nicht als öffentliches Issue.
+  - name: Demo öffnen
+    url: https://haccp.saas-killer.de/app/anmelden
+    about: OpenHACCP ohne Installation ausprobieren.

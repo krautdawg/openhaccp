@@ -1,0 +1,26 @@
+name: Wunsch oder Frage
+description: Etwas fehlt, ist umständlich oder unklar. (English is fine, too.)
+title: "[Wunsch]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Worum geht es in Deiner Küche?
+      description: Was ist heute umständlich, unklar oder nicht möglich?
+    validations:
+      required: true
+  - type: textarea
+    id: loesung
+    attributes:
+      label: Wie sollte es funktionieren?
+  - type: input
+    id: betrieb
+    attributes:
+      label: Art des Betriebs
+      placeholder: z. B. Bäckerei mit zwei Filialen, Kita-Küche, Imbiss
+  - type: textarea
+    id: herkunft
+    attributes:
+      label: Wie hast Du uns gefunden, und was nutzt Du heute?
+      description: Freiwillig. Zum Beispiel Suche, Zeitung, Empfehlung; Papierlisten, Excel oder ein anderes Programm.

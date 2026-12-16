@@ -20,6 +20,8 @@ Was drin ist:
 
 > **Grenzwerte und Vorlagen sind Voreinstellungen mit Quellenangabe, keine Rechtsberatung.** Sie ersetzen weder Dein eigenes HACCP-Konzept noch die Abstimmung mit Deiner Lebensmittelüberwachung. Prüfe jeden Grenzwert vor dem ersten Einsatz und passe ihn an Deine Produkte, Herstellerangaben und Abläufe an. Verantwortlich für die Lebensmittelsicherheit und die Eigenkontrolle bleibt der Betrieb (Art. 17 VO (EG) Nr. 178/2002, Art. 5 VO (EG) Nr. 852/2004). OpenHACCP ist nicht behördlich geprüft oder zertifiziert.
 
+**Anleitung für den Betrieb:** [docs/anleitung.md](docs/anleitung.md), von der Einrichtung bis zur Lebensmittelkontrolle. **Mitmachen, Fehler melden:** [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Sprachen
 
 Die ganze Oberfläche gibt es auf Deutsch und Englisch, dazu Mails, PDFs, CSV und Fehlermeldungen der API. Eine Installation bedient beide: Hosts in `EN_HOSTS` starten auf Englisch, alle anderen auf Deutsch, und jede:r kann umschalten. Die englische Fassung ist eine Übersetzung mit derselben EU- und deutschen Rechtsgrundlage. Beim Erfassen gibt es weiter sieben Sprachen (siehe oben).
@@ -53,11 +55,11 @@ docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
 # https://<DOMAIN>/app/ öffnen und die Organisation anlegen
 ```
 
-Details (Coolify, Backups, Betreiberangaben im Fuß jeder Seite): [docs/operations.md](docs/operations.md).
+Details (Coolify, Backups, Updates, eigener Proxy, Betreiberangaben im Fuß jeder Seite): [docs/operations.md](docs/operations.md).
 
-## Gehostete Version (geplant)
+## Gehostete Version
 
-Wer keinen eigenen Server hat, soll OpenHACCP gehostet nutzen können. Geplanter Preis: 12 € pro Standort und Monat, netto zzgl. 19 % MwSt. (14,28 € brutto), alle Funktionen, beliebig viele Mitarbeitende und Geräte. Noch nicht buchbar; Preis und Leistungsumfang sind geplant und unverbindlich. Nur für Unternehmer (§ 14 BGB). Interesse über „Interesse melden“ auf der Landingpage.
+Wer keinen eigenen Server hat, kann OpenHACCP gehostet nutzen: 12 € pro Standort und Monat, netto zzgl. 19 % MwSt. (14,28 € brutto), alle Funktionen, beliebig viele Mitarbeitende und Geräte, monatlich kündbar. Nur für Unternehmer (§ 14 BGB). [14 Tage kostenlos testen](https://start.haccp.saas-killer.de/signup?lang=de), ohne Zahlungsdaten.
 
 Aufgebaut auf dem OpenApp-Chassis, abgeleitet aus [OpenVerein](https://github.com/KI-Klub-Werder-e-V/openverein) (`a90c228`, `MODULES.md`). Quellcode: https://github.com/krautdawg/openhaccp
 
@@ -115,7 +117,7 @@ OpenHACCP is a free, open-source web app for the HACCP self-check records of sma
 - **Languages:** the whole interface, mails, PDFs and API errors in German and English; hosts in `EN_HOSTS` default to English. The English version is a translation and keeps the EU and German legal basis (Regulation (EC) No 852/2004, LMHV, IfSG).
 - **MCP server** at `/mcp` (OAuth or personal tokens, the permissions of the connecting person, every call visible under Settings → Agents): [docs/agents.md](docs/agents.md).
 - **Self-hosting:** one Docker image plus PostgreSQL, see "Selbst betreiben" above and [docs/operations.md](docs/operations.md).
-- **Hosted version (planned):** €12 per site per month, net, plus 19 % German VAT (€14.28 gross); not available to book yet, non-binding, businesses only.
+- **Hosted version:** €12 per site per month, net, plus 19 % German VAT (€14.28 gross), cancel monthly, businesses only. [Free 14-day trial](https://start.haccp.saas-killer.de/signup?lang=en), no payment details.
 
 > **Limits and templates are defaults with their sources, not legal advice.** They replace neither your own HACCP plan nor agreement with your local food authority. Check every limit before first use and adapt it to your products, manufacturer instructions and processes. The food business remains responsible for food safety and its own checks (Art. 17 Regulation (EC) No 178/2002, Art. 5 Regulation (EC) No 852/2004). OpenHACCP is not officially approved or certified.
 

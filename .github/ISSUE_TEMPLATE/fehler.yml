@@ -1,0 +1,45 @@
+name: Fehler melden
+description: Etwas funktioniert nicht. (English is fine, too.)
+title: "[Fehler]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Bitte keine echten Namen, Nachweise oder Zugangsdaten posten. Sicherheitslücken meldest Du vertraulich, siehe [SECURITY.md](https://github.com/krautdawg/openhaccp/blob/main/SECURITY.md).
+  - type: textarea
+    id: was
+    attributes:
+      label: Was ist passiert, und was hast Du erwartet?
+    validations:
+      required: true
+  - type: textarea
+    id: schritte
+    attributes:
+      label: Schritte zum Nachstellen
+      placeholder: |
+        1. „Heute“ öffnen
+        2. Auf eine Kontrolle tippen
+        3. …
+    validations:
+      required: true
+  - type: dropdown
+    id: wo
+    attributes:
+      label: Wo tritt der Fehler auf?
+      options:
+        - Öffentliche Demo
+        - Eigener Server
+        - Gehostete Version
+        - Lokale Entwicklung
+    validations:
+      required: true
+  - type: input
+    id: geraet
+    attributes:
+      label: Gerät, Browser und Version von OpenHACCP
+      placeholder: z. B. Android-Tablet, Chrome, v0.1.0
+  - type: textarea
+    id: herkunft
+    attributes:
+      label: Wie hast Du uns gefunden, und was nutzt Du heute?
+      description: Freiwillig. Zum Beispiel Suche, Zeitung, Empfehlung; Papierlisten, Excel oder ein anderes Programm.

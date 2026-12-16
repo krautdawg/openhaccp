@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.krautdawg/openhaccp",
+  "title": "OpenHACCP",
+  "description": "HACCP self-check records for small food businesses: checks, deviations, inspection PDF.",
+  "repository": { "url": "https://github.com/krautdawg/openhaccp", "source": "github" },
+  "websiteUrl": "https://github.com/krautdawg/openhaccp/blob/main/docs/agents.md",
+  "version": "0.1.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://{host}/mcp",
+      "variables": {
+        "host": {
+          "description": "Host name of your OpenHACCP installation, e.g. haccp.example.org. Public demo: haccp.saas-killer.de",
+          "default": "haccp.saas-killer.de",
+          "isRequired": true
+        }
+      }
+    }
+  ]
+}

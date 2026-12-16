@@ -49,11 +49,27 @@ Das Docker-Image packt beim Bau den gebauten Commit mit `git archive HEAD` nach 
 
 Das Server-Protokoll enthält Methode, Adresse und Host jeder Anfrage, aber keine IP-Adresse. Alle drei Compose-Dateien begrenzen die Container-Protokolle auf drei Dateien zu je 10 MB.
 
-## Sichern und zurückspielen
+## Sichern, aktualisieren, zurückspielen
 
 Sichere Datenbank (`pg_dump`) und das Datei-Volume (`/data`) zusammen und kopiere beides vom Server weg. Bewahre `DATA_KEY` getrennt auf: Ohne ihn sind TOTP-Geheimnisse, OIDC- und Webhook-Geheimnisse nicht lesbar, und mit einem anderen Schlüssel startet der Server nicht.
 
 Jede Anonymisierung steht in der Datenbank (`erasure_log`) und wird an `FILES_DIR/erasure-log.jsonl` angehängt. Beim Start anonymisiert der Server jede Person aus dieser Datei erneut, die eine zurückgespielte Datenbank wiedergebracht hat. Behalte beim Zurückspielen deshalb die aktuelle `erasure-log.jsonl`.
+
+Mit den Compose-Dateien aus `deploy/` (hinter einem eigenen Proxy überall zusätzlich `-f deploy/compose.external.yml`):
+
+```sh
+dc="docker compose -f deploy/compose.yml --env-file deploy/.env"
+# sichern, außerhalb des Repositorys: sonst kann der Dump beim Bauen ins Image geraten
+$dc exec -T db pg_dump -U openapps -Fc openapps > ../db.dump && $dc exec -T app tar -C /data -czf - . > ../files.tgz
+# aktualisieren (vorher sichern; Migrationen laufen beim Start)
+git pull && $dc up -d --build
+# zurückspielen: ersetzt die Datenbank
+$dc stop app
+$dc exec -T db dropdb -U openapps openapps && $dc exec -T db createdb -U openapps openapps
+$dc exec -T db pg_restore -U openapps -d openapps --exit-on-error < ../db.dump
+$dc run --rm -T --no-deps --entrypoint tar app -C /data --exclude ./erasure-log.jsonl -xzf - < ../files.tgz
+$dc up -d
+```
 
 ## Der einzige Admin hat Handy und Wiederherstellungscodes verloren
 

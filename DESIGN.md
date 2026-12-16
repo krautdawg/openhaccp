@@ -24,6 +24,28 @@ colors:
   thermal-red: "#b3261e"
   deviation-soft: "#fbe9e6"
   signal-yellow: "#f0c24b"
+  dark-petrol-rail: "#0b3a42"
+  dark-petrol-raised: "#1b5c66"
+  dark-petrol-light: "#66b8c1"
+  dark-petrol-light-hover: "#8fd3da"
+  dark-petrol-light-ink: "#06272c"
+  dark-petrol-soft: "#153d43"
+  dark-steel-ground: "#0f1517"
+  dark-steel-surface: "#1a2224"
+  dark-ticket-paper: "#262b29"
+  dark-steel-raised: "#2a3437"
+  dark-ink: "#e9efed"
+  dark-ink-secondary: "#bcc7c7"
+  dark-ink-meta: "#9dabac"
+  dark-hairline: "#354043"
+  dark-control-border: "#7f9092"
+  dark-in-order-green: "#7fce96"
+  dark-in-order-soft: "#173323"
+  dark-overdue-amber: "#f2b65e"
+  dark-overdue-soft: "#3b2b10"
+  dark-thermal-red: "#ff8a7a"
+  dark-deviation-soft: "#421c18"
+  dark-demo-yellow: "#dcb04a"
 typography:
   display:
     fontFamily: "Archivo Variable, Archivo, Arial Narrow, sans-serif"
@@ -154,6 +176,20 @@ A cold-chain palette: one committed petrol, neutral tile and paper, and three st
 - **Thermal red** (#b3261e on #fbe9e6, 5.6:1): deviation, errors. The second colour a two-colour kitchen printer uses for what matters.
 - **Open** uses secondary ink on white. **Signal yellow** (#f0c24b): the demo banner and the focus ring on dark bars only.
 
+### Dark theme: the kitchen after closing
+The same names with their own values, not an inversion: cold dark steel as the ground, tickets as slightly warmer, lighter paper on it, and the petrol rail still the one large coloured field. Contrast numbers are the lowest over the surfaces the colour sits on; `src/web/styles/tokens.test.ts` checks them for both themes.
+
+- **Ground** (#0f1517), **surface** (#1a2224), **ticket paper** (#262b29), **raised/hover** (#2a3437): the closer to the hand, the lighter.
+- **Ink** (#e9efed, 11:1), **ink secondary** (#bcc7c7, 7.4:1), **ink meta** (#9dabac, 5.4:1). **Hairline** (#354043), **control border** (#7f9092, 3.8:1).
+- **Petrol rail** (#0b3a42) is deeper than in light and stays a surface. Dark petrol cannot carry links or buttons on dark steel, so the action colour becomes **petrol light** (#66b8c1, 5.2:1 or more) with dark ink on it (#06272c, 6.9:1). Selection: **petrol soft** (#153d43). Focus ring: #8fd3da, 8.6:1.
+- **Green** (#7fce96 on #173323, 7.3:1), **amber** (#f2b65e on #3b2b10, 7.6:1), **red** (#ff8a7a on #421c18, 6.5:1). Filled red and green carry dark ink.
+- Bars, chips and pressed segments filled with `--ink` turn light and carry `--ink-inverse`. Text on the rail never uses `--ink-inverse`.
+- **The plate** (`--plate`, `--plate-ink`) stays white with dark print in both themes: the signature field (its PNG goes into PDFs), the QR code, and the main button on the rail.
+- Shadows are invisible on dark, so `--shadow-sheet` and `--shadow-pop` add a 1 px hairline there.
+- Landing screens of the app exist in both themes (`*-dark.webp`, switched by `<picture>`); the picture of the PDF stays white, because the PDF is.
+
+**How it switches.** Each colour token is `light-dark(light, dark)`. The system decides (`prefers-color-scheme`); `data-theme="light|dark"` on `<html>` overrides it. The app offers System, Hell and Dunkel under Einstellungen, Organisation, per device (`localStorage`), set before the first paint by the inline script in `index.html`. `theme-color` follows through `BRAND.themeColor` and `BRAND.themeColorDark`. Printing, PDFs and e-mails are always light. The public landing page has no switch and follows the system.
+
 **The One Red Rule.** Red marks a deviation or an error and nothing else. A screen without a problem has no red on it.
 
 **The Word Rule.** No state is colour alone: every status carries its icon and its word (In Ordnung, Abweichung, Überfällig, Offen, Erledigt).
@@ -212,5 +248,6 @@ Shell components: buttons 48 px (primary 56 px), inputs 48 px with a 1.5 px bord
 - Don't use red for anything but deviations and errors; don't use petrol for status.
 - Don't add shadows, gradients, glass or rounded cards; paper on tile is the only depth.
 - Don't use emoji or Unicode symbols as icons; use lucide icons at stroke 2 to 2.5.
+- Do give every new colour token a light and a dark value, and check both themes before shipping.
 - Don't hard-code a colour or font outside `src/web/styles/tokens.css` (the PDF mirror in `src/server/pdf/brand.ts` is the one exception, because a server cannot read CSS).
 - Don't animate anything except the confirmation stamp and the sheet entrance.

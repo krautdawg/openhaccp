@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>OpenHACCP: HACCP records for small kitchens, kept on a phone</title>
     <meta name="description" content="Your team logs temperatures, deliveries and cleaning on a phone, and a reading over the limit needs an action before it saves. You hand the food inspector a PDF. Open source, demo without sign-up." />
-    <meta name="theme-color" content="#0f4c55" />
+    <meta name="theme-color" content="#0f4c55" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b3a42" media="(prefers-color-scheme: dark)" />
     <link rel="canonical" href="https://haccp.saas-killer.com/" />
     <link rel="alternate" hreflang="de" href="https://haccp.saas-killer.de/" />
     <link rel="alternate" hreflang="en" href="https://haccp.saas-killer.com/" />
@@ -59,7 +60,10 @@
         <div class="lp-hero-shot">
           <div class="lp-hang lp-hang--dev">
             <figure class="lp-ticket lp-ticket--dev">
-              <img src="/landing/img/abweichung.webp" width="600" height="1200" fetchpriority="high" alt="Phone screen of the demo, in German: chill temperature at the mince counter, 9 °C entered. Below it the limit of 2 °C, the warning that the value is outside the limit, its legal basis (Tier-LMHV Annex 5) and the question what was done straight away. The save button now reads “save deviation”." />
+              <picture>
+                <source srcset="/landing/img/abweichung-dark.webp" media="(prefers-color-scheme: dark)" />
+                <img src="/landing/img/abweichung.webp" width="600" height="1200" fetchpriority="high" alt="Phone screen of the demo, in German: chill temperature at the mince counter, 9 °C entered. Below it the limit of 2 °C, the warning that the value is outside the limit, its legal basis (Tier-LMHV Annex 5) and the question what was done straight away. The save button now reads “save deviation”." />
+              </picture>
               <figcaption><b>9 °C against a 2 °C limit</b>The deviation cannot be saved without an immediate action. Screens from the demo, in German.</figcaption>
             </figure>
           </div>
@@ -77,7 +81,10 @@
           <div class="lp-screens lp-railed">
             <div class="lp-hang">
               <figure class="lp-ticket lp-ticket--phone">
-                <img src="/landing/img/heute.webp" width="600" height="1200" loading="lazy" alt="The demo's Today screen on a phone, in German: 5 of 13 checks done, the day strip, and the first open check, mince chilling at 16:00 with a limit of 2 °C, due by 18:00." />
+                <picture>
+                  <source srcset="/landing/img/heute-dark.webp" media="(prefers-color-scheme: dark)" />
+                  <img src="/landing/img/heute.webp" width="600" height="1200" loading="lazy" alt="The demo's Today screen on a phone, in German: 5 of 13 checks done, the day strip, and the first open check, mince chilling at 16:00 with a limit of 2 °C, due by 18:00." />
+                </picture>
                 <figcaption><b>Today</b>What is due, with time and limit. Finished checks stay in view.</figcaption>
               </figure>
             </div>

@@ -46,8 +46,8 @@ p { margin: 0; }
 .lp-lede { margin-top: var(--s-4); color: var(--rail-ink); max-width: 44ch; }
 .lp-lede strong { font-weight: 700; }
 .lp-go { margin-top: var(--s-5); display: grid; gap: var(--s-3); max-width: 26rem; }
-.lp-cta { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-3); min-height: 64px; padding: 0 var(--s-6); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: 700; font-size: var(--text-xl); text-decoration: none; }
-.lp-cta:hover { background: var(--paper); text-decoration: none; }
+.lp-cta { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-3); min-height: 64px; padding: 0 var(--s-6); border-radius: var(--radius-control); background: var(--plate); color: var(--plate-ink); font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: 700; font-size: var(--text-xl); text-decoration: none; }
+.lp-cta:hover { background: var(--rail-ink); text-decoration: none; }
 .lp-cta .lp-icon { width: 24px; height: 24px; }
 .lp-cta--ink { background: var(--accent); color: var(--accent-ink); }
 .lp-cta--ink:hover { background: var(--accent-hover); }

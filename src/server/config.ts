@@ -25,6 +25,9 @@ export const config = {
   filesDir: env.FILES_DIR ?? 'data/files',
   smtpUrl: env.SMTP_URL ?? 'smtp://localhost:11125',
   mailFrom: env.MAIL_FROM ?? BRAND.mailFrom,
+  /** PEM key, base64 encoded; with it every mail is DKIM-signed for the domain of MAIL_FROM (for relays that do not sign). */
+  dkimPrivateKey: Buffer.from(env.DKIM_PRIVATE_KEY ?? '', 'base64').toString('utf8'),
+  dkimSelector: env.DKIM_SELECTOR || 'openapp',
   // shortcut: a fixed development key when DATA_KEY is unset outside production; set a real one for any organisation data.
   dataKey: env.DATA_KEY || (env.NODE_ENV === 'production' ? '' : 'b3BlbnZlcmVpbi1kZXZlbG9wbWVudC1rZXktbm90LXNlY3JldA=='),
   // Webhooks to private addresses or plain http: only for development and tests (SSRF guard).

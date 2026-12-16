@@ -24,6 +24,8 @@ services:
       DATA_KEY: ${DATA_KEY:?DATA_KEY fehlt in deploy/.env}
       SMTP_URL: ${SMTP_URL:?SMTP_URL fehlt in deploy/.env}
       MAIL_FROM: ${MAIL_FROM:?MAIL_FROM fehlt in deploy/.env}
+      DKIM_PRIVATE_KEY: ${DKIM_PRIVATE_KEY:-}
+      DKIM_SELECTOR: ${DKIM_SELECTOR:-}
       # Optional settings from deploy/.env (docs/operations.md); every variable src/server/config.ts reads belongs here
       # unless the image or this file fixes it (PORT, FILES_DIR, WEB_DIST, NODE_ENV).
       ALLOW_INDEXING: ${ALLOW_INDEXING:-false}

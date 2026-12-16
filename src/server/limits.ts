@@ -6,7 +6,7 @@ import { extensions } from './extensions.ts';
 export type Countable = 'site' | 'sensor_source' | 'file';
 
 export interface LimitHooks {
-  /** Before a site, sensor source or uploaded file is created; throw a Problem to refuse. `bytes` only for files. */
+  /** Before a site, sensor source or uploaded file is created; throw a Problem to refuse. `bytes` only for files. For sites and sources `db` is the inserting transaction. */
   assertCanAdd?: (ctx: { db: Db; organizationId: string; what: Countable; bytes?: number }) => Promise<void>;
   /**
    * Before every writing API request (not GET/HEAD/OPTIONS), after the actor is known; throw a Problem to refuse (for

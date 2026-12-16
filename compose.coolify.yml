@@ -17,6 +17,8 @@ services:
       DATA_KEY: ${DATA_KEY:?}
       SMTP_URL: ${SMTP_URL:-smtp://localhost:1025}
       MAIL_FROM: ${MAIL_FROM:-OpenApp <noreply@example.org>}
+      DKIM_PRIVATE_KEY: ${DKIM_PRIVATE_KEY:-}
+      DKIM_SELECTOR: ${DKIM_SELECTOR:-}
       ALLOW_INDEXING: ${ALLOW_INDEXING:-false}
       ORGANIZATION_NAME: ${ORGANIZATION_NAME:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}

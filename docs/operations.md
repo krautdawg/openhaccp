@@ -6,6 +6,8 @@ Das Docker-Image enthält API und gebaute Weboberfläche. Beim Start wendet der 
 
 **Coolify (oder ein anderer Orchestrator):** Baue aus dem `Dockerfile`, Port 3400, Health-Check-Pfad `/api/v1/health`. Setze mindestens `DATABASE_URL`, `PUBLIC_URL`, `DATA_KEY` (`openssl rand -base64 32`), `SMTP_URL`, `MAIL_FROM`, `COOKIE_SECURE=true` und `TRUST_PROXY` (Adresse des Proxys). Hänge ein Volume an `/data` (hochgeladene Dateien).
 
+Signiert Dein Mail-Relay nicht selbst, setzt die App die DKIM-Signatur: `DKIM_PRIVATE_KEY` (RSA-Schlüssel im PEM-Format, als eine Base64-Zeile) und `DKIM_SELECTOR`, dazu den öffentlichen Schlüssel als TXT-Eintrag `<selector>._domainkey.<Domain aus MAIL_FROM>`.
+
 **Eigener Server mit Caddy:** Lege `deploy/.env` an (Modus 600, nie committen) mit `DOMAIN`, `POSTGRES_PASSWORD`, `DATA_KEY`, `SMTP_URL`, `MAIL_FROM` und starte:
 
 ```sh

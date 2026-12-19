@@ -31,10 +31,11 @@ export function encrypt(plain: string) {
   return 'v1:' + Buffer.concat([iv, c.getAuthTag(), body]).toString('base64');
 }
 
+// authTagLength: without it GCM accepts a truncated tag from a short stored value, which is forgeable.
 export function decrypt(stored: string) {
   if (!stored.startsWith('v1:')) throw new Error('unknown ciphertext version');
   const raw = Buffer.from(stored.slice(3), 'base64');
-  const d = createDecipheriv('aes-256-gcm', k().enc, raw.subarray(0, 12));
+  const d = createDecipheriv('aes-256-gcm', k().enc, raw.subarray(0, 12), { authTagLength: 16 });
   d.setAuthTag(raw.subarray(12, 28));
   return Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString('utf8');
 }
@@ -48,7 +49,7 @@ export function encryptBytes(plain: Buffer) {
   return Buffer.concat([iv, c.getAuthTag(), body]);
 }
 export function decryptBytes(stored: Buffer) {
-  const d = createDecipheriv('aes-256-gcm', k().enc, stored.subarray(0, 12));
+  const d = createDecipheriv('aes-256-gcm', k().enc, stored.subarray(0, 12), { authTagLength: 16 });
   d.setAuthTag(stored.subarray(12, 28));
   return Buffer.concat([d.update(stored.subarray(28)), d.final()]);
 }

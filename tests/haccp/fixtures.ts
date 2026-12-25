@@ -80,6 +80,15 @@ export async function haccpOrg(ctx: Ctx) {
   return { org, cookies, users, persons, templates, equipment, recordAt, as, owner };
 }
 
+/**
+ * Dates the plan of `org` back to `since`. `ensureDue` skips windows that closed before a check was assigned, so a test
+ * that asks for the dues of a fixed day needs a plan older than that day.
+ */
+export async function planSince(db: Db, org: string, since: Date) {
+  await db.updateTable('check_template').set({ created_at: since }).where('organization_id', '=', org).execute();
+  await db.updateTable('check_template_equipment').set({ created_at: since }).where('organization_id', '=', org).execute();
+}
+
 /** The plaintext token of the fixture sensor (tests only; the app shows a token once and keeps its hash). */
 export const SENSOR_TOKEN = 'ohs_testsens0_abcdefghijklmnopqrstuvwxyz012345';
 

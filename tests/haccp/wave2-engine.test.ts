@@ -8,7 +8,7 @@ import { packTemplate } from '../../src/server/packs/index.ts';
 import { evaluate, normaliseValues } from '../../src/shared/haccp/evaluate.ts';
 import { isValueField, templateDefinition } from '../../src/shared/haccp/fields.ts';
 import { reset, testApp } from '../helpers.ts';
-import { actorOf, wave2Org } from './fixtures.ts';
+import { actorOf, planSince, wave2Org } from './fixtures.ts';
 
 const ctx = await testApp();
 afterAll(() => ctx.app.close());
@@ -51,6 +51,7 @@ describe('schedules every_n_days and months', () => {
 describe('sites in due generation', () => {
   it('gives each unit its own site', async () => {
     const k = await wave2Org(ctx);
+    await planSince(ctx.db, k.org, NOON);
     await ensureDue(ctx.db, k.org, DAY);
     const dues = await ctx.db.selectFrom('check_due').select(['equipment_id', 'site_id', 'origin']).where('organization_id', '=', k.org).where('due_on', '=', DAY).where('template_id', '=', k.templates.chill).execute();
     expect(dues.find((d) => d.equipment_id === k.branchFridge)?.site_id).toBe(k.sites.branch);
@@ -119,6 +120,7 @@ describe('findings', () => {
 describe('sensor entries', () => {
   it('complete an open due only with an in-limit reading', async () => {
     const k = await wave2Org(ctx);
+    await planSince(ctx.db, k.org, NOON);
     await ensureDue(ctx.db, k.org, DAY);
     const due = await ctx.db.selectFrom('check_due').select('id').where('equipment_id', '=', k.equipment.fridge).where('template_id', '=', k.templates.chill).where('due_on', '=', DAY).executeTakeFirstOrThrow();
     const source = await ctx.db.selectFrom('sensor_source').selectAll().where('id', '=', k.sensor).executeTakeFirstOrThrow();
@@ -143,6 +145,7 @@ describe('sensor entries', () => {
 describe('entries from a device queue', () => {
   it('match the open due by time, judge the future against the device clock, and keep a conflict instead of refusing', async () => {
     const k = await wave2Org(ctx);
+    await planSince(ctx.db, k.org, NOON);
     await ensureDue(ctx.db, k.org, DAY);
     const owner = await actorOf(ctx.db, k.users.owner);
     const sync = (skewMs: number): FromSync => ({ skewMs, deviceId: 'tablet-kueche', queuedAt: NOON.toISOString() });
@@ -162,6 +165,7 @@ describe('entries from a device queue', () => {
 describe('postpone', () => {
   it('moves a cleaning due once by a day, never a temperature check', async () => {
     const k = await wave2Org(ctx);
+    await planSince(ctx.db, k.org, NOON);
     await ensureDue(ctx.db, k.org, DAY);
     const owner = await actorOf(ctx.db, k.users.owner);
     const cleaning = await ctx.db.selectFrom('check_due').select(['id', 'window_end']).where('template_id', '=', k.templates.cleaning_weekly).where('organization_id', '=', k.org).executeTakeFirstOrThrow();

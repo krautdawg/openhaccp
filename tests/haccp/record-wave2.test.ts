@@ -3,7 +3,7 @@ import { addDays, ensureDue, orgDay } from '../../src/server/haccp/due.ts';
 import { recordEntry } from '../../src/server/haccp/entries.ts';
 import { recordSensorEntry } from '../../src/server/haccp/sensorEntries.ts';
 import { reset, testApp } from '../helpers.ts';
-import { actorOf, wave2Org } from './fixtures.ts';
+import { actorOf, planSince, wave2Org } from './fixtures.ts';
 
 const ctx = await testApp();
 afterAll(() => ctx.close());
@@ -33,6 +33,7 @@ describe('Protokoll filters and marks', () => {
     vi.setSystemTime(noon);
     let sensorEntryId: string;
     try {
+      await planSince(ctx.db, k.org, noon);
       await ensureDue(ctx.db, k.org, '2026-12-16');
       const due = await ctx.db.selectFrom('check_due').select('id').where('equipment_id', '=', k.equipment.fridge).where('template_id', '=', k.templates.chill).where('due_on', '=', '2026-12-16').executeTakeFirstOrThrow();
       const source = await ctx.db.selectFrom('sensor_source').selectAll().where('id', '=', k.sensor).executeTakeFirstOrThrow();

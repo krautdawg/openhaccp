@@ -26,8 +26,8 @@ async function deviation(k: K) {
 }
 
 function captureMail() {
-  const sent: { to: string; subject: string; text: string }[] = [];
-  setMailer({ sendMail: async (m: { to: string; subject: string; text: string }) => { sent.push(m); return {}; } } as never);
+  const sent: { to: string; subject: string; text: string; html: string }[] = [];
+  setMailer({ sendMail: async (m: { to: string; subject: string; text: string; html: string }) => { sent.push(m); return {}; } } as never);
   return sent;
 }
 
@@ -159,6 +159,8 @@ describe('preferences', () => {
     const sent = captureMail();
     await sendNotifications(ctx.db, zonedInstant(today, '21:10', TZ));
     const report = sent.find((m) => m.to === 'lead@example.org' && m.subject.startsWith('Tagesbericht'))!;
+    expect(report.html).toContain('<h1');
+    expect(sent.find((m) => m.subject.startsWith('Abweichung'))!.html).not.toContain('<h1');
     const token = /abmelden\?t=([\w.-]+)/.exec(report.text)![1]!;
     expect((await ctx.app.inject({ method: 'POST', url: '/api/v1/notify/unsubscribe', payload: { token: token + 'x' } })).statusCode).toBe(404);
     expect((await ctx.app.inject({ method: 'POST', url: '/api/v1/notify/unsubscribe', payload: { token } })).statusCode).toBe(204);

@@ -6,6 +6,7 @@ import type { UiLang } from '../../shared/lang.ts';
 import { formatTempIn, labelIn, textsIn } from '../haccp-export/lang.ts';
 import { STAFF_RECORD_KIND, type NotificationKindKey } from '../../shared/haccp/labels.ts';
 import { textToHtml } from '../../shared/mail.ts';
+import { reportHtml } from './reportHtml.ts';
 
 /** The HTML part: "Label: URL" lines become a link on the label, so long tokens do not stretch a phone screen. */
 export const mailHtml = (text: string) =>
@@ -468,10 +469,13 @@ export async function sendNotifications(db: Db, now = new Date()): Promise<{ sen
       continue;
     }
     const base = appUrlOf(n);
-    const text = `${n.body}\n\n${textsIn(r.lang)('notify.footer', { brand: BRAND.name, organisation: n.name, settings: `${base}/einstellungen/benachrichtigungen`, unsubscribe: `${base}/benachrichtigungen/abmelden?t=${unsubscribeTokenOf(n.id)}` })}`;
+    const settings = `${base}/einstellungen/benachrichtigungen`;
+    const unsubscribe = `${base}/benachrichtigungen/abmelden?t=${unsubscribeTokenOf(n.id)}`;
+    const text = `${n.body}\n\n${textsIn(r.lang)('notify.footer', { brand: BRAND.name, organisation: n.name, settings, unsubscribe })}`;
     const sender = senderOf(n);
     try {
-      await mailer().sendMail({ from: { name: sender.name, address: sender.address }, replyTo: sender.replyTo ?? undefined, to: r.email, subject: n.subject, text, html: mailHtml(text) });
+      const html = n.kind === 'daily_report' ? reportHtml({ lang: r.lang, subject: n.subject, body: n.body, organisation: n.name, base, settings, unsubscribe }) : mailHtml(text);
+      await mailer().sendMail({ from: { name: sender.name, address: sender.address }, replyTo: sender.replyTo ?? undefined, to: r.email, subject: n.subject, text, html });
       await db.updateTable('notification').set({ status: 'sent', sent_at: new Date(), error: null }).where('id', '=', id).execute();
       sent++;
     } catch (err) {

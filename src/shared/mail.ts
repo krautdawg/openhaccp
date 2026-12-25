@@ -23,7 +23,7 @@ export function customPlaceholders(fields: { id: string; key: string; type: Para
   return out;
 }
 
-const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // Trailing punctuation and an escaped ">" belong to the sentence, not the link.
 const link = (url: string) => {

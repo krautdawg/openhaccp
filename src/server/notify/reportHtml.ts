@@ -62,8 +62,8 @@ export function reportHtml(m: { lang: UiLang; subject: string; body: string; org
   const html = sections.map((s) => {
     const [first = '', ...rest] = s.split('\n');
     const name = first.replace(/^== (.*) ==$/, '$1');
-    // Only sites have a line of counts; a site may be called "Abweichungen" too.
-    const tones = rest.some((l) => !l.startsWith('- ') && isCounts(l)) ? checkTones : name === t('notify.report.deviations') ? deviationTones : undefined;
+    // Only sites start with a line of counts; a site may be called "Abweichungen" too.
+    const tones = !rest[0]?.startsWith('- ') && isCounts(rest[0] ?? '') ? checkTones : name === t('notify.report.deviations') ? deviationTones : undefined;
     const items: string[] = [];
     let intro = '';
     for (const line of rest) {
@@ -77,7 +77,7 @@ ${items.map((i) => item(i, tones)).join('')}</td></tr>`;
   });
 
   const button = ([, label, url]: RegExpExecArray, i: number) =>
-    box('margin:0 8px 8px 0', `border:1px solid ${i ? C.control : C.rail};border-radius:4px;background:${i ? C.surface : C.rail}`, `<a href="${escapeHtml(url!)}" style="display:inline-block;padding:12px 24px;mso-padding-alt:0;color:${i ? C.ink : C.surface};${TEXT}font-size:17px;line-height:22px;font-weight:700;text-decoration:none">${mso('&nbsp;&nbsp;&nbsp;')}${escapeHtml(label!)}${mso('&nbsp;&nbsp;&nbsp;')}</a>`);
+    box('margin:0 8px 8px 0', `mso-padding-alt:12px 8px;border:1px solid ${i ? C.control : C.rail};border-radius:4px;background:${i ? C.surface : C.rail}`, `<a href="${escapeHtml(url!)}" style="display:inline-block;padding:12px 24px;mso-padding-alt:0;color:${i ? C.ink : C.surface};${TEXT}font-size:17px;line-height:22px;font-weight:700;text-decoration:none">${mso('&nbsp;&nbsp;&nbsp;')}${escapeHtml(label!)}${mso('&nbsp;&nbsp;&nbsp;')}</a>`);
   const footLink = (url: string, label: string) => `<a href="${escapeHtml(url)}" style="color:${C.rail};text-decoration:underline">${escapeHtml(label)}</a>`;
   // What the inbox shows next to the subject: the first section's own first line.
   const preview = sections[0]?.split('\n')[1] ?? '';
@@ -85,7 +85,7 @@ ${items.map((i) => item(i, tones)).join('')}</td></tr>`;
   return `<!DOCTYPE html>
 <html lang="${m.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>${escapeHtml(m.subject)}</title></head>
 <body style="margin:0;padding:0;background:${C.ground}">
-<div style="display:none;max-height:0;overflow:hidden">${escapeHtml(preview)}</div>
+<div style="display:none;mso-hide:all;max-height:0;overflow:hidden">${escapeHtml(preview)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.ground}"><tr><td align="center" style="padding:16px 8px 32px">${mso('<table role="presentation" width="600" cellpadding="0" cellspacing="0"><tr><td>')}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;text-align:left">
 <tr><td style="padding:12px 24px;background:${C.rail};border-bottom:4px solid ${C.railMuted}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
@@ -96,7 +96,7 @@ ${items.map((i) => item(i, tones)).join('')}</td></tr>`;
 <tr><td style="background:${C.surface}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 <tr><td style="padding:28px 24px 0"><h1 style="margin:0;${HEAD}font-size:30px;line-height:34px;letter-spacing:-0.01em;color:${C.ink};text-wrap:balance">${escapeHtml(title)}</h1></td></tr>
 ${html.join('\n')}
-<tr><td style="padding:32px 24px 24px">${links.map(button).join('')}</td></tr>
+<tr><td style="padding:32px 24px 24px">${mso('<table role="presentation"><tr><td>')}${links.map(button).join(mso('</td><td width="8"></td><td>'))}${mso('</td></tr></table>')}</td></tr>
 </table></td></tr>
 <tr><td style="padding:16px 24px 0;${TEXT}font-size:15px;line-height:24px;color:${C.meta}">${footLink(m.settings, t('notify.report.settings'))} &nbsp; ${footLink(m.unsubscribe, t('notify.report.unsubscribe'))}</td></tr>
 </table>${mso('</td></tr></table>')}</td></tr></table>

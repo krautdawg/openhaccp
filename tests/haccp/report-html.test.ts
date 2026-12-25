@@ -40,3 +40,8 @@ it('takes free text as text: built-in names, state words outside their section, 
 it('keeps the last section of a body the outbox cut off', () => {
   expect(mail('Tagesbericht vom 24.12.2026\n\n== Haupt ==\nHeute keine Kontrollen geplant.\n\n== Abweichungen ==\n- offen: Kühlschrank')).toContain('Kühlschrank');
 });
+
+it('keeps an open deviation red when its text looks like a line of counts', () => {
+  const html = mail(`Tagesbericht vom 24.12.2026\n\n== Abweichungen ==\n- offen: Kühlschrank\nMessung: 9 · Soll: 7\n\n${LINKS}`);
+  expect(html).toMatch(/color:#b3261e[^>]*>offen</);
+});

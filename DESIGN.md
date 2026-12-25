@@ -188,7 +188,7 @@ The same names with their own values, not an inversion: cold dark steel as the g
 - Shadows are invisible on dark, so `--shadow-sheet` and `--shadow-pop` add a 1 px hairline there.
 - Landing screens of the app exist in both themes (`*-dark.webp`, switched by `<picture>`); the picture of the PDF stays white, because the PDF is.
 
-**How it switches.** Each colour token is `light-dark(light, dark)`. The system decides (`prefers-color-scheme`); `data-theme="light|dark"` on `<html>` overrides it. The app offers System, Hell and Dunkel under Einstellungen, Organisation, per device (`localStorage`), set before the first paint by the inline script in `index.html`. `theme-color` follows through `BRAND.themeColor` and `BRAND.themeColorDark`. Printing, PDFs and e-mails are always light. The public landing page has no switch and follows the system.
+**How it switches.** Each colour token is `light-dark(light, dark)`. The system decides (`prefers-color-scheme`); `data-theme="light|dark"` on `<html>` overrides it. The app offers System, Hell and Dunkel under Einstellungen, Organisation, per device (`localStorage`), set before the first paint by the inline script in `index.html`. `theme-color` follows through `BRAND.themeColor` and `BRAND.themeColorDark`. Printing, PDFs and e-mails are always light. The daily report mail (`src/server/notify/reportHtml.ts`) carries the petrol rail with its steel clip line over a plain white sheet; tickets stay in the app. The public landing page has no switch and follows the system.
 
 **The One Red Rule.** Red marks a deviation or an error and nothing else. A screen without a problem has no red on it.
 

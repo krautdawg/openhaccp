@@ -13,6 +13,8 @@ export const BRAND = {
   /** Served from src/web/public/, which the build puts under the app's base path (/app). */
   logo: '/app/logo.svg',
   favicon: '/app/favicon.svg',
+  /** The logo as PNG for e-mails (mail clients show no SVG), relative to the app's address. Same drawing as `logo`. */
+  logoMail: '/logo-mail.png',
   /** Browser UI colour (address bar on phones); keep it in step with --rail in tokens.css. */
   themeColor: '#0f4c55',
   /** The same for the dark theme. */

@@ -28,13 +28,15 @@ describe('Protokoll filters and marks', () => {
     });
 
     // A sensor entry, recorded inside an open due of the fixture sensor.
-    const noon = new Date('2026-12-16T11:00:00Z');
+    // Tomorrow: dues exist only for windows after the templates were created (now).
+    const day = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    const noon = new Date(`${day}T11:00:00Z`);
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(noon);
     let sensorEntryId: string;
     try {
-      await ensureDue(ctx.db, k.org, '2026-12-16');
-      const due = await ctx.db.selectFrom('check_due').select('id').where('equipment_id', '=', k.equipment.fridge).where('template_id', '=', k.templates.chill).where('due_on', '=', '2026-12-16').executeTakeFirstOrThrow();
+      await ensureDue(ctx.db, k.org, day);
+      const due = await ctx.db.selectFrom('check_due').select('id').where('equipment_id', '=', k.equipment.fridge).where('template_id', '=', k.templates.chill).where('due_on', '=', day).executeTakeFirstOrThrow();
       const source = await ctx.db.selectFrom('sensor_source').selectAll().where('id', '=', k.sensor).executeTakeFirstOrThrow();
       const r = await ctx.db.insertInto('sensor_reading').values({ organization_id: k.org, source_id: source.id, measured_at: noon, value: 3.8 }).returning('id').executeTakeFirstOrThrow();
       const s = await ctx.db.transaction().execute((tx) => recordSensorEntry(tx, source, { id: r.id, measured_at: noon, value: 3.8 }, due.id));

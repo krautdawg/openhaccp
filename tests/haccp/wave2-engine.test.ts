@@ -16,8 +16,9 @@ beforeEach(() => reset(ctx.db));
 
 const TZ = 'Europe/Berlin';
 const open: ClosedDays = { weekdays: new Set(), ranges: [] };
-const DAY = '2026-12-16';
-const NOON = new Date('2026-12-16T11:00:00Z');
+// Tomorrow: dues exist only for windows after the templates were created (now).
+const DAY = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+const NOON = new Date(`${DAY}T11:00:00Z`);
 
 /** Runs `fn` with the clock at `at` (tests only; the API never backdates). */
 async function at<T>(when: Date, fn: () => Promise<T>) {

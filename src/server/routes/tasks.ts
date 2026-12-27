@@ -10,6 +10,7 @@ import { audit } from '../audit.ts';
 import { requireActor } from '../auth/session.ts';
 import type { Db } from '../db.ts';
 import { notFound, Problem } from '../http/problem.ts';
+import { mailHtml } from '../mail/frame.ts';
 import { mailer, senderOf } from '../mail/transport.ts';
 import { orgToday } from '../tenant.ts';
 import { can, level, type Actor } from '../policy.ts';
@@ -76,8 +77,10 @@ export const taskRoutes: FastifyPluginAsyncZod = async (app) => {
     const org = await db.selectFrom('organization').selectAll().where('id', '=', actor.organizationId).executeTakeFirstOrThrow();
     const sender = senderOf(org);
     const lang = to.ui_language ?? 'de';
-    const body = msg(lang, 'mail.task.body', { name: to.name, by: actor.name, title, due: dueOn ? msg(lang, 'mail.task.due', { date: formatDate(dueOn) }) : '', link: `${appUrlOf(org)}/aufgaben`, organisation: org.name });
-    await mailer().sendMail({ from: { name: sender.name, address: sender.address }, to: to.email, subject: msg(lang, 'mail.task.subject', { title }), text: body }).catch(() => undefined);
+    const base = appUrlOf(org);
+    const subject = msg(lang, 'mail.task.subject', { title });
+    const text = msg(lang, 'mail.task.body', { name: to.name, by: actor.name, title, due: dueOn ? msg(lang, 'mail.task.due', { date: formatDate(dueOn) }) : '', link: `${base}/aufgaben`, organisation: org.name });
+    await mailer().sendMail({ from: { name: sender.name, address: sender.address }, to: to.email, subject, text, html: mailHtml({ lang, subject, text, base, organisation: org.name }) }).catch(() => undefined);
   }
 
   app.get('/tasks', { schema: { tags, summary: 'Aufgaben: offen (Standard), meine oder erledigt', querystring: z.object({ filter: z.enum(['open', 'mine', 'done']).default('open') }), response: { 200: z.array(task) } } }, async (req) => {

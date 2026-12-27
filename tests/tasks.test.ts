@@ -28,8 +28,9 @@ describe('tasks', () => {
     expect(t.status, JSON.stringify(t.body)).toBe(201);
     expect(t.body).toMatchObject({ overdue: true, assignee: { id: helperId }, person: { id: p } });
     await new Promise((r) => setTimeout(r, 300));
-    const mails = (await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent('subject:"Neue Aufgabe"')}`)).json()).messages as unknown[];
+    const mails = (await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent('subject:"Neue Aufgabe"')}`)).json()).messages as { ID: string }[];
     expect(mails).toHaveLength(1);
+    expect((await (await fetch(`${MAILPIT}/api/v1/message/${mails[0]!.ID}`)).json()).HTML).toContain('Aufgaben ansehen');
     // The helper sees the task, but not the person linked to it.
     const seen = (await helper.get('/tasks?filter=mine')).body;
     expect(seen).toHaveLength(1);

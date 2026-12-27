@@ -160,7 +160,7 @@ describe('preferences', () => {
     await sendNotifications(ctx.db, zonedInstant(today, '21:10', TZ));
     const report = sent.find((m) => m.to === 'lead@example.org' && m.subject.startsWith('Tagesbericht'))!;
     expect(report.html).toContain('<h1');
-    expect(sent.find((m) => m.subject.startsWith('Abweichung'))!.html).not.toContain('<h1');
+    expect(sent.find((m) => m.subject.startsWith('Abweichung'))!.html).toContain('Diese E-Mails abbestellen</a>');
     const token = /abmelden\?t=([\w.-]+)/.exec(report.text)![1]!;
     expect((await ctx.app.inject({ method: 'POST', url: '/api/v1/notify/unsubscribe', payload: { token: token + 'x' } })).statusCode).toBe(404);
     expect((await ctx.app.inject({ method: 'POST', url: '/api/v1/notify/unsubscribe', payload: { token } })).statusCode).toBe(204);

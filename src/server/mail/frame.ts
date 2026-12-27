@@ -120,7 +120,7 @@ const originOf = (url: string) => (URL.canParse(url) ? new URL(url).origin : '')
 
 /**
  * The HTML of a system mail, read from its text part so both always say the same. The subject is the title. A line is
- * "Label: https://…" or a bare link into the app (button), "Label: value" (fact), "- item" (list; the line right above
+ * "Label: https://…" or a bare link into the app (button), "Label: value" with a label of up to three words (fact), "- item" (list; the line right above
  * is its heading) or text. Lines after a fact or an item belong to it until the next blank line.
  */
 export function mailHtml(m: Frame & { text: string }) {
@@ -132,7 +132,7 @@ export function mailHtml(m: Frame & { text: string }) {
     for (const line of block.split('\n')) {
       const last = parts.at(-1);
       const [, label, url] = /^(?:(.+?): )?(https?:\/\/\S+)$/.exec(line) ?? [];
-      const [, name, value] = /^([^:.!?]{1,32}): (.+)$/.exec(line) ?? [];
+      const [, name, value] = /^([^\s:.!?]+(?: [^\s:.!?]+){0,2}): (.+)$/.exec(line) ?? [];
       if (url && originOf(url) === originOf(m.base)) {
         // A whole sentence before the link is no button label.
         const sentence = label && label.length > 40;

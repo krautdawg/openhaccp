@@ -28,6 +28,10 @@ it('keeps free text of several lines with its fact', () => {
   expect(html('Befund: a\nb <i>\nSofortmaßnahme: c')).toMatch(/>a<br>b &lt;i&gt;<\/div>[\s\S]*>Sofortmaßnahme:<\/div>/);
 });
 
+it('takes a sentence with a colon as text', () => {
+  expect(html('Kim Muster hat eine Aufgabe: Theke')).toMatch(/<p[^>]*>Kim Muster hat eine Aufgabe: Theke<\/p>/);
+});
+
 it('changes no word of a message people write themselves', () => {
   const m = samples('de').message;
   expect(m.html).not.toContain('<h1');

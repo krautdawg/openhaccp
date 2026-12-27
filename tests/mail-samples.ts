@@ -1,3 +1,4 @@
+import { expect } from 'vitest';
 import { fill, SYSTEM_TEMPLATES } from '../src/shared/mail.ts';
 import type { UiLang } from '../src/shared/lang.ts';
 import { msg, type MsgKey } from '../src/server/lang/index.ts';
@@ -56,4 +57,23 @@ export function samples(lang: UiLang) {
     smtpTest: system(t('mail.test.subject', { brand: 'OpenHACCP', organisation: ORG }), t('mail.test.body', { brand: 'OpenHACCP' })),
     message: { subject: letterSubject, text: letter, html: letterHtml({ ...frame(letterSubject), text: letter, footer: [{ label: 'Rundschreiben abbestellen', url: `${BASE}/abmelden#1.2` }] }) },
   };
+}
+
+const words = (s: string) => s.split(/[\s\u00a0]+/).filter(Boolean);
+/** What a client shows that drops every style and picture. */
+const plain = (html: string) =>
+  html.replace(/<!--[\s\S]*?-->|<head>[\s\S]*<\/head>|<div style="display:none[\s\S]*?<\/div>/g, '').replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+
+/** Both parts say the same, nothing is left unfilled, and only the logo loads. */
+export function checkMail(m: { subject: string; text: string; html: string }, lang: UiLang, base: string) {
+  expect(m.text).not.toBe('');
+  expect(m.html).toContain(`<html lang="${lang}">`);
+  for (const s of [m.subject, m.text, m.html.replace(/<style>.*?<\/style>/s, '')]) expect(s).not.toMatch(/\{\{?\w+\}|undefined|\bnull\b/);
+  // Links may sit on their label; every other word of the text part is there without styles and pictures.
+  const shown = plain(m.html);
+  for (const w of words(m.text.replace(/== (.*) ==/g, '$1').replace(/^- /gm, '').replace(/(: )?https?:\/\/\S+/g, ''))) expect(shown).toContain(w.replace(/[:·]$/, ''));
+  for (const [url] of m.text.matchAll(/https?:\/\/\S+/g)) expect(m.html).toContain(`href="${url}"`);
+  // Nothing loads but the logo, and no element leaves its colours to the client's theme.
+  expect([...m.html.matchAll(/(?:src|url)[=(]"?([^")]+)/g)].map((x) => x[1])).toEqual([`${base}/logo-mail.png`]);
 }

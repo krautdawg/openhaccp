@@ -1,26 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { mailHtml } from '../src/server/mail/frame.ts';
-import { BASE, samples } from './mail-samples.ts';
-
-const words = (s: string) => s.split(/[\s\u00a0]+/).filter(Boolean);
-/** What a client shows that drops every style and picture. */
-const plain = (html: string) =>
-  html.replace(/<!--[\s\S]*?-->|<head>[\s\S]*<\/head>|<div style="display:none[\s\S]*?<\/div>/g, '').replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+import { BASE, checkMail, samples } from './mail-samples.ts';
 
 describe.each(['de', 'en'] as const)('every mail (%s)', (lang) => {
   it.each(Object.entries(samples(lang)))('%s says in HTML what its text part says, escaped and without gaps', (_, m) => {
-    expect(m.text).not.toBe('');
-    expect(m.html).toContain(`<html lang="${lang}">`);
-    for (const s of [m.subject, m.text, m.html.replace(/<style>.*?<\/style>/s, '')]) expect(s).not.toMatch(/\{\{?\w+\}|undefined|\bnull\b/);
+    checkMail(m, lang, BASE);
     expect(m.html).not.toMatch(/<Nord>|<10 /);
-    // Links may sit on their label; every other word of the text part is there without styles and pictures.
-    const shown = plain(m.html);
-    for (const w of words(m.text.replace(/== (.*) ==/g, '$1').replace(/^- /gm, '').replace(/(: )?https?:\/\/\S+/g, ''))) expect(shown).toContain(w.replace(/[:·]$/, ''));
-    for (const [url] of m.text.matchAll(/https?:\/\/\S+/g)) expect(m.html).toContain(`href="${url}"`);
-    // Nothing loads but the logo, and no element leaves its colours to the client's theme.
-    expect([...m.html.matchAll(/(?:src|url)[=(]"?([^")]+)/g)].map((x) => x[1])).toEqual([`${BASE}/logo-mail.png`]);
   });
 });
 

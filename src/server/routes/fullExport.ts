@@ -58,7 +58,9 @@ export const fullExportRoutes: FastifyPluginAsyncZod = async (app) => {
     if (exp < Date.now() || !timingSafeEqual(Buffer.from(sig), Buffer.from(linkSig(req.params.id, actor.id, exp)))) throw new Problem(403, 'link-expired', 'Der Download-Link ist abgelaufen.', 'Fordere ihn neu an.');
     const f = await db.selectFrom('file').select(['id', 'sha256', 'name']).where('id', '=', req.params.id).where('organization_id', '=', actor.organizationId).where('purpose', '=', 'export').where('created_at', '>', new Date(Date.now() - 7 * 86_400_000)).executeTakeFirst();
     if (!f) throw notFound('Export');
-    const bytes = decryptBytes(await getBlob(f.sha256));
+    const stored = await getBlob(f.sha256);
+    // Exports made before files were encrypted at rest were encrypted one layer up: anything that is no ZIP is one of them.
+    const bytes = stored.readUInt32LE(0) === 0x04034b50 ? stored : decryptBytes(stored);
     await audit(db, actor.organizationId, actor, { action: 'export.full_downloaded', entityType: 'file', entityId: f.id, diff: { sha256: [null, createHash('sha256').update(bytes).digest('hex')] } });
     return reply.header('content-type', 'application/zip').header('content-disposition', `attachment; filename="${f.name}"`).header('cache-control', 'private, no-store').send(bytes);
   });

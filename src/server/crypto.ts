@@ -40,8 +40,7 @@ export function decrypt(stored: string) {
   return Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString('utf8');
 }
 
-/** Deterministic keyed hash for equality lookups (IBAN matching). */
-/** Bytes at rest (full exports): iv | tag | ciphertext, same key as the field encryption. */
+/** Bytes at rest (stored files): iv | tag | ciphertext, same key as the field encryption. */
 export function encryptBytes(plain: Buffer) {
   const iv = randomBytes(12);
   const c = createCipheriv('aes-256-gcm', k().enc, iv);
@@ -54,6 +53,7 @@ export function decryptBytes(stored: Buffer) {
   return Buffer.concat([d.update(stored.subarray(28)), d.final()]);
 }
 
+/** Deterministic keyed hash for equality lookups (IBAN matching). */
 export const blindIndex = (value: string) => createHmac('sha256', k().mac).update(value).digest('hex');
 
 export const maskIban = (iban: string) => `${iban.slice(0, 2)}•• •••• •••• •••• ••${iban.slice(-4, -2)} ${iban.slice(-2)}`;

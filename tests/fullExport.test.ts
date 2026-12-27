@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
-import { mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { config } from '../src/server/config.ts';
+import { encryptBytes } from '../src/server/crypto.ts';
 import { processJobs } from '../src/server/jobs/worker.ts';
 import { client, reset, setupOrganization, testApp, userWithRole } from './helpers.ts';
 
@@ -57,11 +58,17 @@ describe('full export', () => {
     // Without a fresh link no download; the stored blob is encrypted.
     expect((await ctx.app.inject({ url: `/api/v1/exports/full/${run.body.id}?exp=${Date.now() + 1000}&sig=${'0'.repeat(64)}`, headers: { cookie } })).statusCode).toBe(403);
     const stored = await ctx.db.selectFrom('file').select('sha256').where('id', '=', run.body.id).executeTakeFirstOrThrow();
-    const { getBlob } = await import('../src/server/files/store.ts');
-    expect((await getBlob(stored.sha256)).includes(Buffer.from('manifest.json'))).toBe(false);
+    expect((await readFile(join(config.filesDir, stored.sha256.slice(0, 2), stored.sha256))).includes(Buffer.from('manifest.json'))).toBe(false);
     const link = (await admin.post(`/exports/full/${run.body.id}/link`, {})).body.url as string;
     const res = await ctx.app.inject({ url: link, headers: { cookie } });
     const files = unzip(res.rawPayload);
+    // An export stored before files were encrypted at rest (encrypted one layer up, no prefix) still opens.
+    const old = encryptBytes(res.rawPayload);
+    const oldSha = createHash('sha256').update(old).digest('hex');
+    await mkdir(join(config.filesDir, oldSha.slice(0, 2)), { recursive: true });
+    await writeFile(join(config.filesDir, oldSha.slice(0, 2), oldSha), old);
+    await ctx.db.updateTable('file').set({ sha256: oldSha }).where('id', '=', run.body.id).execute();
+    expect((await ctx.app.inject({ url: link, headers: { cookie } })).rawPayload.equals(res.rawPayload)).toBe(true);
     const manifest = JSON.parse(files.get('manifest.json')!.toString());
     expect(manifest.schemaVersion).toBe('2');
     for (const [name, hash] of Object.entries(manifest.files)) expect(createHash('sha256').update(files.get(name)!).digest('hex')).toBe(hash);

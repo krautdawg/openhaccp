@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { config } from '../config.ts';
 import { sql } from 'kysely';
 import { audit } from '../audit.ts';
+import { decryptBytes, encryptBytes } from '../crypto.ts';
 import type { Db } from '../db.ts';
 import { orgToday } from '../tenant.ts';
 import { deleteChain, deletionBlocker, lockChain } from './chain.ts';
@@ -12,7 +13,10 @@ import { Problem } from '../http/problem.ts';
 const pathOf = (sha: string) => join(config.filesDir, sha.slice(0, 2), sha);
 export const sha256Of = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 
-/** Stores bytes under their SHA-256; identical bytes are written once. Write-then-rename keeps half files invisible. */
+/** Marks a file whose bytes are encrypted with the data key; files stored before have no prefix and stay readable. */
+const ENCRYPTED = Buffer.from('OVENC1');
+
+/** Stores bytes encrypted under the SHA-256 of the plain bytes; identical bytes are written once. Write-then-rename keeps half files invisible. */
 export async function putBlob(bytes: Buffer) {
   const sha = sha256Of(bytes);
   const target = pathOf(sha);
@@ -23,7 +27,7 @@ export async function putBlob(bytes: Buffer) {
   } catch {
     await mkdir(join(config.filesDir, sha.slice(0, 2)), { recursive: true });
     const tmp = `${target}.${process.pid}.${Date.now()}.tmp`;
-    await writeFile(tmp, bytes);
+    await writeFile(tmp, Buffer.concat([ENCRYPTED, encryptBytes(bytes)]));
     await rename(tmp, target);
   }
   return sha;
@@ -31,11 +35,21 @@ export async function putBlob(bytes: Buffer) {
 
 /** Reads bytes back and refuses them when they no longer match their hash. */
 export async function getBlob(sha: string) {
-  const bytes = await readFile(pathOf(sha)).catch(() => {
+  const stored = await readFile(pathOf(sha)).catch(() => {
     throw new Problem(410, 'file-missing', 'Die Datei ist nicht mehr im Speicher.');
   });
-  if (sha256Of(bytes) !== sha) throw new Problem(500, 'integrity', 'Die gespeicherte Datei ist beschädigt (Prüfsumme stimmt nicht).');
+  const bytes = stored.subarray(0, ENCRYPTED.length).equals(ENCRYPTED) ? decrypted(stored.subarray(ENCRYPTED.length)) : stored;
+  if (!bytes || sha256Of(bytes) !== sha) throw new Problem(500, 'integrity', 'Die gespeicherte Datei ist beschädigt (Prüfsumme stimmt nicht).');
   return bytes;
+}
+
+/** Null when the bytes were changed or belong to another data key. */
+function decrypted(stored: Buffer) {
+  try {
+    return decryptBytes(stored);
+  } catch {
+    return null;
+  }
 }
 
 /** A replaced or removed photo or logo goes, unless something keeps it (legal hold); says whether it went. */

@@ -157,7 +157,8 @@ describe('preferences', () => {
     await deviation(k);
     await runNotifications(ctx.db, zonedInstant(today, '21:10', TZ));
     const sent = captureMail();
-    await sendNotifications(ctx.db, zonedInstant(today, '21:10', TZ));
+    // Rows are due from the database's now(), which is later than 21:10 in an evening run.
+    await sendNotifications(ctx.db, new Date(Math.max(Date.now() + 1000, zonedInstant(today, '21:10', TZ).getTime())));
     const report = sent.find((m) => m.to === 'lead@example.org' && m.subject.startsWith('Tagesbericht'))!;
     expect(report.html).toContain('<h1');
     expect(sent.find((m) => m.subject.startsWith('Abweichung'))!.html).toContain('Diese E-Mails abbestellen</a>');
@@ -203,10 +204,16 @@ describe('preferences', () => {
 });
 
 describe('outbox', () => {
+  /** Only the deviation alerts, also in a run after the hour of the daily report. */
+  const alertsOnly = async () => {
+    await runNotifications(ctx.db);
+    await ctx.db.deleteFrom('notification').where('kind', '<>', 'deviation_alert').execute();
+  };
+
   it('retries after 5, 15 and 60 minutes, then fails; a paused organisation waits', async () => {
     const k = await haccpOrg(ctx);
     await deviation(k);
-    await runNotifications(ctx.db);
+    await alertsOnly();
     await ctx.db.deleteFrom('notification').where('user_id', '=', k.users.owner).execute();
     setMailer({ sendMail: async () => { throw Object.assign(new Error('421 try later'), { responseCode: 421 }); } } as never);
     let t = new Date();
@@ -235,7 +242,7 @@ describe('outbox', () => {
   it('skips a row whose recipient lost the right, and prunes after 90 days', async () => {
     const k = await haccpOrg(ctx);
     await deviation(k);
-    await runNotifications(ctx.db);
+    await alertsOnly();
     await ctx.db.updateTable('app_user').set({ status: 'disabled' }).where('id', '=', k.users.lead).execute();
     captureMail();
     await sendNotifications(ctx.db, new Date(Date.now() + 1000));

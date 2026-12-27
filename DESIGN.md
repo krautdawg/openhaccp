@@ -188,7 +188,7 @@ The same names with their own values, not an inversion: cold dark steel as the g
 - Shadows are invisible on dark, so `--shadow-sheet` and `--shadow-pop` add a 1 px hairline there.
 - Landing screens of the app exist in both themes (`*-dark.webp`, switched by `<picture>`); the picture of the PDF stays white, because the PDF is.
 
-**How it switches.** Each colour token is `light-dark(light, dark)`. The system decides (`prefers-color-scheme`); `data-theme="light|dark"` on `<html>` overrides it. The app offers System, Hell and Dunkel under Einstellungen, Organisation, per device (`localStorage`), set before the first paint by the inline script in `index.html`. `theme-color` follows through `BRAND.themeColor` and `BRAND.themeColorDark`. Printing, PDFs and e-mails are always light. The daily report mail (`src/server/notify/reportHtml.ts`) carries the petrol rail with its steel clip line over a plain white sheet; tickets stay in the app. The public landing page has no switch and follows the system.
+**How it switches.** Each colour token is `light-dark(light, dark)`. The system decides (`prefers-color-scheme`); `data-theme="light|dark"` on `<html>` overrides it. The app offers System, Hell and Dunkel under Einstellungen, Organisation, per device (`localStorage`), set before the first paint by the inline script in `index.html`. `theme-color` follows through `BRAND.themeColor` and `BRAND.themeColorDark`. Printing and PDFs are always light. The public landing page has no switch and follows the system.
 
 **The One Red Rule.** Red marks a deviation or an error and nothing else. A screen without a problem has no red on it.
 
@@ -238,6 +238,8 @@ All kit components live in `src/web/components/kit/` (one CSS file, `kit.css`) a
 
 Shell components: buttons 48 px (primary 56 px), inputs 48 px with a 1.5 px border, 3 px focus ring in petrol (signal yellow on the rail and dark bars), tables with a bold 15 px head over an ink rule and 48 px rows, sheets from the right, settings sub-navigation as 48 px tabs with a petrol underline.
 
+**E-mails.** `src/server/mail/frame.ts` mirrors the tokens for mail clients, light inline and dark in a style block. Every mail has the petrol rail (the same petrol in both themes, because the logo PNG carries it) with the steel clip line over a plain sheet; tickets stay in the app. The clip line is red for a deviation alert and amber for an escalation, and the title says it in words. The subject is the title, the one action a button (48 px), facts are rows with hairlines, settings and unsubscribing sit in the footer. System mails are read from their text part (`mailHtml`), so both parts say the same; the daily report has its own layout on the same frame (`src/server/notify/reportHtml.ts`). A message people write themselves gets only the frame (`letterHtml`). The logo is the only image and no mail needs it.
+
 **PDF.** `src/server/pdf/brand.ts` mirrors the tokens for pdfkit (Atkinson Hyperlegible Next, falling back to Source Sans 3 for characters outside its Latin subset) and draws the mark as vectors. `src/server/pdf/record.ts` renders the inspector's record: mark, title and period left, business right, one calm table (bold head over an ink rule, hairlines between rows, head repeated per page, flagged rows in red) and "Seite x von y".
 
 ## Do's and Don'ts
@@ -249,5 +251,5 @@ Shell components: buttons 48 px (primary 56 px), inputs 48 px with a 1.5 px bord
 - Don't add shadows, gradients, glass or rounded cards; paper on tile is the only depth.
 - Don't use emoji or Unicode symbols as icons; use lucide icons at stroke 2 to 2.5.
 - Do give every new colour token a light and a dark value, and check both themes before shipping.
-- Don't hard-code a colour or font outside `src/web/styles/tokens.css` (the PDF mirror in `src/server/pdf/brand.ts` is the one exception, because a server cannot read CSS).
+- Don't hard-code a colour or font outside `src/web/styles/tokens.css` (the mirrors in `src/server/pdf/brand.ts` and `src/server/mail/frame.ts` are the exceptions, because PDFs and mail clients cannot read it).
 - Don't animate anything except the confirmation stamp and the sheet entrance.

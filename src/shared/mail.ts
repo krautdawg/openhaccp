@@ -44,11 +44,11 @@ export const SYSTEM_TEMPLATES: Record<SystemTemplateKey, { name: string; subject
   invitation: {
     name: 'Einladung für einen Zugang',
     subject: 'Dein Zugang zu {{organisation}}',
-    body: 'Hallo {{name}},\n\nfür Dich ist ein Zugang zur Verwaltung von {{organisation}} eingerichtet. Leg hier Dein Passwort fest (der Link gilt 7 Tage):\n\n{{link}}\n\nViele Grüße\n{{organisation}}',
+    body: 'Hallo {{name}},\n\nfür Dich ist ein Zugang zur Verwaltung von {{organisation}} eingerichtet. Leg jetzt Dein Passwort fest; der Link gilt 7 Tage.\n\nPasswort festlegen: {{link}}\n\nViele Grüße\n{{organisation}}',
   },
   password_reset: {
     name: 'Passwort zurücksetzen',
     subject: 'Neues Passwort für {{organisation}}',
-    body: 'Hallo {{name}},\n\njemand hat ein neues Passwort für Deinen Zugang zur Verwaltung von {{organisation}} angefordert. Leg es hier fest (der Link gilt 60 Minuten und nur einmal):\n\n{{link}}\n\nWenn Du das nicht warst, ignoriere diese E-Mail; Dein Passwort bleibt dann unverändert.\n\nViele Grüße\n{{organisation}}',
+    body: 'Hallo {{name}},\n\njemand hat ein neues Passwort für Deinen Zugang zur Verwaltung von {{organisation}} angefordert. Leg es jetzt fest; der Link gilt 60 Minuten und nur einmal.\n\nNeues Passwort festlegen: {{link}}\n\nWenn Du das nicht warst, ignoriere diese E-Mail; Dein Passwort bleibt dann unverändert.\n\nViele Grüße\n{{organisation}}',
   },
 };

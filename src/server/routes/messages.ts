@@ -10,7 +10,9 @@ import { requireActor } from '../auth/session.ts';
 import type { Db } from '../db.ts';
 import { notFound, Problem } from '../http/problem.ts';
 import { deliveryFromToken, emailHash } from '../mail/worker.ts';
+import { mailHtml } from '../mail/frame.ts';
 import { mailer, senderOf } from '../mail/transport.ts';
+import { appUrlOf } from '../tenant.ts';
 import { BRAND } from '../../shared/brand.ts';
 import { fieldsFor } from '../persons/custom.ts';
 import { requirePermission, restrictedFields, type Actor } from '../policy.ts';
@@ -291,8 +293,10 @@ export const messageRoutes: FastifyPluginAsyncZod = async (app) => {
     const user = await db.selectFrom('app_user').select('email').where('id', '=', actor.id).executeTakeFirstOrThrow();
     const org = await db.selectFrom('organization').selectAll().where('id', '=', actor.organizationId).executeTakeFirstOrThrow();
     const sender = senderOf(org);
+    const subject = msg(req.uiLang, 'mail.test.subject', { brand: BRAND.name, organisation: org.name });
+    const text = msg(req.uiLang, 'mail.test.body', { brand: BRAND.name });
     try {
-      const info = await mailer().sendMail({ from: { name: sender.name, address: sender.address }, to: user.email, subject: msg(req.uiLang, 'mail.test.subject', { brand: BRAND.name, organisation: org.name }), text: msg(req.uiLang, 'mail.test.body', { brand: BRAND.name }) });
+      const info = await mailer().sendMail({ from: { name: sender.name, address: sender.address }, to: user.email, subject, text, html: mailHtml({ lang: req.uiLang, subject, text, base: appUrlOf(org), organisation: org.name }) });
       return { to: user.email, messageId: info.messageId ?? null, hints: await dnsHints(sender.address) };
     } catch (err) {
       throw new Problem(502, 'smtp', 'Der Mailserver hat die Test-E-Mail nicht angenommen.', String((err as Error).message).slice(0, 300));

@@ -54,6 +54,7 @@ describe('messages', () => {
     await processQueue(ctx.db, { baseUrl: 'https://app.example' });
     const msg = await (await fetch(`${MAILPIT}/api/v1/message/${(await inbox('abo@example.org'))[0]!.ID}`)).json();
     const token = String(msg.Text).match(/abmelden#([^\s]+)/)![1]!;
+    expect(msg.HTML).toContain(`href="https://app.example/app/abmelden#${token}"`);
     expect(msg.Text).not.toContain('List-Unsubscribe'); // header, not body
     const oneClick = await ctx.app.inject({ method: 'POST', url: `/api/v1/unsubscribe/${token}`, headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://mail.example' }, payload: 'List-Unsubscribe=One-Click' });
     expect(oneClick.statusCode, oneClick.body).toBe(200);

@@ -5,16 +5,13 @@ import { formatDate, initialsOf } from '../../shared/haccp/format.ts';
 import type { UiLang } from '../../shared/lang.ts';
 import { formatTempIn, labelIn, textsIn } from '../haccp-export/lang.ts';
 import { STAFF_RECORD_KIND, type NotificationKindKey } from '../../shared/haccp/labels.ts';
-import { textToHtml } from '../../shared/mail.ts';
 import { reportHtml } from './reportHtml.ts';
 
-/** The HTML part: "Label: URL" lines become a link on the label, so long tokens do not stretch a phone screen. */
-export const mailHtml = (text: string) =>
-  `<div style="max-width:40em;overflow-wrap:anywhere">${textToHtml(text).replace(/([^>\n:]+): <a href="([^"]+)">\2<\/a>/g, '<a href="$2">$1</a>')}</div>`;
 import { blindIndex } from '../crypto.ts';
 import type { Db } from '../db.ts';
 import { addDays, isClosed, loadClosedDays, localDay, zonedInstant } from '../haccp/due.ts';
 import { kindStates } from '../haccp/staffDue.ts';
+import { mailHtml, type Frame } from '../mail/frame.ts';
 import { mailer, senderOf } from '../mail/transport.ts';
 import { can, isStation, type Actor, type Grant, type Module } from '../policy.ts';
 import { appUrlOf } from '../tenant.ts';
@@ -436,6 +433,8 @@ export async function runNotifications(db: Db, now = new Date()): Promise<{ queu
 // ---------- Sending ----------
 
 const RETRY_MINUTES = [5, 15, 60];
+/** Red is for a deviation only; amber says overdue (DESIGN.md). */
+const TONES: Partial<Record<NotificationKindKey, Frame['tone']>> = { deviation_alert: 'red', escalation: 'amber' };
 
 /** Claims queued rows (SKIP LOCKED, a claim older than 10 minutes counts as crashed) and sends them; paused organisations wait. */
 export async function sendNotifications(db: Db, now = new Date()): Promise<{ sent: number; failed: number }> {
@@ -474,7 +473,9 @@ export async function sendNotifications(db: Db, now = new Date()): Promise<{ sen
     const text = `${n.body}\n\n${textsIn(r.lang)('notify.footer', { brand: BRAND.name, organisation: n.name, settings, unsubscribe })}`;
     const sender = senderOf(n);
     try {
-      const html = n.kind === 'daily_report' ? reportHtml({ lang: r.lang, subject: n.subject, body: n.body, organisation: n.name, base, settings, unsubscribe }) : mailHtml(text);
+      const t = textsIn(r.lang);
+      const frame: Frame = { lang: r.lang, subject: n.subject, organisation: n.name, base, tone: TONES[n.kind], footer: [{ label: t('notify.report.settings'), url: settings }, { label: t('notify.report.unsubscribe'), url: unsubscribe }] };
+      const html = n.kind === 'daily_report' ? reportHtml({ ...frame, body: n.body }) : mailHtml({ ...frame, text: n.body });
       await mailer().sendMail({ from: { name: sender.name, address: sender.address }, replyTo: sender.replyTo ?? undefined, to: r.email, subject: n.subject, text, html });
       await db.updateTable('notification').set({ status: 'sent', sent_at: new Date(), error: null }).where('id', '=', id).execute();
       sent++;
@@ -496,7 +497,10 @@ export async function sendNotifications(db: Db, now = new Date()): Promise<{ sen
 export async function sendTestMail(db: Db, userId: string) {
   const u = await db.selectFrom('app_user as u').innerJoin('organization as o', 'o.id', 'u.organization_id').select(['u.email', 'u.ui_language', 'o.name', 'o.hostname', 'o.mail_from_name', 'o.mail_from_address', 'o.mail_reply_to']).where('u.id', '=', userId).executeTakeFirstOrThrow();
   const sender = senderOf(u);
-  const t = textsIn(u.ui_language ?? 'de');
-  const text = t('notify.test.body', { brand: BRAND.name, organisation: u.name, link: `${appUrlOf(u)}/einstellungen/benachrichtigungen` });
-  await mailer().sendMail({ from: { name: sender.name, address: sender.address }, replyTo: sender.replyTo ?? undefined, to: u.email, subject: t('notify.test.subject', { brand: BRAND.name }), text, html: mailHtml(text) });
+  const lang = u.ui_language ?? 'de';
+  const base = appUrlOf(u);
+  const t = textsIn(lang);
+  const subject = t('notify.test.subject', { brand: BRAND.name });
+  const text = t('notify.test.body', { brand: BRAND.name, organisation: u.name, link: `${base}/einstellungen/benachrichtigungen` });
+  await mailer().sendMail({ from: { name: sender.name, address: sender.address }, replyTo: sender.replyTo ?? undefined, to: u.email, subject, text, html: mailHtml({ lang, subject, text, base, organisation: u.name }) });
 }

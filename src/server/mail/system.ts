@@ -1,7 +1,9 @@
-import { fill, SYSTEM_TEMPLATES, textToHtml, type PlaceholderValues, type SystemTemplateKey } from '../../shared/mail.ts';
+import { fill, SYSTEM_TEMPLATES, type PlaceholderValues, type SystemTemplateKey } from '../../shared/mail.ts';
 import type { UiLang } from '../../shared/lang.ts';
 import type { Db } from '../db.ts';
 import { msg } from '../lang/index.ts';
+import { appUrlOf } from '../tenant.ts';
+import { mailHtml } from './frame.ts';
 import { mailer, senderOf } from './transport.ts';
 
 /**
@@ -16,9 +18,10 @@ export async function sendSystemMail(db: Db, organizationId: string, key: System
   const t = own ?? (lang === 'de' ? SYSTEM_TEMPLATES[key] : { subject: msg(lang, `mail.${key}.subject`), body: msg(lang, `mail.${key}.body`) });
   const v = { organisation: org.name, ...values };
   const sender = senderOf(org);
+  const subject = fill(t.subject, v);
   const text = fill(t.body, v);
   try {
-    await mailer().sendMail({ from: { name: sender.name, address: sender.address }, replyTo: sender.replyTo ?? undefined, to, subject: fill(t.subject, v), text, html: textToHtml(text), attachments });
+    await mailer().sendMail({ from: { name: sender.name, address: sender.address }, replyTo: sender.replyTo ?? undefined, to, subject, text, html: mailHtml({ lang, subject, text, base: appUrlOf(org), organisation: org.name }), attachments });
     return true;
   } catch {
     return false;

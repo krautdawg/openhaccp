@@ -2,9 +2,10 @@ import { timingSafeEqual } from 'node:crypto';
 import { baseUrlOf } from '../tenant.ts';
 import { config } from '../config.ts';
 import { sql } from 'kysely';
-import { customPlaceholders, fill, textToHtml, type PlaceholderValues } from '../../shared/mail.ts';
+import { customPlaceholders, fill, type PlaceholderValues } from '../../shared/mail.ts';
 import { blindIndex } from '../crypto.ts';
 import type { Db } from '../db.ts';
+import { letterHtml } from './frame.ts';
 import { mailer, senderOf } from './transport.ts';
 import { APP_BASE } from '../../shared/appBase.ts';
 
@@ -116,9 +117,10 @@ async function sendOne(db: Db, id: string, baseUrl: string | undefined) {
     organisation: d.org_name,
     ...customPlaceholders(await db.selectFrom('custom_field').select(['id', 'key', 'type', 'sensitive']).where('organization_id', '=', d.organization_id).where('archived_at', 'is', null).execute(), d.custom),
   };
-  let text = fill(d.body, values);
+  const subject = fill(d.subject, values);
+  const letter = fill(d.body, values);
   const unsubscribe = d.category === 'newsletter' && baseUrl ? `${baseUrl}${APP_BASE}/abmelden#${unsubscribeToken(d.id)}` : null;
-  if (unsubscribe) text += `\n\n--\nDu möchtest diese Rundschreiben nicht mehr bekommen? Abmelden: ${unsubscribe}`;
+  const text = unsubscribe ? `${letter}\n\n--\nDu möchtest diese Rundschreiben nicht mehr bekommen? Abmelden: ${unsubscribe}` : letter;
   const sender = senderOf({ name: d.org_name, mail_from_name: d.mail_from_name, mail_from_address: d.mail_from_address, mail_reply_to: d.mail_reply_to });
 
   let info: { messageId?: string };
@@ -127,9 +129,9 @@ async function sendOne(db: Db, id: string, baseUrl: string | undefined) {
       from: { name: sender.name, address: sender.address },
       replyTo: sender.replyTo ?? undefined,
       to: d.email,
-      subject: fill(d.subject, values),
+      subject,
       text,
-      html: textToHtml(text),
+      html: letterHtml({ lang: 'de', subject, text: letter, base: (baseUrl ?? config.publicUrl) + APP_BASE, organisation: d.org_name, footer: unsubscribe ? [{ label: 'Rundschreiben abbestellen', url: unsubscribe }] : undefined }),
       headers: unsubscribe ? { 'List-Unsubscribe': `<${baseUrl}/api/v1/unsubscribe/${unsubscribeToken(d.id)}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } : undefined,
     });
   } catch (err) {

@@ -3,7 +3,7 @@ import { reportHtml } from '../../src/server/notify/reportHtml.ts';
 
 const base = 'https://x.de/app';
 const mail = (body: string, lang: 'de' | 'en' = 'de') =>
-  reportHtml({ lang, subject: 'S', body, organisation: 'Küche & Co', base, settings: `${base}/s`, unsubscribe: `${base}/ab?t=1.2` });
+  reportHtml({ lang, subject: 'S', body, organisation: 'Küche & Co', base, footer: [{ label: 'Unsubscribe', url: `${base}/ab?t=1.2` }] });
 const LINKS = `Protokoll: ${base}/protokoll\nAbweichungen: ${base}/abweichungen`;
 
 it('shows sections, figures and states of the report without its text markup', () => {
@@ -26,7 +26,6 @@ it('has no red without a deviation, and reads the English report', () => {
   const html = mail(`Daily report of 24.12.2026\n\n== Main ==\nDone: 3 · Missed: 2 · Skipped: 0 · Open: 0\n- missed: Fridge\n\n== Deviations ==\nNone open and none new.\n\nLog: ${base}/protokoll\nDeviations: ${base}/abweichungen`, 'en');
   expect(html).not.toContain('#b3261e');
   expect(html).toMatch(/color:#8a4b00[^>]*>missed</);
-  expect(html).toContain('>Unsubscribe from these e-mails</a>');
 });
 
 it('takes free text as text: built-in names, state words outside their section, a site called like a section', () => {

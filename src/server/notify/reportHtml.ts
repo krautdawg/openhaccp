@@ -1,6 +1,6 @@
 import { escapeHtml } from '../../shared/mail.ts';
 import { textsIn } from '../haccp-export/lang.ts';
-import { buttons, heading, HEAD, inline, labelled, mailFrame, mso, paint, row, TEXT, type Frame, type Tone } from '../mail/frame.ts';
+import { buttons, heading, HEAD, inline, labelled, mailFrame, mso, paint, row, section, TEXT, type Frame, type Tone } from '../mail/frame.ts';
 
 /** "Erledigt: 3 (davon 1 nachgetragen) · Versäumt: 1 · …" as figures; the second one, missed, turns amber above zero. */
 const counts = (line: string) =>
@@ -52,8 +52,7 @@ export function reportHtml(m: Frame & { body: string }) {
       else if (items.length) items[items.length - 1] += `\n${line}`;
       else intro += isCounts(line) ? counts(line) : `<p ${paint(`margin:0;padding:4px 0;${TEXT};font-size:17px;line-height:24px`, 'meta')}>${escapeHtml(line)}</p>`;
     }
-    return `<div style="padding:8px 0 24px">${heading(name)}${intro}
-${items.map((i) => item(i, tones)).join('')}</div>`;
+    return section(`${heading(name)}${intro}\n${items.map((i) => item(i, tones)).join('')}`);
   });
   if (links.length) html.push(buttons(links.map(([, label, url]) => ({ label: label!, url: url! }))));
 

@@ -28,6 +28,17 @@ it('keeps free text of several lines with its fact', () => {
   expect(html('Befund: a\nb <i>\nSofortmaßnahme: c')).toMatch(/>a<br>b &lt;i&gt;<\/div>[\s\S]*>Sofortmaßnahme:<\/div>/);
 });
 
+it('keeps a full stop out of the link', () => {
+  const h = html(`Passwort festlegen: ${BASE}/einladung#abc.`);
+  expect(h).toContain(`href="${BASE}/einladung#abc"`);
+  expect(h).not.toContain('#abc."');
+});
+
+it('stays below the size at which Gmail cuts a mail, footer included, with 250 open checks', () => {
+  const text = Array.from({ length: 250 }, (_, i) => `- Kühlschrank ${i} – Temperatur Kühlgeräte`).join('\n');
+  expect(Buffer.byteLength(mailHtml({ lang: 'de', subject: 'S', base: BASE, text }))).toBeLessThan(60_000);
+});
+
 it('takes a sentence with a colon as text', () => {
   expect(html('Kim Muster hat eine Aufgabe: Theke')).toMatch(/<p[^>]*>Kim Muster hat eine Aufgabe: Theke<\/p>/);
 });

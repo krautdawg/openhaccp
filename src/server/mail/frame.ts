@@ -60,11 +60,17 @@ export const inline = (text: string) => prose(text.replace(/\n{2,}/g, '\n')).rep
 
 export const heading = (text: string) => `<h2 ${paint(`margin:0 0 8px;${HEAD};font-size:22px;line-height:26px;overflow-wrap:anywhere;text-wrap:balance`, 'ink')}>${escapeHtml(text)}</h2>`;
 
-/** One line of a list with a hairline above it; `state` stands right of it, a long one below it on a phone. */
+/** Lines, facts and headings that belong together; the lines take their type from here. */
+export const section = (html: string) => `<div ${paint(`padding-bottom:20px;${BODY};line-height:24px`, 'ink')}>${html}</div>`;
+/**
+ * One line of a `section` with a hairline above it; `state` stands right of it, a long one below it on a phone. A line
+ * without a state is a bare div: Gmail cuts mails above 102 KB, and a reminder may list hundreds of checks.
+ */
 export const row = (html: string, state?: { tone: Tone; label: string }) => {
-  const stack = state && state.label.length > 10 ? 'class="stack" ' : '';
+  if (!state) return `<div ${paint('padding:10px 0', 'line')}>${html}</div>`;
+  const stack = state.label.length > 10 ? 'class="stack" ' : '';
   // One table per row, so a long state does not narrow the text of the others.
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" ${paint('', 'line')}><tr><td ${stack}width="100%" style="padding:10px 0"><div ${paint(`${BODY};line-height:24px`, 'ink')}>${html}</div></td>${state ? `<td ${stack}align="right" valign="top" style="padding:10px 0 10px 12px">${pill(state.tone, state.label)}</td>` : ''}</tr></table>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" ${paint('', 'line')}><tr><td ${stack}width="100%" valign="top" style="padding:10px 0"><div ${paint(`${BODY};line-height:24px`, 'ink')}>${html}</div></td><td ${stack}align="right" valign="top" style="padding:10px 0 10px 12px;font-size:0;line-height:0">${pill(state.tone, state.label)}</td></tr></table>`;
 };
 /** "Label: text" as a row; free text before the colon is as good as a label. */
 export const labelled = (text: string) => {
@@ -131,7 +137,8 @@ export function mailHtml(m: Frame & { text: string }) {
     const parts: Part[] = [];
     for (const line of block.split('\n')) {
       const last = parts.at(-1);
-      const [, label, url] = /^(?:(.+?): )?(https?:\/\/\S+)$/.exec(line) ?? [];
+      // A link with a full stop after it stays text, where textToHtml keeps the stop out of the address.
+      const [, label, url] = /^(?:(.+?): )?(https?:\/\/\S*[^\s.,;:!?)>])$/.exec(line) ?? [];
       const [, name, value] = /^([^\s:.!?]+(?: [^\s:.!?]+){0,2}): (.+)$/.exec(line) ?? [];
       if (url && originOf(url) === originOf(m.base)) {
         // A whole sentence before the link is no button label.
@@ -155,7 +162,7 @@ export function mailHtml(m: Frame & { text: string }) {
       else html.push(p.kind === 'item' ? row(inline(p.value)) : fact(p.label, p.value));
     }
     const lines = parts.at(-1)!.kind === 'item' || parts.at(-1)!.kind === 'fact';
-    out.push(lines ? `<div style="padding-bottom:16px">${html.join('')}</div>` : html.join(''));
+    out.push(lines ? section(html.join('')) : html.join(''));
   }
   // What the inbox shows next to the subject: the first line that is not the greeting.
   const preview = m.text.split('\n').find((l) => l && !l.endsWith(',')) ?? '';

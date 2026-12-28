@@ -25,6 +25,7 @@ import { isLang } from '../../../shared/haccp/i18n.ts';
 import { initialsOf } from '../../../shared/haccp/format.ts';
 import { audit } from '../../audit.ts';
 import { requireActor } from '../../auth/session.ts';
+import { pngPixels } from '../../files/png.ts';
 import { putBlob } from '../../files/store.ts';
 import { resolvePerformer } from '../../haccp/performer.ts';
 import { orgToday } from '../../tenant.ts';
@@ -234,6 +235,7 @@ export const checkRoutes: FastifyPluginAsyncZod = async (app) => {
     const type = String(req.headers['x-file-type'] ?? '').toLowerCase();
     const ext = IMAGE_TYPES[type];
     if (!ext || imageTypeOf(bytes) !== type) throw new Problem(415, 'image-required', 'Nur Fotos als JPEG, PNG oder WebP.', 'Nimm das Foto mit der Kamera auf oder wähl ein Bild aus.');
+    if (type === 'image/png' && !(await pngPixels(bytes))) throw new Problem(413, 'image-too-large', 'Dieses PNG-Bild ist zu groß oder beschädigt.', 'Möglich sind PNG-Bilder bis 25 Megapixel. Speicher es kleiner oder als JPEG.');
     let years = 2;
     if (req.query.templateId) {
       const t = await db.selectFrom('check_template').select('retention_years').where('id', '=', req.query.templateId).where('organization_id', '=', org).executeTakeFirst();

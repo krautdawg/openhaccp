@@ -5,7 +5,7 @@ import { sql } from 'kysely';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { audit } from '../src/server/audit.ts';
 import { config } from '../src/server/config.ts';
-import { names } from './agents/helpers.ts';
+import { names, rpc } from './agents/helpers.ts';
 import { client, reset, setupOrganization, testApp, userWithRole } from './helpers.ts';
 
 config.filesDir = await mkdtemp(join(tmpdir(), 'ov-review-'));
@@ -138,5 +138,6 @@ it('the migration finds the person of older entries, deleted files and all their
 it('answers of the API are not kept or sniffed', async () => {
   const id = await person();
   for (const url of [`/persons/${id}`, `/persons/${id}/export`, '/persons/x', `/../../%61pi/v1/persons/${id}`]) expect((await admin.get(url)).headers, url).toMatchObject({ 'cache-control': expect.stringContaining('no-store'), 'x-content-type-options': 'nosniff' });
+  expect((await rpc(ctx.app, await agentToken(), 'tools/list')).headers).toMatchObject({ 'x-content-type-options': 'nosniff' });
   expect((await ctx.app.inject({ url: '/' })).headers).toMatchObject({ 'x-content-type-options': 'nosniff' });
 });

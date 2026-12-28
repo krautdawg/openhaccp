@@ -226,6 +226,7 @@ export function registerMcp(app: FastifyInstance) {
     server.setRequestHandler(ListResourcesRequestSchema, async () => ({ resources: [{ uri: guideUri, name: msg(lang, 'agents.mcp.guideTitle'), mimeType: 'text/markdown' }] }));
     server.setRequestHandler(ReadResourceRequestSchema, async (r) => ({ contents: r.params.uri === guideUri ? [{ uri: r.params.uri, mimeType: 'text/markdown', text: guide(lang) }] : [] }));
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+    reply.raw.setHeader('x-content-type-options', 'nosniff'); // the app's onSend hook does not run on a hijacked reply
     reply.hijack();
     // shortcut: a client that goes away does not cancel inner calls already running (inject has no abort); they finish like a dropped browser request.
     reply.raw.on('close', () => void server.close().catch(() => undefined));

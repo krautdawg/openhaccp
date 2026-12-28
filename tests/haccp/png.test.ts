@@ -49,7 +49,10 @@ describe('PNG pictures', () => {
   it('knows a sound picture, interlaced or not', async () => {
     expect(await pngPixels(sound)).toBe(200);
     expect(await pngPixels(png(2, 2, deflateSync(Buffer.alloc(5 + 5 + 9)), [], 1))).toBe(4);
-    expect(await pngPixels(sound, 199)).toBeNull();
+    // Opaque: embedded without unpacking, so it takes nothing of a sheet's room.
+    const opaque = png(20, 10, deflateSync(Buffer.alloc(10 * 61)));
+    opaque[25] = 2;
+    expect(await pngPixels(opaque)).toBe(0);
   });
 
   it.each(bad)('refuses %s at the upload', async (_name, bytes) => {

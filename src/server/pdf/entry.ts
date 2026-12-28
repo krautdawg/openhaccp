@@ -65,8 +65,8 @@ export async function loadEntryDoc(db: Db, organizationId: string, id: string, d
   for (const f of files) {
     const bytes = await getBlob(f.sha256);
     if (bytes[0] === 0x89) {
-      const pixels = await pngPixels(bytes, room);
-      if (!pixels) continue;
+      const pixels = await pngPixels(bytes);
+      if (pixels === null || pixels > room) continue;
       room -= pixels;
     }
     images.set(f.id, { bytes, mime: f.mime_type });

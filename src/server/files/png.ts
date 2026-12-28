@@ -8,15 +8,17 @@ const PASSES = [[0, 0, 8, 8], [4, 0, 8, 8], [0, 4, 4, 8], [2, 0, 4, 4], [0, 2, 2
 export const MAX_PNG_PIXELS = 25_000_000;
 
 /**
- * The pixels of a PNG, or null when it is damaged or has more than `max`. The PDF library unpacks pictures without a
- * limit and outside any try/catch, so whatever it would stumble over has to be found here first.
+ * The pixels the PDF library unpacks for a PNG (0 for an opaque picture, which it embeds as it is), or null when the
+ * picture is damaged or too large. The library unpacks without a limit and outside any try/catch, so whatever it would
+ * stumble over has to be found here first.
  */
-export async function pngPixels(b: Buffer, max = MAX_PNG_PIXELS): Promise<number | null> {
+export async function pngPixels(b: Buffer): Promise<number | null> {
   if (b.length < 33 || b.toString('latin1', 12, 16) !== 'IHDR' || b.readUInt32BE(8) !== 13) return null;
   const [width, height, bits, interlaced] = [b.readUInt32BE(16), b.readUInt32BE(20), b[24]!, b[28] === 1];
   const channels = ({ 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 } as Record<number, number>)[b[25]!];
-  if (!channels || ![1, 2, 4, 8, 16].includes(bits) || width * height === 0 || width * height > max) return null;
+  if (!channels || ![1, 2, 4, 8, 16].includes(bits) || width * height === 0 || width * height > MAX_PNG_PIXELS) return null;
   const data: Buffer[] = [];
+  let transparent = b[25]! > 3;
   let p = 33;
   for (let type = ''; type !== 'IEND'; ) {
     if (p + 12 > b.length) return null;
@@ -27,6 +29,7 @@ export async function pngPixels(b: Buffer, max = MAX_PNG_PIXELS): Promise<number
     if (end + 4 > b.length || (type === 'tRNS' && b[25]! > 3) || ['IHDR', 'acTL', 'fcTL', 'fdAT'].includes(type)) return null;
     // The library fails on a long text chunk.
     if (type === 'tEXt' && end - p > 65_536) return null;
+    if (type === 'tRNS' && b[25] === 3) transparent = true;
     if (type === 'IDAT') data.push(b.subarray(p + 8, end));
     p = end + 4;
   }
@@ -37,5 +40,5 @@ export async function pngPixels(b: Buffer, max = MAX_PNG_PIXELS): Promise<number
   // with rows even in an empty pass: an interlaced picture under five pixels may be refused, never let through.
   let at = 0;
   for (const r of rows) for (let i = 0; i < r.count && at < raw.length; i++, at += r.bytes + 1) if (raw[at]! > 4) return null;
-  return width * height;
+  return interlaced || transparent ? width * height : 0;
 }

@@ -109,8 +109,8 @@ export function PersonPrivacy({ personId, canWrite, onAnonymised }: { personId: 
 
           <div className="actions-row">
             {canWrite && form !== 'consent' && <button className="btn" onClick={() => setForm('consent')}>{tx('persons.privacy.addConsent')}</button>}
-            {isAdmin && <a className="btn" href={`/api/v1/persons/${personId}/export`}>{tx('persons.privacy.accessReport')}</a>}
-            {canWrite && (data.legalHoldReason
+            {isAdmin && <button className="btn" onClick={() => void run(async () => { await api(`/persons/${personId}/export?check=true`); window.location.assign(`/api/v1/persons/${personId}/export`); })}>{tx('persons.privacy.accessReport')}</button>}
+            {(data.legalHoldReason ? isAdmin : canWrite) && (data.legalHoldReason
               ? <button className="btn btn-ghost" onClick={() => void run(() => api(`/persons/${personId}/legal-hold`, { method: 'PUT', body: { reason: null } }))}>{tx('persons.privacy.liftHold')}</button>
               : form !== 'hold' && <button className="btn btn-ghost" onClick={() => setForm('hold')}>{tx('persons.privacy.holdMenu')}</button>)}
             {canWrite && form !== 'anonymise' && <button className="btn btn-ghost" onClick={() => setForm('anonymise')}>{tx('persons.privacy.anonymiseMenu')}</button>}

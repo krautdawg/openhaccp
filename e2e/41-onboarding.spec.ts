@@ -31,14 +31,16 @@ test('onboarding: Imbiss with its equipment ends on Heute and stays resumable', 
   await expect(page.getByRole('heading', { name: 'An welchen Tagen ist zu?' })).toBeVisible();
   // Closed days are saved through the plan API (lane L1); before the merge it answers 501, so only check the toggle.
   const planReady = (await page.request.get('/api/v1/plan/closed-days')).status() === 200;
-  const monday = page.getByLabel('Montag');
-  if (planReady && !(await monday.isDisabled())) {
-    await monday.check();
+  // Never today: a closing day has no daily checks, and the specs after this one need them.
+  const weekday = new Date().getDay() === 1 ? 2 : 1;
+  const closedDay = page.getByLabel(weekday === 1 ? 'Montag' : 'Dienstag');
+  if (planReady && !(await closedDay.isDisabled())) {
+    await closedDay.check();
     await page.getByRole('button', { name: 'Ruhetage speichern' }).click();
   } else {
-    await monday.check();
-    await expect(monday).toBeChecked();
-    await monday.uncheck();
+    await closedDay.check();
+    await expect(closedDay).toBeChecked();
+    await closedDay.uncheck();
     await page.getByRole('button', { name: /Kein fester Ruhetag|Ruhetage speichern/ }).click();
   }
 
@@ -48,5 +50,5 @@ test('onboarding: Imbiss with its equipment ends on Heute and stays resumable', 
   await page.getByRole('button', { name: 'Zu Heute' }).click();
   await expect(page).toHaveURL(/\/app\/?$/);
   expect((await (await page.request.get('/api/v1/onboarding')).json()).onboardedAt).toBeTruthy();
-  if (planReady) expect((await (await page.request.get('/api/v1/plan/closed-days')).json()).some((d: { weekday: number }) => d.weekday === 1)).toBe(true);
+  if (planReady) expect((await (await page.request.get('/api/v1/plan/closed-days')).json()).some((d: { weekday: number }) => d.weekday === weekday)).toBe(true);
 });

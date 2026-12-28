@@ -104,7 +104,7 @@ export const taskRoutes: FastifyPluginAsyncZod = async (app) => {
     const assignee = b.assigneeUserId ? await assigneeOf(db, actor, b.assigneeUserId) : null;
     const id = await db.transaction().execute(async (tx) => {
       const t = await tx.insertInto('task').values({ organization_id: actor.organizationId, title: b.title, note: b.note ?? null, due_on: b.dueOn ?? null, assignee_user_id: assignee?.id ?? null, person_id: b.personId ?? null, created_by: userId }).returning('id').executeTakeFirstOrThrow();
-      await audit(tx, actor.organizationId, actor, { action: 'task.created', entityType: 'task', entityId: t.id, diff: { title: [null, b.title] } });
+      await audit(tx, actor.organizationId, actor, { action: 'task.created', entityType: 'task', entityId: t.id, personId: b.personId, diff: { title: [null, b.title] } });
       return t.id;
     });
     if (assignee && assignee.id !== userId) await notify(actor, assignee, b.title, b.dueOn);
@@ -134,7 +134,7 @@ export const taskRoutes: FastifyPluginAsyncZod = async (app) => {
         ...(b.assigneeUserId !== undefined ? { assignee_user_id: b.assigneeUserId } : {}),
         ...(b.done !== undefined ? { done_at: b.done ? new Date() : null, done_by: b.done ? userId : null } : {}),
       }).where('id', '=', t.id).execute();
-      await audit(tx, actor.organizationId, actor, { action: b.done === true ? 'task.done' : b.done === false ? 'task.reopened' : 'task.updated', entityType: 'task', entityId: t.id });
+      await audit(tx, actor.organizationId, actor, { action: b.done === true ? 'task.done' : b.done === false ? 'task.reopened' : 'task.updated', entityType: 'task', entityId: t.id, personId: t.person_id });
       return t;
     });
     if (assignee && assignee.id !== t.assignee_user_id && assignee.id !== userId) await notify(actor, assignee, b.title ?? t.title, b.dueOn ?? t.due_on);
@@ -147,7 +147,7 @@ export const taskRoutes: FastifyPluginAsyncZod = async (app) => {
       const t = await editable(tx, actor, req.params.id);
       if (t.created_by !== actor.userId && !isAdmin(actor)) throw new Problem(403, 'forbidden', 'Löschen kann nur die Person, die die Aufgabe angelegt hat.');
       await tx.deleteFrom('task').where('id', '=', t.id).execute();
-      await audit(tx, actor.organizationId, actor, { action: 'task.deleted', entityType: 'task', entityId: t.id, diff: { title: [t.title, null] } });
+      await audit(tx, actor.organizationId, actor, { action: 'task.deleted', entityType: 'task', entityId: t.id, personId: t.person_id, diff: { title: [t.title, null] } });
     });
     return reply.status(204).send();
   });

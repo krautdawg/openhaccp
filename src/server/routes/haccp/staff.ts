@@ -231,7 +231,7 @@ export const staffRoutes: FastifyPluginAsyncZod = async (app) => {
       const merged = { ...before, ...values } as RecordRow;
       if (merged.next_due_on && merged.next_due_on <= merged.done_on) throw nextDueProblem();
       const after = await tx.updateTable('staff_record').set({ ...values, updated_at: new Date() }).where('id', '=', before.id).returningAll().executeTakeFirstOrThrow();
-      await audit(tx, actor.organizationId, actor, { action: 'staff_record.updated', entityType: 'staff_record', entityId: before.id, diff: diffOf(before as Record<string, unknown>, values) });
+      await audit(tx, actor.organizationId, actor, { action: 'staff_record.updated', entityType: 'staff_record', entityId: before.id, personId: before.person_id, diff: diffOf(before as Record<string, unknown>, values) });
       return after;
     });
     return recordDto(row, await settingsOf(db, actor.organizationId));
@@ -263,7 +263,7 @@ export const staffRoutes: FastifyPluginAsyncZod = async (app) => {
           .returning('id')
           .executeTakeFirstOrThrow();
         const after = await tx.updateTable('staff_record').set({ [col]: f.id, updated_at: new Date() }).where('id', '=', r.id).returningAll().executeTakeFirstOrThrow();
-        await audit(tx, actor.organizationId, actor, { action: 'staff_record.updated', entityType: 'staff_record', entityId: r.id, diff: { [req.query.slot]: [old, f.id] } });
+        await audit(tx, actor.organizationId, actor, { action: 'staff_record.updated', entityType: 'staff_record', entityId: r.id, personId: r.person_id, diff: { [req.query.slot]: [old, f.id] } });
         return after;
       });
       return recordDto(row, await settingsOf(db, actor.organizationId));
@@ -381,7 +381,7 @@ export const staffRoutes: FastifyPluginAsyncZod = async (app) => {
         .values({ organization_id: actor.organizationId, person_id: p.id, kind: b.kind as StaffRecordKind, done_on: b.doneOn, next_due_on: b.nextDueOn ?? null, issuer: b.issuer ?? null, topics: b.topics ?? null, duration_minutes: b.durationMinutes ?? null, exempt: b.exempt ?? false, note: b.note ?? null, created_by: actor.userId })
         .returningAll()
         .executeTakeFirstOrThrow();
-      await audit(tx, actor.organizationId, actor, { action: 'staff_record.created', entityType: 'staff_record', entityId: r.id, diff: { person: [null, p.id], kind: [null, r.kind], doneOn: [null, r.done_on] } });
+      await audit(tx, actor.organizationId, actor, { action: 'staff_record.created', entityType: 'staff_record', entityId: r.id, personId: p.id, diff: { person: [null, p.id], kind: [null, r.kind], doneOn: [null, r.done_on] } });
       return r;
     });
     reply.status(201);

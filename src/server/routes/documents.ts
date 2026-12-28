@@ -209,7 +209,7 @@ export const documentRoutes: FastifyPluginAsyncZod = async (app) => {
           .values({ organization_id: actor.organizationId, folder_id: q.folderId ?? null, person_id: q.personId ?? null, sha256: sha, size_bytes: bytes.length, mime_type: mimeOf(req), name, retention_class: q.retentionClass, retain_until: retainUntil(q.retentionClass, today), uploaded_by: actor.userId })
           .returningAll()
           .executeTakeFirstOrThrow();
-        await audit(tx, actor.organizationId, actor, { action: 'file.uploaded', entityType: 'file', entityId: f.id, diff: { name: [null, f.name], sha256: [null, sha], person: [null, f.person_id] } });
+        await audit(tx, actor.organizationId, actor, { action: 'file.uploaded', entityType: 'file', entityId: f.id, personId: f.person_id, diff: { name: [null, f.name], sha256: [null, sha], person: [null, f.person_id] } });
         return f;
       });
       reply.status(201);
@@ -238,7 +238,7 @@ export const documentRoutes: FastifyPluginAsyncZod = async (app) => {
           .values({ organization_id: actor.organizationId, folder_id: locked.folder_id, person_id: locked.person_id, sha256: sha, size_bytes: bytes.length, mime_type: mimeOf(req), name: locked.name, retention_class: locked.retention_class, retain_until: retainUntil(locked.retention_class, today), legal_hold: locked.legal_hold, valid_until: locked.valid_until, previous_id: locked.id, uploaded_by: actor.userId })
           .returningAll()
           .executeTakeFirstOrThrow();
-        await audit(tx, actor.organizationId, actor, { action: 'file.version_uploaded', entityType: 'file', entityId: f.id, diff: { previous: [null, old.id], sha256: [old.sha256, sha] } });
+        await audit(tx, actor.organizationId, actor, { action: 'file.version_uploaded', entityType: 'file', entityId: f.id, personId: f.person_id, diff: { previous: [null, old.id], sha256: [old.sha256, sha] } });
         return f;
       });
       reply.status(201);
@@ -305,8 +305,8 @@ export const documentRoutes: FastifyPluginAsyncZod = async (app) => {
         .where('id', 'in', chain.map((v) => v.id))
         .execute();
       const u = await tx.selectFrom('file').selectAll().where('id', '=', f.id).executeTakeFirstOrThrow();
-      await audit(tx, actor.organizationId, actor, { action: 'file.updated', entityType: 'file', entityId: f.id, diff: { name: [f.name, u.name], folder: [f.folder_id, u.folder_id], retention: [f.retention_class, u.retention_class], legalHold: [f.legal_hold, u.legal_hold] } });
-      if (f.valid_until !== u.valid_until) await audit(tx, actor.organizationId, actor, { action: 'document.validity_updated', entityType: 'file', entityId: f.id, diff: { validUntil: [f.valid_until, u.valid_until], versions: [null, chain.length] } });
+      await audit(tx, actor.organizationId, actor, { action: 'file.updated', entityType: 'file', entityId: f.id, personId: f.person_id, diff: { name: [f.name, u.name], folder: [f.folder_id, u.folder_id], retention: [f.retention_class, u.retention_class], legalHold: [f.legal_hold, u.legal_hold] } });
+      if (f.valid_until !== u.valid_until) await audit(tx, actor.organizationId, actor, { action: 'document.validity_updated', entityType: 'file', entityId: f.id, personId: f.person_id, diff: { validUntil: [f.valid_until, u.valid_until], versions: [null, chain.length] } });
       return u;
     });
     return (await dtos([updated]))[0]!;
@@ -323,7 +323,7 @@ export const documentRoutes: FastifyPluginAsyncZod = async (app) => {
       const blocker = deletionBlocker(chain, today);
       if (blocker) throw new Problem(409, 'retention', blocker);
       await deleteChain(tx, chain);
-      await audit(tx, actor.organizationId, actor, { action: 'file.deleted', entityType: 'file', entityId: f.id, diff: { name: [f.name, null], versions: [chain.length, null] } });
+      await audit(tx, actor.organizationId, actor, { action: 'file.deleted', entityType: 'file', entityId: f.id, personId: f.person_id, diff: { name: [f.name, null], versions: [chain.length, null] } });
     });
     reply.status(204);
     return null;

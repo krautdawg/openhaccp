@@ -33,8 +33,9 @@ const TEXT_MAX = 1024 * 1024;
 interface OpenApiOp { operationId?: string; summary?: string; tags?: string[]; security?: unknown[]; parameters?: { name: string; in: string; required?: boolean; schema?: object; description?: string }[]; requestBody?: { required?: boolean; content?: Record<string, { schema?: object }> } }
 export interface Tool { name: string; method: string; path: string; description: string; tag: string | null; inputSchema: { type: 'object'; properties: Record<string, object>; required: string[] }; pathParams: string[]; queryParams: string[]; hasBody: boolean }
 
-// Not for agents: sign-in and token management (people only), setup, the operator API, unsubscribe links, the language switch.
-const EXCLUDED = /^\/(auth\/(?!me$)|setup$|operator\/|personal-tokens|oauth\/|unsubscribe|language$|files(\/\{[^}]+\}\/versions)?$)/;
+// Not for agents: sign-in and token management (people only), setup, the operator API, unsubscribe links, the language switch,
+// stored files and the exports of everything (a person, the organisation).
+const EXCLUDED = /^\/(auth\/(?!me$)|setup$|operator\/|personal-tokens|oauth\/|unsubscribe|language$|files(\/\{[^}]+\}\/(versions|content))?$|persons\/\{[^}]+\}\/export$|exports\/full)/;
 
 /** All operations of the OpenAPI document as tools (computed once). */
 export function toolsFrom(doc: { paths: Record<string, Record<string, OpenApiOp>> }): Tool[] {
@@ -225,6 +226,7 @@ export function registerMcp(app: FastifyInstance) {
     server.setRequestHandler(ListResourcesRequestSchema, async () => ({ resources: [{ uri: guideUri, name: msg(lang, 'agents.mcp.guideTitle'), mimeType: 'text/markdown' }] }));
     server.setRequestHandler(ReadResourceRequestSchema, async (r) => ({ contents: r.params.uri === guideUri ? [{ uri: r.params.uri, mimeType: 'text/markdown', text: guide(lang) }] : [] }));
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+    reply.raw.setHeader('x-content-type-options', 'nosniff'); // the app's onSend hook does not run on a hijacked reply
     reply.hijack();
     // shortcut: a client that goes away does not cancel inner calls already running (inject has no abort); they finish like a dropped browser request.
     reply.raw.on('close', () => void server.close().catch(() => undefined));

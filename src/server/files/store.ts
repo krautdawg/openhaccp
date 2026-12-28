@@ -75,7 +75,7 @@ async function expireTemporary(db: Db) {
       const head = chain[0]!;
       if (head.retention_class !== 'temporary' || !head.temporary_since || new Date(head.temporary_since) >= cutoff) return;
       await deleteChain(tx, chain);
-      await audit(tx, h.organization_id, null, { action: 'file.expired', entityType: 'file', entityId: h.id, diff: { name: [chain[0]!.name, null] } });
+      await audit(tx, h.organization_id, null, { action: 'file.expired', entityType: 'file', entityId: h.id, personId: head.person_id, diff: { name: [head.name, null] } });
     });
   }
 }

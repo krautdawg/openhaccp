@@ -8,6 +8,7 @@ import type { UiLang } from '../../shared/lang.ts';
 import { captureMarksIn, formatValueIn, labelIn, limitTextIn, textsIn } from '../haccp-export/lang.ts';
 import { OUTCOME, VIA } from '../../shared/haccp/labels.ts';
 import type { Db } from '../db.ts';
+import { MAX_PNG_PIXELS, pngPixels } from '../files/png.ts';
 import { getBlob } from '../files/store.ts';
 import { dateTime } from '../haccp-export/data.ts';
 import { loadEntry } from '../haccp/query.ts';
@@ -59,7 +60,17 @@ export async function loadEntryDoc(db: Db, organizationId: string, id: string, d
   const fileIds = [...definition.fields.filter((f) => f.type === 'photo' || f.type === 'signature').map((f) => entry.values[f.key]), entry.correctiveAction?.photoFileId].filter((v): v is string => typeof v === 'string');
   const files = fileIds.length ? await db.selectFrom('file').select(['id', 'sha256', 'mime_type']).where('organization_id', '=', organizationId).where('id', 'in', fileIds).execute() : [];
   const images = new Map<string, { bytes: Buffer; mime: string }>();
-  for (const f of files) images.set(f.id, { bytes: await getBlob(f.sha256), mime: f.mime_type });
+  // pdfkit looks at the bytes, not the type, and unpacks all PNGs of a sheet at once: they share one limit.
+  let room = MAX_PNG_PIXELS;
+  for (const f of files) {
+    const bytes = await getBlob(f.sha256);
+    if (bytes[0] === 0x89) {
+      const pixels = await pngPixels(bytes);
+      if (pixels === null || pixels > room) continue;
+      room -= pixels;
+    }
+    images.set(f.id, { bytes, mime: f.mime_type });
+  }
   return {
     org: o.name,
     timeZone: o.time_zone,
@@ -280,6 +291,9 @@ export function renderEntry(d: EntryDoc): Promise<Buffer> {
       ensure(THUMB + 30);
       doc.y += 6;
       let x = left;
+      // Opened once each: pdfkit unpacks a buffer again every time it is drawn. Its types miss openImage.
+      const open = doc as unknown as { openImage(b: Buffer): Buffer };
+      const pictures = new Map([...new Set(k.thumbs.map((t) => t.id))].map((id) => [id, open.openImage(d.images.get(id)!.bytes)]));
       for (const t of k.thumbs) {
         if (x + THUMB > left + width + 1) {
           x = left;
@@ -287,7 +301,7 @@ export function renderEntry(d: EntryDoc): Promise<Buffer> {
           ensure(THUMB + 20);
         }
         const y = doc.y;
-        doc.image(d.images.get(t.id)!.bytes, x, y, { fit: [THUMB, THUMB], align: 'center', valign: 'center' });
+        doc.image(pictures.get(t.id)!, x, y, { fit: [THUMB, THUMB], align: 'center', valign: 'center' });
         doc.rect(x, y, THUMB, THUMB).lineWidth(0.4).strokeColor(C.line).stroke();
         face(doc, 'text', t.label).fontSize(8).fillColor(C.muted).text(t.label, x, y + THUMB + 3, { width: THUMB, lineBreak: false, ellipsis: true });
         doc.y = y;

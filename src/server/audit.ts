@@ -4,6 +4,8 @@ export interface AuditInput {
   action: string;
   entityType: string;
   entityId?: string | null;
+  /** The person a task, file or other row is about: an erasure empties `diff` by this, also when the row is long gone. */
+  personId?: string | null;
   diff?: unknown;
 }
 
@@ -24,6 +26,7 @@ export async function audit(db: Db, organizationId: string, actor: AuditActor | 
       action: e.action,
       entity_type: e.entityType,
       entity_id: e.entityId ?? null,
+      person_id: (e.entityType === 'person' ? e.entityId : e.personId) ?? null,
       diff: e.diff === undefined ? null : JSON.stringify(e.diff),
     })
     .execute();

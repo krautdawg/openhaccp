@@ -124,7 +124,7 @@ export async function buildApp(db: Db, opts: { logger?: boolean; serveWeb?: bool
   });
   await app.register(swaggerUi, { routePrefix: '/api/docs' });
 
-  const DEMO_LOCKED = /^\/api\/v1\/(auth\/password|users|roles|api-tokens|webhooks|files|mail\/test|mail\/resume|settings\/oidc|exports\/inspector-links)(\/|$)/;
+  const DEMO_LOCKED = /^\/api\/v1\/(auth\/password|users|roles|api-tokens|webhooks|files|mail\/test|mail\/resume|settings\/oidc|exports\/inspector-links|exports\/full|persons\/:id\/export)(\/|$)/;
   const isApi = (url: string) => {
     const path = url.split('?')[0]!;
     return path === '/api' || path.startsWith('/api/');
@@ -171,7 +171,10 @@ export async function buildApp(db: Db, opts: { logger?: boolean; serveWeb?: bool
     if (config.demoMode && !opts.demoSeed && !req.url.startsWith('/api/v1/health') && (await demoResetting(db))) throw new Problem(503, 'demo-resetting', 'Die Demo wird gerade zurückgesetzt.', 'Versuch es in einer Minute noch einmal.');
     // Any raw byte upload is locked too, whatever its route (default deny for new upload routes: Codex review of #11).
     const upload = String(req.headers['content-type'] ?? '').startsWith('application/octet-stream');
-    if (config.demoMode && !['GET', 'HEAD', 'OPTIONS'].includes(req.method) && (upload || DEMO_LOCKED.test(req.routeOptions.url ?? req.url))) {
+    const route = req.routeOptions.url ?? req.url;
+    // The access report is a read that builds a file of everything: locked like the full export.
+    const reads = ['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !route.endsWith('/persons/:id/export');
+    if (config.demoMode && !reads && (upload || DEMO_LOCKED.test(route))) {
       throw new Problem(403, 'demo', 'In der Demo ist das gesperrt.', 'Zugänge, Rollen, API-Schlüssel, Uploads und Mailserver-Einstellungen lassen sich in der öffentlichen Demo nicht ändern.');
     }
     // Sensor ingest authenticates with the source's own token in its handler: no session, no API key (design.md §4).
@@ -244,6 +247,9 @@ export async function buildApp(db: Db, opts: { logger?: boolean; serveWeb?: bool
     for (const url of [APP_BASE, `${APP_BASE}/`, `${APP_BASE}/index.html`]) app.get(url, { schema: { hide: true } }, async (_req, reply) => sendShell(reply));
   }
   app.addHook('onSend', async (req, reply, payload) => {
+    // Answers of the API are about people: no browser or proxy keeps them, unless a route says so itself.
+    if (isApi(req.routeOptions.url ?? req.url) && !reply.hasHeader('cache-control')) reply.header('cache-control', 'no-store');
+    reply.header('x-content-type-options', 'nosniff');
     if (String(reply.getHeader('content-type') ?? '').startsWith('text/html') && !reply.hasHeader('content-security-policy')) reply.header('content-security-policy', "frame-ancestors 'self'");
     // Search engines may index the landing page only, and only when the operator opts in (decision D14).
     if (!(config.allowIndexing && isLandingPath(req.url))) reply.header('x-robots-tag', 'noindex, nofollow');

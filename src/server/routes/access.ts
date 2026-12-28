@@ -417,7 +417,7 @@ export const accessRoutes: FastifyPluginAsyncZod = async (app) => {
     const rows = await q.orderBy('id', 'desc').limit(req.query.limit).execute();
     const hidden = restrictedFields(actor);
     const customKeys = await visibleDiffKeys(db, actor);
-    const readable = (r: { action: string; entity_type: string; person_id: string | null }) => [AUDIT_MODULES[r.action.split('.')[0]!] ?? AUDIT_MODULES[r.entity_type], r.person_id ? 'persons' as const : undefined].every((m) => !m || can(actor, m, 'read'));
+    const readable = (r: { action: string; entity_type: string; person_id: string | null }) => [AUDIT_MODULES[r.action] ?? AUDIT_MODULES[r.action.split('.')[0]!] ?? AUDIT_MODULES[r.entity_type], r.person_id ? 'persons' as const : undefined].every((m) => !m || can(actor, m, 'read'));
     return {
       items: rows.map((r) => ({ id: r.id, at: r.at.toISOString(), actor: r.actor_label, action: r.action, entityType: r.entity_type, entityId: r.entity_id, diff: readable(r) ? maskCustom(maskDiff(r.diff, hidden), customKeys) : null })),
       nextCursor: rows.length === req.query.limit ? rows[rows.length - 1]!.id : null,

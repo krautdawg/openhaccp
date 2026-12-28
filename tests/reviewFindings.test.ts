@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sql } from 'kysely';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { audit } from '../src/server/audit.ts';
 import { config } from '../src/server/config.ts';
 import { names } from './agents/helpers.ts';
 import { client, reset, setupOrganization, testApp, userWithRole } from './helpers.ts';
@@ -78,6 +79,11 @@ it('the audit log shows values only of modules the reader may open', async () =>
   expect(items.map((i) => i.action)).toEqual(expect.arrayContaining(['person.updated', 'folder.created', 'task.created', 'file.uploaded', 'user.created']));
   expect(JSON.stringify(items)).not.toMatch(/Geheim|example\.org/);
   expect(JSON.stringify((await admin.get('/audit-events?limit=100')).body)).toMatch(/Geheimstadt/);
+  // A letter is about a person and part of the communication.
+  await audit(ctx.db, (await ctx.db.selectFrom('organization').select('id').executeTakeFirstOrThrow()).id, null, { action: 'person.letter', entityType: 'person', entityId: id, diff: { subject: [null, 'Briefbetreff'] } });
+  const persons = JSON.stringify((await (await userWith('Kartei', { audit: 'read', persons: 'read' })).get('/audit-events?limit=100')).body);
+  expect(persons).toContain('Geheimstadt');
+  expect(persons).not.toContain('Briefbetreff');
   // Documents without persons: the folder shows, a person's file does not.
   const archive = JSON.stringify((await (await userWith('Archiv', { audit: 'read', documents: 'read' })).get('/audit-events?limit=100')).body);
   expect(archive).toContain('Geheimordner');

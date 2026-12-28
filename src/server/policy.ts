@@ -43,11 +43,11 @@ export interface Actor {
  */
 export const TAG_MODULES: Partial<Record<string, Module>> = { record: 'checks', sensors: 'plan', notify: 'plan', packs: 'plan', organization: 'settings' };
 
-/** Whose reading right the values of an audit entry need, by the first word of its action, else its entity type; an entry about a person needs `persons` too. */
+/** Whose reading right the values of an audit entry need, by its action, the first word of it, or its entity type; an entry about a person needs `persons` too. */
 export const AUDIT_MODULES: Partial<Record<string, Module>> = {
   person: 'persons', custom_field: 'persons', saved_view: 'persons',
   file: 'documents', folder: 'documents',
-  message: 'communication', mail_template: 'communication', delivery: 'communication', suppression: 'communication',
+  message: 'communication', 'person.letter': 'communication', mail_template: 'communication', delivery: 'communication', suppression: 'communication',
   organization: 'settings', app_user: 'settings', user: 'settings', role: 'settings', personal_token: 'settings', oauth_client: 'settings',
   api_token: 'api', webhook: 'api',
   check: 'checks', check_due: 'checks', sync_receipt: 'checks',

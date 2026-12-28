@@ -44,25 +44,23 @@ export async function anonymise(tx: Db, organizationId: string, personId: string
     .execute();
   await tx.updateTable('app_user').set({ person_id: null }).where('person_id', '=', personId).execute();
   // Staff records go; their files are the person's files and follow the file logic below (kept under hold).
-  const recordIds = (await tx.deleteFrom('staff_record').where('person_id', '=', personId).returning('id').execute()).map((r) => r.id);
+  await tx.deleteFrom('staff_record').where('person_id', '=', personId).execute();
   // Tasks about the person ("Müller zurückrufen") go with their audit trail.
-  const taskIds = (await tx.deleteFrom('task').where('person_id', '=', personId).returning('id').execute()).map((t) => t.id);
+  await tx.deleteFrom('task').where('person_id', '=', personId).execute();
   // Deletable files of the person go; vouchers in retention and files on hold stay.
-  const fileIds: string[] = [];
   const heads = await tx.selectFrom('file').select('id').where('person_id', '=', personId).where('superseded_at', 'is', null).execute();
   for (const h of heads) {
     const chain = await lockChain(tx, h.id);
-    if (chain && !deletionBlocker(chain, today)) {
-      fileIds.push(...chain.map((v) => v.id));
-      await deleteChain(tx, chain);
-    }
+    if (chain && !deletionBlocker(chain, today)) await deleteChain(tx, chain);
   }
   await tx.updateTable('delivery').set({ status: 'skipped', error: null }).where('person_id', '=', personId).where('status', 'in', ['queued', 'sending']).execute();
   await tx.updateTable('delivery').set({ email: '', error: null }).where('person_id', '=', personId).execute();
   await tx.deleteFrom('consent').where('person_id', '=', personId).execute();
-  // Audit entries keep what happened and when, not the values (the trigger allows exactly this inside the scrub).
+  // Audit entries keep what happened and when, not the values (the trigger allows exactly this inside the scrub),
+  // also those of tasks and files deleted long ago. A file that stays keeps its entries.
   await sql`select set_config('ov.scrub', 'on', true)`.execute(tx);
-  await tx.updateTable('audit_event').set({ diff: null }).where('organization_id', '=', organizationId).where('entity_id', 'in', [personId, ...fileIds, ...taskIds, ...recordIds]).where('diff', 'is not', null).execute();
+  await tx.updateTable('audit_event').set({ diff: null }).where('organization_id', '=', organizationId).where((eb) => eb.or([eb('person_id', '=', personId), eb('entity_id', '=', personId)])).where('diff', 'is not', null)
+    .where((eb) => eb.or([eb('entity_type', '<>', 'file'), eb.not(eb.exists(eb.selectFrom('file').select('file.id').where(sql<boolean>`file.id::text = audit_event.entity_id`)))])).execute();
   await sql`select set_config('ov.scrub', 'off', true)`.execute(tx);
   // Full exports contain the person; they are recreated on demand, never kept past an erasure.
   await tx.deleteFrom('file').where('organization_id', '=', organizationId).where('purpose', '=', 'export').execute();

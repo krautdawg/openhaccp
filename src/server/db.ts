@@ -134,6 +134,8 @@ export interface AuditEventTable {
   entity_id: string | null;
   diff: unknown;
   at: Timestamp;
+  /** Whom the entry is about: the erasure empties it by this, also when its row is long gone. */
+  person_id: string | null;
 }
 
 export interface NumberSequenceTable {

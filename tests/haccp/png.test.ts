@@ -39,6 +39,7 @@ const bad: [string, Buffer][] = [
   ['an unknown row filter', png(1, 1, deflateSync(Buffer.from([9, 0, 0, 0, 0])))],
   ['a chunk longer than the file', png(1, 1, deflateSync(Buffer.alloc(5)), [chunk('teSt', Buffer.alloc(0), 0xfffffff4)])],
   ['transparency where none belongs', png(1, 1, deflateSync(Buffer.alloc(5)), [chunk('tRNS', Buffer.alloc(2))])],
+  ['a text the PDF library cannot read', png(1, 1, deflateSync(Buffer.alloc(5)), [chunk('tEXt', Buffer.alloc(1_000_000, 65))])],
   ['a second header', png(1, 1, deflateSync(Buffer.alloc(5)), [chunk('IHDR', Buffer.alloc(13))])],
 ];
 

@@ -25,6 +25,8 @@ export async function pngPixels(b: Buffer, max = MAX_PNG_PIXELS): Promise<number
     // A second header, frames of an animation with sizes of their own, or a transparency chunk where none belongs: the
     // library does not skip that one, it reads its content as chunks.
     if (end + 4 > b.length || (type === 'tRNS' && b[25]! > 3) || ['IHDR', 'acTL', 'fcTL', 'fdAT'].includes(type)) return null;
+    // The library fails on a long text chunk.
+    if (type === 'tEXt' && end - p > 65_536) return null;
     if (type === 'IDAT') data.push(b.subarray(p + 8, end));
     p = end + 4;
   }

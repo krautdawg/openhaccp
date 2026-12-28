@@ -25,7 +25,7 @@ import type { Db, Level } from '../db.ts';
 import { CONSTRAINT_MESSAGES, forbidden, notFound, Problem } from '../http/problem.ts';
 import { maskCustom, maskDiff, visibleDiffKeys } from '../persons/custom.ts';
 import { overviewCounts } from '../../shared/auth.ts';
-import { type Actor, can, level, loadGrants, MODULES, requirePermission, requireStepUp, RESTRICTABLE_FIELDS, restrictedFields, requirePerson } from '../policy.ts';
+import { type Actor, AUDIT_MODULES, can, level, loadGrants, MODULES, requirePermission, requireStepUp, RESTRICTABLE_FIELDS, restrictedFields, requirePerson } from '../policy.ts';
 import { patchOf } from '../../shared/patch.ts';
 import { haccpCounts } from '../haccp/query.ts';
 import { staffDueCount } from '../haccp/staffDue.ts';
@@ -417,8 +417,9 @@ export const accessRoutes: FastifyPluginAsyncZod = async (app) => {
     const rows = await q.orderBy('id', 'desc').limit(req.query.limit).execute();
     const hidden = restrictedFields(actor);
     const customKeys = await visibleDiffKeys(db, actor);
+    const readable = (r: { entity_type: string; person_id: string | null }) => [AUDIT_MODULES[r.entity_type], r.person_id ? 'persons' as const : undefined].every((m) => !m || can(actor, m, 'read'));
     return {
-      items: rows.map((r) => ({ id: r.id, at: r.at.toISOString(), actor: r.actor_label, action: r.action, entityType: r.entity_type, entityId: r.entity_id, diff: maskCustom(maskDiff(r.diff, hidden), customKeys) })),
+      items: rows.map((r) => ({ id: r.id, at: r.at.toISOString(), actor: r.actor_label, action: r.action, entityType: r.entity_type, entityId: r.entity_id, diff: readable(r) ? maskCustom(maskDiff(r.diff, hidden), customKeys) : null })),
       nextCursor: rows.length === req.query.limit ? rows[rows.length - 1]!.id : null,
     };
   });

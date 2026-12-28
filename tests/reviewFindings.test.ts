@@ -43,7 +43,7 @@ describe('access report (Art. 15)', () => {
   it('is no agent tool, nor are the full export and stored files', async () => {
     const tools = await names(ctx.app, await agentToken());
     expect(tools).toContain('getPersons');
-    expect(tools.filter((t) => /IdExport$|ExportsFull|FilesIdContent$/.test(t))).toEqual([]);
+    expect(tools.filter((t) => /IdExport$|ExportsFull|FilesIdContent$|RecordFilesId$/.test(t))).toEqual([]);
   });
 
   it('is locked in the public demo, like the full export', async () => {
@@ -84,6 +84,15 @@ it('the audit log shows values only of modules the reader may open', async () =>
   expect(archive).not.toMatch(/Geheimakte|Geheimaufgabe/);
 });
 
+it('the audit log shows staff changes only to readers of the staff', async () => {
+  const id = (await admin.post('/staff', { firstName: 'Paula', lastName: 'Geheim', kitchenRole: 'cook' })).body.personId as string;
+  const changed = await admin.patch(`/staff/${id}`, { initials: 'XY' });
+  expect(changed.status, JSON.stringify(changed.body)).toBe(200);
+  const diffFor = async (name: string, extra: Record<string, string>) => (await (await userWith(name, { audit: 'read', persons: 'read', ...extra })).get('/audit-events?action=staff.updated')).body.items[0].diff as unknown;
+  expect(await diffFor('Ohne', {})).toBeNull();
+  expect(await diffFor('Mit', { staff: 'read' })).toMatchObject({ initials: [expect.anything(), 'XY'] });
+});
+
 it('an erasure also empties the audit values of rows deleted before', async () => {
   const id = await person();
   const task = (await admin.post('/tasks', { title: 'Geheimes klären', personId: id })).body.id;
@@ -122,6 +131,6 @@ it('the migration finds the person of older entries, deleted files and all their
 
 it('answers of the API are not kept or sniffed', async () => {
   const id = await person();
-  for (const url of [`/persons/${id}`, `/persons/${id}/export`, '/persons/x']) expect((await admin.get(url)).headers, url).toMatchObject({ 'cache-control': expect.stringContaining('no-store'), 'x-content-type-options': 'nosniff' });
+  for (const url of [`/persons/${id}`, `/persons/${id}/export`, '/persons/x', `/../../%61pi/v1/persons/${id}`]) expect((await admin.get(url)).headers, url).toMatchObject({ 'cache-control': expect.stringContaining('no-store'), 'x-content-type-options': 'nosniff' });
   expect((await ctx.app.inject({ url: '/' })).headers).toMatchObject({ 'x-content-type-options': 'nosniff' });
 });

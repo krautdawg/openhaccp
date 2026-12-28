@@ -248,7 +248,7 @@ export async function buildApp(db: Db, opts: { logger?: boolean; serveWeb?: bool
   }
   app.addHook('onSend', async (req, reply, payload) => {
     // Answers of the API are about people: no browser or proxy keeps them, unless a route says so itself.
-    if (isApi(req.url) && !reply.hasHeader('cache-control')) reply.header('cache-control', 'no-store');
+    if (isApi(req.routeOptions.url ?? req.url) && !reply.hasHeader('cache-control')) reply.header('cache-control', 'no-store');
     reply.header('x-content-type-options', 'nosniff');
     if (String(reply.getHeader('content-type') ?? '').startsWith('text/html') && !reply.hasHeader('content-security-policy')) reply.header('content-security-policy', "frame-ancestors 'self'");
     // Search engines may index the landing page only, and only when the operator opts in (decision D14).

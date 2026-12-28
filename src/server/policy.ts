@@ -43,7 +43,7 @@ export interface Actor {
  */
 export const TAG_MODULES: Partial<Record<string, Module>> = { record: 'checks', sensors: 'plan', notify: 'plan', packs: 'plan', organization: 'settings' };
 
-/** Whose reading right the values of an audit entry need, by its entity type; an entry about a person needs `persons` too. */
+/** Whose reading right the values of an audit entry need, by the first word of its action, else its entity type; an entry about a person needs `persons` too. */
 export const AUDIT_MODULES: Partial<Record<string, Module>> = {
   person: 'persons', custom_field: 'persons', saved_view: 'persons',
   file: 'documents', folder: 'documents',
@@ -53,15 +53,15 @@ export const AUDIT_MODULES: Partial<Record<string, Module>> = {
   check: 'checks', check_due: 'checks', sync_receipt: 'checks',
   area: 'plan', equipment: 'plan', site: 'plan', template: 'plan', limit_profile: 'plan', closed_day: 'plan', pack: 'plan', sensor_source: 'plan', sensor_alarm: 'plan', haccp_settings: 'plan',
   deviation: 'deviations', finding: 'deviations',
-  staff_record: 'staff', supplier: 'suppliers', dish: 'allergens', haccp_concept: 'haccp',
+  staff: 'staff', staff_record: 'staff', supplier: 'suppliers', dish: 'allergens', haccp_concept: 'haccp',
   export: 'exports', inspector_link: 'exports',
 };
 
 /**
  * Product part of the agent access: API paths (without /api/v1) that are never agent tools. Here: the offline queue of
- * a device (it may carry entries measured up to 30 days ago: an agent records now, like a person) and raw uploads.
+ * a device (it may carry entries measured up to 30 days ago: an agent records now, like a person), raw uploads and stored pictures.
  */
-export const AGENT_HIDDEN_PATHS = /^\/(sync\/|ingest\/|checks\/files$|staff\/records\/\{[^}]+\}\/file$)/;
+export const AGENT_HIDDEN_PATHS = /^\/(sync\/|ingest\/|checks\/files$|record\/files\/|staff\/records\/\{[^}]+\}\/file$)/;
 
 /**
  * Modules whose data needs the second factor, and built-in roles that always need it. Admins must set one up (they can

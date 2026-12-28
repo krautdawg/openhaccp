@@ -33,8 +33,9 @@ const TEXT_MAX = 1024 * 1024;
 interface OpenApiOp { operationId?: string; summary?: string; tags?: string[]; security?: unknown[]; parameters?: { name: string; in: string; required?: boolean; schema?: object; description?: string }[]; requestBody?: { required?: boolean; content?: Record<string, { schema?: object }> } }
 export interface Tool { name: string; method: string; path: string; description: string; tag: string | null; inputSchema: { type: 'object'; properties: Record<string, object>; required: string[] }; pathParams: string[]; queryParams: string[]; hasBody: boolean }
 
-// Not for agents: sign-in and token management (people only), setup, the operator API, unsubscribe links, the language switch.
-const EXCLUDED = /^\/(auth\/(?!me$)|setup$|operator\/|personal-tokens|oauth\/|unsubscribe|language$|files(\/\{[^}]+\}\/versions)?$)/;
+// Not for agents: sign-in and token management (people only), setup, the operator API, unsubscribe links, the language switch,
+// stored files and the exports of everything (a person, the organisation).
+const EXCLUDED = /^\/(auth\/(?!me$)|setup$|operator\/|personal-tokens|oauth\/|unsubscribe|language$|files(\/\{[^}]+\}\/(versions|content))?$|persons\/\{[^}]+\}\/export$|exports\/full)/;
 
 /** All operations of the OpenAPI document as tools (computed once). */
 export function toolsFrom(doc: { paths: Record<string, Record<string, OpenApiOp>> }): Tool[] {

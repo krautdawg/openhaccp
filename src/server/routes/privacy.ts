@@ -14,7 +14,7 @@ import { notFound, Problem } from '../http/problem.ts';
 import { emailHash } from '../mail/worker.ts';
 import { orgToday } from '../tenant.ts';
 import { OUTCOME, STAFF_RECORD_KIND } from '../../shared/haccp/labels.ts';
-import { isAdmin, requirePermission, requireStepUp } from '../policy.ts';
+import { isAdmin, requirePermission, requirePerson, requireStepUp } from '../policy.ts';
 
 const tags = ['privacy'];
 const idParam = z.object({ id: z.uuid() });
@@ -137,6 +137,8 @@ export const privacyRoutes: FastifyPluginAsyncZod = async (app) => {
   app.put('/persons/:id/legal-hold', { schema: { tags, summary: 'Löschsperre setzen oder aufheben (blockiert Anonymisierung)', params: idParam, body: z.object({ reason: z.string().trim().min(3).max(300).nullable() }), response: { 200: z.object({ legalHoldReason: z.string().nullable() }) } } }, async (req) => {
     const actor = requireActor(req);
     requirePermission(actor, 'persons', 'write');
+    // Anyone may stop a deletion; making it possible again is an admin's decision.
+    if (req.body.reason === null && !isAdmin(actor)) throw new Problem(403, 'forbidden', 'Eine Löschsperre heben nur Admins auf.', undefined, { permission: 'admin' });
     const found = await personOf(actor.organizationId, req.params.id);
     await db.transaction().execute(async (tx) => {
       // Locked and checked here: an anonymisation running at the same time finishes first, and a hold is not
@@ -166,12 +168,16 @@ export const privacyRoutes: FastifyPluginAsyncZod = async (app) => {
     return { consents: [], legalHoldReason: null, anonymisedAt: new Date().toISOString(), blockers: ['Schon anonymisiert.'] };
   });
 
-  app.get('/persons/:id/export', { schema: { tags, summary: 'Auskunft nach Art. 15 DSGVO: ZIP mit daten.json und auskunft.pdf; der Abruf wird protokolliert', params: idParam } }, async (req, reply) => {
+  app.get('/persons/:id/export', { schema: { tags, summary: 'Auskunft nach Art. 15 DSGVO: ZIP mit daten.json und auskunft.pdf; der Abruf wird protokolliert', params: idParam, querystring: z.object({ check: z.literal('true').optional() }) } }, async (req, reply) => {
     const actor = requireActor(req);
+    requirePerson(actor);
     requirePermission(actor, 'persons', 'read');
     // Art. 15 must be complete (also fields hidden from some roles), so only an admin may run it.
     if (!isAdmin(actor)) throw new Problem(403, 'forbidden', 'Die Auskunft nach Art. 15 erstellen nur Admins.', 'Sie enthält alle Daten der Person, auch solche, die Deine Rolle nicht sieht.', { permission: 'admin' });
+    requireStepUp(actor);
     const p = await personOf(actor.organizationId, req.params.id);
+    // A plain link cannot ask for the confirmation: the page asks here first, then the browser fetches the file.
+    if (req.query.check) return { ready: true };
     // Every stored file about the person, with all kept versions.
     const personFiles = () => db.selectFrom('file').where('organization_id', '=', actor.organizationId).where('person_id', '=', p.id);
     const [consents, mails, files, tasks, records, entries, accounts] = await Promise.all([
@@ -192,7 +198,7 @@ export const privacyRoutes: FastifyPluginAsyncZod = async (app) => {
         ])
       : [[], []];
     const roles = accounts.length ? await db.selectFrom('role_grant').innerJoin('role', 'role.id', 'role_grant.role_id').select(['role_grant.user_id', 'role.name']).where('role_grant.user_id', 'in', accounts.map((a) => a.id)).execute() : [];
-    const auditRows = await db.selectFrom('audit_event').select(['at as Zeit', 'action as Aktion', 'actor_label as Von', 'diff as Änderung']).where('organization_id', '=', actor.organizationId).where('entity_id', '=', p.id).orderBy('id').execute();
+    const auditRows = await db.selectFrom('audit_event').select(['at as Zeit', 'action as Aktion', 'actor_label as Von', 'diff as Änderung']).where('organization_id', '=', actor.organizationId).where('person_id', '=', p.id).orderBy('id').execute();
     const sections: [string, Row[]][] = [
       ['Stammdaten', [{ ...Object.fromEntries(Object.entries(PERSON_EXPORT).map(([col, label]) => [label, p[col as keyof typeof p]])), 'PIN gesetzt': p.pin_hash ? 'ja' : 'nein' }]],
       // Archived fields included: their values are still stored.

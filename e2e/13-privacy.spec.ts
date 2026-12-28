@@ -19,7 +19,7 @@ test('privacy: consent in the person sheet, withdrawal, access export, retention
   await sheet.getByRole('button', { name: /Einwilligung Fotos .* widerrufen/ }).click();
   await expect(sheet.getByRole('list', { name: 'Einwilligungen' })).toContainText('widerrufen am');
   const download = page.waitForEvent('download');
-  await sheet.getByRole('link', { name: 'Auskunft (Art. 15)' }).click();
+  await sheet.getByRole('button', { name: 'Auskunft (Art. 15)' }).click();
   expect((await download).suggestedFilename()).toMatch(/^Auskunft-.*\.zip$/);
   await page.goto('/app/einstellungen/datenschutz');
   await expect(page.getByRole('table', { name: 'Aufbewahrungsfristen' })).toContainText('§ 147');

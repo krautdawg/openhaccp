@@ -22,15 +22,17 @@ export async function pngPixels(b: Buffer, max = MAX_PNG_PIXELS): Promise<number
     if (p + 12 > b.length) return null;
     const end = p + 8 + b.readUInt32BE(p);
     type = b.toString('latin1', p + 4, p + 8);
-    // A second header, or frames of an animation with sizes of their own.
-    if (end + 4 > b.length || ['IHDR', 'acTL', 'fcTL', 'fdAT'].includes(type)) return null;
+    // A second header, frames of an animation with sizes of their own, or a transparency chunk where none belongs: the
+    // library does not skip that one, it reads its content as chunks.
+    if (end + 4 > b.length || (type === 'tRNS' && b[25]! > 3) || ['IHDR', 'acTL', 'fcTL', 'fdAT'].includes(type)) return null;
     if (type === 'IDAT') data.push(b.subarray(p + 8, end));
     p = end + 4;
   }
   const rows = (interlaced ? PASSES : [[0, 0, 1, 1]] as const).map(([x, y, dx, dy]) => ({ count: Math.ceil((height - y) / dy), bytes: Math.ceil((Math.max(0, Math.ceil((width - x) / dx)) * channels * bits) / 8) }));
   const raw = await unpack(Buffer.concat(data), { maxOutputLength: rows.reduce((n, r) => n + r.count * (r.bytes + 1), 64) }).catch(() => null);
   if (!raw) return null;
-  // Every row starts with its filter, 0 to 4; the library stops the process at any other.
+  // Every row starts with its filter, 0 to 4; the library stops the process at any other. Counted as the library does,
+  // with rows even in an empty pass: an interlaced picture under five pixels may be refused, never let through.
   let at = 0;
   for (const r of rows) for (let i = 0; i < r.count && at < raw.length; i++, at += r.bytes + 1) if (raw[at]! > 4) return null;
   return width * height;

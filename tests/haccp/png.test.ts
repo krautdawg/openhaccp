@@ -38,6 +38,7 @@ const bad: [string, Buffer][] = [
   ['damaged data', png(1, 1, Buffer.from('nonsense'))],
   ['an unknown row filter', png(1, 1, deflateSync(Buffer.from([9, 0, 0, 0, 0])))],
   ['a chunk longer than the file', png(1, 1, deflateSync(Buffer.alloc(5)), [chunk('teSt', Buffer.alloc(0), 0xfffffff4)])],
+  ['transparency where none belongs', png(1, 1, deflateSync(Buffer.alloc(5)), [chunk('tRNS', Buffer.alloc(2))])],
   ['a second header', png(1, 1, deflateSync(Buffer.alloc(5)), [chunk('IHDR', Buffer.alloc(13))])],
 ];
 

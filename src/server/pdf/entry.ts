@@ -291,6 +291,9 @@ export function renderEntry(d: EntryDoc): Promise<Buffer> {
       ensure(THUMB + 30);
       doc.y += 6;
       let x = left;
+      // Opened once each: pdfkit unpacks a buffer again every time it is drawn. Its types miss openImage.
+      const open = doc as unknown as { openImage(b: Buffer): Buffer };
+      const pictures = new Map([...new Set(k.thumbs.map((t) => t.id))].map((id) => [id, open.openImage(d.images.get(id)!.bytes)]));
       for (const t of k.thumbs) {
         if (x + THUMB > left + width + 1) {
           x = left;
@@ -298,7 +301,7 @@ export function renderEntry(d: EntryDoc): Promise<Buffer> {
           ensure(THUMB + 20);
         }
         const y = doc.y;
-        doc.image(d.images.get(t.id)!.bytes, x, y, { fit: [THUMB, THUMB], align: 'center', valign: 'center' });
+        doc.image(pictures.get(t.id)!, x, y, { fit: [THUMB, THUMB], align: 'center', valign: 'center' });
         doc.rect(x, y, THUMB, THUMB).lineWidth(0.4).strokeColor(C.line).stroke();
         face(doc, 'text', t.label).fontSize(8).fillColor(C.muted).text(t.label, x, y + THUMB + 3, { width: THUMB, lineBreak: false, ellipsis: true });
         doc.y = y;

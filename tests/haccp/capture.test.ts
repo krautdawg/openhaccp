@@ -14,7 +14,7 @@ beforeEach(async () => {
 
 const at = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
 const chill = (extra: object = {}) => ({ templateId: k.templates.chill, equipmentId: k.equipment.fridge, performedAt: at(0), values: { temp: 4.5 }, ...extra });
-const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4a00000000049454e44ae426082', 'hex');
+const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c63f8ffffff7f0009fb03fd2a86e38a0000000049454e44ae426082', 'hex');
 
 async function upload(cookie: string, bytes: Buffer, type: string, query = 'purpose=photo') {
   const res = await ctx.app.inject({ method: 'POST', url: `/api/v1/checks/files?${query}`, headers: { cookie, 'content-type': 'application/octet-stream', 'x-file-type': type, 'idempotency-key': crypto.randomUUID() }, payload: bytes });

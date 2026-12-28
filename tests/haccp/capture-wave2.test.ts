@@ -13,7 +13,7 @@ beforeEach(async () => {
 });
 
 const now = () => new Date().toISOString();
-const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4a00000000049454e44ae426082', 'hex');
+const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c63f8ffffff7f0009fb03fd2a86e38a0000000049454e44ae426082', 'hex');
 
 async function upload(cookie: string) {
   const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/checks/files?purpose=photo', headers: { cookie, 'content-type': 'application/octet-stream', 'x-file-type': 'image/png', 'idempotency-key': crypto.randomUUID() }, payload: PNG });

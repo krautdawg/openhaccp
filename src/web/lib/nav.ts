@@ -1,4 +1,4 @@
-import { ClipboardCheck, FileDown, FolderOpen, ListTodo, type LucideIcon, ScrollText, Settings, ShieldCheck, Thermometer, TriangleAlert, Truck, Users, Wheat } from 'lucide-react';
+import { ClipboardCheck, FileDown, FolderOpen, ListTodo, type LucideIcon, ScrollText, Settings, ShieldCheck, Tag, Thermometer, TriangleAlert, Truck, Users, Wheat } from 'lucide-react';
 import type { OverviewCounts } from '../../shared/auth.ts';
 import type { TextKey } from '../lang/index.ts';
 import { webExtension } from '../extensions.ts';
@@ -35,6 +35,7 @@ export const nav: NavItem[] = [
   { label: 'nav.sensors', path: '/sensoren', icon: Thermometer, keywords: 'sensors probes readings alarm logger fühler messwerte alarm temperatur logger schnittstelle token', module: 'plan', group: 'main' },
   { label: 'nav.team', path: '/team', icon: Users, keywords: 'team staff training instruction mitarbeitende belehrung ifsg schulung pin personal', module: 'staff', group: 'main' },
   { label: 'nav.allergens', path: '/allergene', icon: Wheat, keywords: 'allergens dishes menu labelling gerichte speisekarte allergenblatt kennzeichnung', module: 'allergens', group: 'main', station: true },
+  { label: 'nav.labels', path: '/etiketten', icon: Tag, keywords: 'labels food labelling recipe ingredients nutrition print etikett rezept zutaten nährwerte zutatenliste nettofüllmenge mhd drucken', module: 'labels', group: 'main' },
   { label: 'nav.suppliers', path: '/lieferanten', icon: Truck, keywords: 'suppliers goods receipt delivery wareneingang lieferung händler', module: 'suppliers', group: 'main' },
   { label: 'nav.concept', path: '/haccp-konzept', icon: ShieldCheck, keywords: 'concept hazard analysis process steps gefahrenanalyse ccp prozessschritte konzept', module: 'haccp', group: 'main' },
   { label: 'nav.export', path: '/export', icon: FileDown, keywords: 'export inspection inspector printout pdf csv lebensmittelkontrolle prüfer link ausdruck', module: 'exports', group: 'main' },
@@ -61,5 +62,6 @@ export function navCount(path: string, c: OverviewCounts | undefined): number {
   if (path === '/abweichungen') return (c.openDeviations ?? 0) + (c.overdueFindings ?? 0);
   if (path === '/sensoren') return c.sensorAlarms ?? 0;
   if (path === '/team') return c.staffDue ?? 0;
+  if (path === '/etiketten') return c.outdatedLabels ?? 0;
   return 0;
 }

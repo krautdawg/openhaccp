@@ -1,0 +1,215 @@
+/* Etiketten (food labels). Tokens only. The preview is the white plate: black on white in both themes, like the print. */
+
+.lab h3 { margin: 0 0 var(--s-2); font-size: var(--text-lg); }
+.lab h4 { margin: var(--s-4) 0 var(--s-2); font-size: var(--text-md); }
+.lab-back { display: inline-flex; align-items: center; gap: var(--s-1); min-height: var(--control-h); color: var(--ink-2); font-size: var(--text-sm); font-weight: 700; }
+.lab-title { margin: 0; font-size: var(--text-xl); overflow-wrap: anywhere; }
+.lab-lede { max-width: 65ch; margin: var(--s-2) 0 var(--s-5); color: var(--ink-2); }
+.lab-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--s-3) var(--s-5); margin-bottom: var(--s-4); }
+.lab-head > div:first-child { min-width: 0; flex: 1 1 280px; }
+.lab-head p { margin: var(--s-1) 0 0; }
+.lab-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.lab-state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); }
+.lab-state .linklike { min-height: var(--control-h); text-align: left; }
+.lab > .alert, .lab > .lab-note, .lab-used { margin: 0 0 var(--s-4); }
+.lab-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.lab-next > span { flex: 1 1 260px; }
+.lab-note, .lab-used { max-width: 75ch; color: var(--ink-2); font-size: var(--text-sm); }
+.lab .meta { display: inline; }
+.lab p.meta, .lab .lab-lines .meta { display: block; }
+.lab-icon { width: var(--control-h); padding: 0; flex: none; }
+.lab-start { align-self: flex-start; }
+.lab .btn { max-width: 100%; }
+
+/* Lists */
+.lab-new { margin-left: auto; }
+.lab-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--s-2) var(--s-3); }
+.lab-row .roster-name, .lab-row .roster-meta { display: block; overflow-wrap: anywhere; }
+.lab-row-chev { color: var(--ink-3); }
+
+/* Form left, result right */
+.lab-split { display: grid; gap: var(--s-6) var(--s-7); align-items: start; margin-bottom: var(--s-6); }
+.lab-split > * { min-width: 0; }
+.lab-side { display: grid; gap: var(--s-6); min-width: 0; }
+.lab-side > * { min-width: 0; }
+.lab-side > h2 { margin: 0; font-size: var(--text-lg); }
+.lab-side-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-3); }
+.lab-side-head h3 { margin: 0; }
+.lab-side-head a, .lab-releases p > a { display: inline-flex; align-items: center; gap: var(--s-1); min-height: var(--control-h); font-size: var(--text-sm); font-weight: 700; }
+@media (min-width: 1100px) {
+  .lab-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .lab-split-form { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); }
+  .lab-tochecks { display: none; }
+}
+.lab-form { container-type: inline-size; min-width: 0; gap: var(--s-6); }
+.lab > .lab-form { max-width: 720px; }
+.lab-form > .btn-primary { align-self: flex-start; }
+.lab-part { display: grid; gap: var(--s-4); min-width: 0; padding-top: var(--s-4); border-top: 1.5px solid var(--ink); }
+.lab-part > * { min-width: 0; }
+.lab-part > h2, .lab-part > h3 { margin: 0; font-size: var(--text-lg); }
+.lab-part > p { margin: 0; }
+.lab-part > div > .hint { margin: 0; color: var(--ink-3); font-size: var(--text-xs); }
+.lab-choice { justify-self: start; }
+.lab-form .check { align-items: flex-start; padding-block: 11px; }
+.lab-form .check input, .lab-confirms .check input { flex: none; }
+.lab-amount { display: inline-flex; align-items: center; gap: var(--s-2); white-space: nowrap; }
+.lab-amount .input { width: 9ch; min-width: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.field > .lab-amount .input { width: 13ch; }
+.lab-form .error, .lab-printing .error { color: var(--danger); font-size: var(--text-sm); font-weight: 700; }
+.lab-form textarea { height: auto; padding-block: var(--s-3); line-height: 1.5; resize: vertical; }
+
+.lab-savebar {
+  position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4);
+  padding: var(--s-3) var(--s-4); background: var(--surface); border-top: 1.5px solid var(--ink);
+}
+.lab-savebar p { margin: 0; }
+@media (max-width: 860px) { .lab-savebar { bottom: var(--tabbar-h); } }
+
+.lab-more summary, .lab-share summary { min-height: var(--control-h); display: flex; align-items: center; font-weight: 700; font-size: var(--text-sm); cursor: pointer; }
+.lab-more summary::before, .lab-share summary::before { content: ''; flex: none; width: 0; height: 0; margin-right: var(--s-2); border-block: 5px solid transparent; border-inline-start: 7px solid var(--ink-2); }
+.lab-more[open] > summary::before, .lab-share[open] > summary::before { transform: rotate(90deg); }
+.lab-more summary::-webkit-details-marker, .lab-share summary::-webkit-details-marker { display: none; }
+.lab-more > p { max-width: 65ch; margin: 0 0 var(--s-3); }
+
+/* Words of the label text: tap the ones that name an allergen */
+.lab-marks { display: grid; gap: var(--s-2); }
+.lab-words { display: grid; gap: var(--s-2); justify-items: start; }
+.lab-words-hint { font-size: var(--text-sm); color: var(--ink-2); }
+.lab-words-row { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-1); }
+.lab-words-row button {
+  min-height: var(--control-h); padding: 0 var(--s-3); border: 1.5px solid var(--line-strong); border-radius: var(--radius-control);
+  background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; overflow-wrap: anywhere;
+}
+.lab-words-row button:hover { border-color: var(--ink); }
+.lab-words-row button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--ink-inverse); font-weight: 800; }
+.lab-words-row button[data-joined] { margin-left: calc(-1 * var(--s-1) - 1.5px); }
+
+/* BLS search */
+.lab-bls { display: grid; gap: var(--s-3); }
+.lab-bls > p { margin: 0; }
+.lab-search { display: block; max-width: none; flex: none; }
+.lab-search .input { width: 100%; }
+.lab-hits { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow-y: auto; border-block: 1.5px solid var(--ink); background: var(--surface); }
+.lab-hits li + li { border-top: 1px solid var(--line); }
+.lab-hits button { display: grid; gap: 2px; width: 100%; min-height: 56px; padding: var(--s-2) var(--s-3); border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.lab-hits button:hover { background: var(--surface-sunk); }
+.lab-hits button:focus-visible { outline-offset: -3px; }
+.lab-hits .meta, .lab-chosen .meta { display: block; }
+.lab-cooked { color: var(--warn); font-size: var(--text-xs); }
+.lab-chosen { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.lab-chosen > span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.lab-chosen > svg { flex: none; color: var(--ok); }
+
+/* Values per 100 g */
+.lab-values { border-bottom: 1px solid var(--line); }
+.lab-values-head { margin: 0 0 var(--s-2); }
+.lab-value { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-1) var(--s-3); min-height: 56px; padding: var(--s-1) 0; border-top: 1px solid var(--line); }
+.lab-value-name { font-weight: 700; font-size: var(--text-sm); }
+.lab-value-is { font-variant-numeric: tabular-nums; text-align: right; }
+.lab-value-is[data-state='missing'], td[data-state='missing'], .lab-figure-value[data-missing], .lab-step-sum[data-missing] { color: var(--warn); font-weight: 700; }
+.lab-value > .btn { grid-column: 2; padding-inline: var(--s-2); justify-self: end; }
+.lab-value > .select, .lab-value-note, .lab-value > .error { grid-column: 1 / -1; }
+.lab-value-note { display: flex; gap: var(--s-2); }
+.lab-value-note .input { flex: 1; min-width: 0; }
+@container (min-width: 520px) {
+  .lab-value { grid-template-columns: minmax(150px, 1fr) minmax(110px, auto) 220px; }
+  .lab-value > .btn { grid-column: 3; }
+  .lab-value > .select { grid-column: 3; }
+}
+
+/* Allergen answers */
+.lab-open { font-weight: 400; color: var(--ink-3); }
+.lab-names { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 var(--s-3); }
+.lab-names .hint { grid-column: 1 / -1; color: var(--ink-2); font-size: var(--text-sm); }
+.lab-need { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); padding: var(--s-2) 0; }
+.lab-need > span { color: var(--warn); font-size: var(--text-sm); flex: 1 1 200px; }
+
+/* Recipe rows */
+.lab-paste { display: grid; gap: var(--s-3); }
+.lab-rows { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
+.lab-rows > li { display: grid; gap: var(--s-2); padding: var(--s-3) 0; border-top: 1px solid var(--line); }
+.lab-rows > li[data-open] { margin-inline: calc(-1 * var(--s-3)); padding-inline: var(--s-3); background: var(--warn-soft); }
+.lab-raw { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.lab-row-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--s-2); }
+.lab-row-what { grid-column: 1 / -1; display: grid; gap: var(--s-2); justify-items: start; min-width: 0; }
+.lab-row-what .select { width: 100%; min-width: 0; }
+@container (min-width: 480px) { .lab-row-main { grid-template-columns: minmax(0, 1fr) auto auto; } .lab-row-what { grid-column: auto; } }
+.lab-share[open] { display: grid; gap: var(--s-2); }
+.lab-sum { font-variant-numeric: tabular-nums; }
+
+/* Result: each figure opens its calculation */
+.lab-result { display: grid; gap: var(--s-3); }
+.lab-result > h3, .lab-result > p { margin: 0; }
+.lab-figures { border-block: 1.5px solid var(--ink); background: var(--surface); }
+.lab-figure + .lab-figure { border-top: 1px solid var(--line); }
+.lab-figure > button { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--s-3); width: 100%; min-height: var(--control-h); padding: var(--s-1) var(--s-3); border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.lab-figure > button:hover { background: var(--surface-sunk); }
+.lab-figure > button:focus-visible { outline-offset: -3px; }
+.lab-figure svg { color: var(--ink-3); }
+.lab-figure[data-open] > button svg { transform: rotate(180deg); }
+.lab-figure-value { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.lab-sub { padding-left: var(--s-4); }
+.lab-calc { display: grid; gap: var(--s-3); padding: var(--s-2) var(--s-3) var(--s-4); font-size: var(--text-sm); }
+.lab-calc p { margin: 0; }
+.lab-steps { list-style: none; margin: 0; padding: 0; }
+.lab-steps li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--s-3); padding: var(--s-2) 0; border-top: 1px solid var(--line); }
+.lab-step-name .meta { display: block; }
+.lab-step-math { grid-column: 1; grid-row: 2; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.lab-step-sum { grid-column: 2; grid-row: 1 / span 2; align-self: center; text-align: right; font-variant-numeric: tabular-nums; }
+.lab-total { font-variant-numeric: tabular-nums; }
+.lab-plain td, .lab-plain th { height: auto; padding: var(--s-2) var(--s-2) var(--s-2) 0; background: none; vertical-align: top; white-space: normal; }
+.lab-plain td.num, .lab-plain th.num { padding-right: 0; padding-left: var(--s-2); }
+.lab-plain tbody th { color: var(--ink); font-size: var(--text-sm); border-bottom: 1px solid var(--line); }
+.lab-plain .meta { display: block; font-weight: 400; }
+.lab-plain tbody tr:hover { background: none; }
+.lab-plain tr.lab-total td { font-weight: 700; border-top: 1.5px solid var(--ink); }
+.lab-print { max-width: 75ch; line-height: 1.6; overflow-wrap: anywhere; }
+.lab-facts { margin-bottom: var(--s-5); }
+@media (max-width: 560px) { .lab-facts { grid-template-columns: 1fr; gap: 0; } .lab-facts dd { margin-bottom: var(--s-3); overflow-wrap: anywhere; } }
+.lab-links { list-style: none; margin: 0; padding: 0; }
+.lab-links li { padding: var(--s-2) 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.lab-links li > a:only-child { display: inline-flex; align-items: center; min-height: 32px; }
+.lab-prose { max-width: 70ch; }
+.lab-prose li { margin-bottom: var(--s-2); }
+.lab-prose a svg { vertical-align: -2px; }
+
+/* Preview */
+.lab-plate { display: grid; gap: var(--s-2); max-width: 460px; padding: var(--s-4); background: var(--plate); color: var(--plate-ink); border: 1px solid var(--line-strong); font-size: var(--text-xs); line-height: 1.4; overflow-wrap: anywhere; hyphens: auto; }
+.lab-plate p { margin: 0; }
+.lab-plate-name { font-size: var(--text-lg); font-weight: 700; line-height: 1.2; }
+.lab-plate table { width: 100%; border-collapse: collapse; border-block: 1px solid var(--plate-ink); }
+.lab-plate caption { padding-bottom: var(--s-1); font-weight: 700; text-align: left; }
+.lab-plate th { padding: 0; font-weight: 400; text-align: left; }
+.lab-plate th.lab-sub { padding-left: var(--s-3); }
+.lab-plate td { padding: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.lab-plate-foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--s-3); }
+.lab-plate-foot strong { font-size: var(--text-md); }
+.lab-gap { padding: 0 var(--s-1); border: 1px dashed var(--plate-ink); font-weight: 700; }
+.lab-side .meta { margin: var(--s-2) 0 0; }
+
+/* Open points */
+.lab-checks { padding-top: var(--s-4); border-top: 1.5px solid var(--ink); scroll-margin-top: var(--s-6); }
+.lab-blocks, .lab-confirms, .lab-infos { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.lab-blocks li, .lab-confirms li, .lab-infos li { border-bottom: 1px solid var(--line); }
+.lab-blocks p, .lab-confirms p { margin: 0; padding: var(--s-3) 0; }
+.lab-blocks button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); width: 100%; min-height: 56px; padding: var(--s-2) var(--s-2) var(--s-2) 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.lab-blocks button:hover { background: var(--surface-sunk); }
+.lab-confirms li { padding-bottom: var(--s-1); }
+.lab-confirms .check { display: flex; align-items: flex-start; padding-block: var(--s-3) var(--s-1); }
+.lab-confirms .linklike { min-height: var(--control-h); margin-left: calc(22px + var(--s-2)); font-size: var(--text-sm); }
+.lab-infos li { padding: var(--s-3) 0; color: var(--ink-2); font-size: var(--text-sm); }
+.lab-release { display: grid; gap: var(--s-3); margin-top: var(--s-5); }
+.lab-release p { margin: 0; }
+
+/* Print and releases */
+.lab-printing { padding: var(--s-4) 0; margin-bottom: var(--s-6); border-block: 1.5px solid var(--ink); }
+.lab-printing p { max-width: 75ch; margin: 0 0 var(--s-3); }
+.lab-print-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--s-4); }
+.lab-print-fields > * { min-width: 0; }
+.lab-printing > .alert { margin-top: var(--s-4); }
+.lab-releases .lab-more { border-top: 1px solid var(--line); }
+.lab-releases .lab-more[open] { padding-bottom: var(--s-5); }
+.lab-shop { max-height: 320px; overflow: auto; margin: 0; padding: var(--s-3); background: var(--surface); border: 1px solid var(--line); font: inherit; font-size: var(--text-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
+.lab-withdraw { display: grid; justify-items: start; gap: var(--s-3); max-width: 480px; }
+.lab-withdraw .field { width: 100%; }
+@media (max-width: 480px) { .lab-new, .lab-new .btn { width: 100%; } .lab-row { grid-template-columns: minmax(0, 1fr) auto; } .lab-row-pill { grid-column: 1; grid-row: 2; } .lab-row-chev { grid-row: 1 / span 2; grid-column: 2; } }

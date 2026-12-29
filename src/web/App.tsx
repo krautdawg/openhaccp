@@ -29,6 +29,7 @@ import { SettingsLayout } from './pages/settings/SettingsLayout.tsx';
 import { Users } from './pages/settings/Users.tsx';
 import { Webhooks } from './pages/settings/Webhooks.tsx';
 import { AllergensPage } from './pages/haccp/allergens/index.tsx';
+import { LabelsPage } from './pages/haccp/labels/index.tsx';
 import { TodayPage } from './pages/haccp/capture/index.tsx';
 import { ConceptPage } from './pages/haccp/concept/index.tsx';
 import { DeviationsPage } from './pages/haccp/deviations/index.tsx';
@@ -112,6 +113,7 @@ function AdminApp() {
         <Route path="/team/:id?" element={<TeamPage me={me.data} />} />
         <Route path="/lieferanten/:id?" element={<SuppliersPage me={me.data} />} />
         <Route path="/allergene/:id?" element={<AllergensPage me={me.data} />} />
+        <Route path="/etiketten/*" element={<LabelsPage me={me.data} />} />
         <Route path="/haccp-konzept/*" element={<ConceptPage me={me.data} />} />
         <Route path="/export" element={<ExportPage me={me.data} />} />
         <Route path="/sensoren/:id?" element={<SensorsPage me={me.data} />} />

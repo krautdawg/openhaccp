@@ -49,12 +49,20 @@ export function useHashJump(ready: boolean) {
 }
 /** The browser asks before a tab with unsaved entries closes. */
 export function useUnsaved(dirty: boolean) {
+  const tx = useText();
   useEffect(() => {
     if (!dirty) return;
-    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', ask);
-    return () => window.removeEventListener('beforeunload', ask);
-  }, [dirty]);
+    const stay = (e: BeforeUnloadEvent) => e.preventDefault();
+    // Links inside the app never reach beforeunload; the capture phase comes before the router's own click handler.
+    const ask = (e: MouseEvent) => {
+      const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!a || a.target === '_blank' || e.ctrlKey || e.metaKey || e.shiftKey || a.pathname === location.pathname) return;
+      if (!window.confirm(tx('haccp.lab.leaveConfirm'))) { e.preventDefault(); e.stopPropagation(); }
+    };
+    window.addEventListener('beforeunload', stay);
+    document.addEventListener('click', ask, true);
+    return () => { window.removeEventListener('beforeunload', stay); document.removeEventListener('click', ask, true); };
+  }, [dirty, tx]);
 }
 
 export const useIngredients = () => useQuery({ queryKey: ['lab', 'ingredients', '', false], queryFn: () => api<LabelIngredient[]>('/labels/ingredients?archived=false') });

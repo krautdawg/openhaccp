@@ -214,7 +214,7 @@ test('labels: a recipe changed during the check cannot be released unseen; an ol
   await expect(page.getByRole('checkbox', { name: 'Zählt als Frucht' }).first()).toBeVisible();
   await page.getByText('Frühere Fassungen').click();
   await page.getByText(/^Fassung 1/).first().click();
-  await expect(page.getByText('800 g', { exact: false }).first()).toBeVisible();
+  await expect(page.getByText('Haferflocken 800 g, Rübensirup 200 g', { exact: false })).toBeVisible();
   await shot(page, 'rezept-fassungen');
 });
 

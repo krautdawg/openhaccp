@@ -47,7 +47,9 @@ export function IngredientForm({ me, from, name: startName = '', focus, onSaved,
   const [compared, setCompared] = useState(false);
   const [supplierId, setSupplierId] = useState(from?.supplierId ?? '');
   const [error, setError] = useState<ApiError | Error>();
-  const [own, setOwn] = useState<Record<string, string>>({});
+  const [found, setOwn] = useState<Record<string, string>>({});
+  // An answered allergen group no longer asks for its answer, without waiting for the next save.
+  const own = Object.fromEntries(Object.entries(found).filter(([path]) => !ALLERGENS.some((k) => path === `allergens.${k}` && answers[k].contains !== null)));
   const [busy, setBusy] = useState(false);
   const [touched, setTouched] = useState(false);
   useUnsaved(touched);

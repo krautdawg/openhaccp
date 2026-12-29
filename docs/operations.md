@@ -51,7 +51,9 @@ Das Server-Protokoll enthält Methode, Adresse und Host jeder Anfrage, aber kein
 
 ## Sichern, aktualisieren, zurückspielen
 
-Sichere Datenbank (`pg_dump`) und das Datei-Volume (`/data`) zusammen und kopiere beides vom Server weg. Bewahre `DATA_KEY` getrennt auf: Ohne ihn sind TOTP-Geheimnisse, OIDC- und Webhook-Geheimnisse nicht lesbar, und mit einem anderen Schlüssel startet der Server nicht.
+Sichere Datenbank (`pg_dump`) und das Datei-Volume (`/data`) zusammen und kopiere beides vom Server weg. Bewahre `DATA_KEY` getrennt auf: Ohne ihn sind hochgeladene Dateien, TOTP-Geheimnisse, OIDC- und Webhook-Geheimnisse nicht lesbar, und mit einem anderen Schlüssel startet der Server nicht.
+
+Hochgeladene Dateien verschlüsselt die App mit `DATA_KEY`; Dateien aus älteren Versionen bleiben lesbar, liegen aber weiter unverschlüsselt. Die Datenbank verschlüsselt die App nicht: Dafür braucht der Server eine verschlüsselte Festplatte (zum Beispiel LUKS).
 
 Jede Anonymisierung steht in der Datenbank (`erasure_log`) und wird an `FILES_DIR/erasure-log.jsonl` angehängt. Beim Start anonymisiert der Server jede Person aus dieser Datei erneut, die eine zurückgespielte Datenbank wiedergebracht hat. Behalte beim Zurückspielen deshalb die aktuelle `erasure-log.jsonl`.
 

@@ -1,6 +1,5 @@
 import { BRAND } from '../../shared/brand.ts';
 import { audit } from '../audit.ts';
-import { encryptBytes } from '../crypto.ts';
 import { putBlob } from '../files/store.ts';
 import { JobError, type JobContext } from '../jobs/job.ts';
 import { isAdmin } from '../policy.ts';
@@ -10,10 +9,8 @@ import { erasuresSince, lockErasures } from '../gdpr/service.ts';
 /** The full export as a job: built from one snapshot, stored encrypted, kept 7 days. */
 export async function runFullExport({ db, job, actor, progress, owned }: JobContext) {
   if (!isAdmin(actor)) throw new JobError('Den Gesamtexport dürfen nur Admins starten. Die Rolle wurde inzwischen entzogen.');
-  const { file: plain, manifest } = await buildFullExport(db, job.organization_id, (share) => progress(share * 0.9, 'Daten und Dateien werden gesammelt'));
+  const { file, manifest } = await buildFullExport(db, job.organization_id, (share) => progress(share * 0.9, 'Daten und Dateien werden gesammelt'));
   await progress(0.9, 'Export wird verschlüsselt gespeichert');
-  // Decrypted bank data never rests in plaintext: the stored blob is encrypted with the data key.
-  const file = encryptBytes(plain);
   const sha = await putBlob(file);
   const f = await db.transaction().execute(async (tx) => {
     await owned(tx);

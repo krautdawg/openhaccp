@@ -6,6 +6,7 @@ import { templateDefinition, type Evaluation, type StoredCorrectiveAction, type 
 import { formatMinutes, formatTemp, formatNumber } from '../../shared/haccp/format.ts';
 import { cleanCapture } from './canonical.ts';
 import { chainHash, lockChainHead } from './chain.ts';
+import { checkPhotos } from './checkPhotos.ts';
 import { isLate } from './due.ts';
 import { createFindings, FINDINGS_ACTION } from './findings.ts';
 import { evaluate, LimitProfileMissing, normaliseValues, resolveLimits } from './evaluate.ts';
@@ -155,7 +156,7 @@ export async function recordEntry(db: Db, actor: Actor, input: EntryInput, corre
       if (!text) throw new Problem(422, 'corrective-action-required', 'Was hast Du sofort getan?', 'Bei einer Abweichung gehört die Sofortmaßnahme dazu.', { evaluation: ev, suggestions: def.correctiveActions });
       if (def.photoOnDeviation && !a?.photoFileId) throw new Problem(422, 'photo-required', 'Mach ein Foto von der Abweichung.', 'Bei dieser Kontrolle gehört zur Sofortmaßnahme ein Foto.', { evaluation: ev, suggestions: def.correctiveActions });
       if (a?.photoFileId) {
-        const f = await tx.selectFrom('file').select('id').where('id', '=', a.photoFileId).where('organization_id', '=', org).executeTakeFirst();
+        const f = await checkPhotos(tx, org).select('id').where('id', '=', a.photoFileId).executeTakeFirst();
         if (!f) throw validation([{ field: 'correctiveAction.photoFileId', message: 'Das Foto fehlt. Nimm es noch einmal auf.' }]);
       }
       action = { ...(a?.key ? { key: a.key } : {}), text: text.normalize('NFC'), ...(a?.photoFileId ? { photoFileId: a.photoFileId.toLowerCase() } : {}) };

@@ -6,6 +6,7 @@ import { bundleQuery, offlineBundle, syncDiscard, syncRequest, syncResponse, typ
 import { audit } from '../../audit.ts';
 import { requireActor } from '../../auth/session.ts';
 import type { Db } from '../../db.ts';
+import { checkPhotos } from '../../haccp/checkPhotos.ts';
 import { addDays, ensureDue, isClosed, loadClosedDays, localDay, orgTimeZone } from '../../haccp/due.ts';
 import { recordEntry } from '../../haccp/entries.ts';
 import { captureFormFor, textsFor } from '../../haccp/forms.ts';
@@ -43,13 +44,13 @@ async function performersOf(db: Db, org: string) {
   }));
 }
 
-/** Photo and signature values must name a file of this organisation (as the online capture route checks). */
+/** Photo and signature values must name a photo taken for a check by this organisation (as the online capture route checks). */
 async function filesProblem(db: Db, org: string, templateId: string, values: Record<string, unknown>) {
   const t = await db.selectFrom('check_template_version as v').innerJoin('check_template as t', (j) => j.onRef('t.id', '=', 'v.template_id').onRef('t.current_version', '=', 'v.version')).select('v.definition').where('t.id', '=', templateId).where('t.organization_id', '=', org).executeTakeFirst();
   if (!t) return null;
   const ids = templateDefinition.parse(t.definition).fields.filter((f) => f.type === 'photo' || f.type === 'signature').map((f) => values[f.key]).filter((v): v is string => typeof v === 'string');
   if (!ids.length) return null;
-  const found = await db.selectFrom('file').select('id').where('organization_id', '=', org).where('id', 'in', ids).execute().catch(() => []);
+  const found = await checkPhotos(db, org).select('id').where('id', 'in', ids).execute().catch(() => []);
   return found.length === new Set(ids).size ? null : new Problem(400, 'validation', 'Das Foto oder die Unterschrift fehlt.');
 }
 

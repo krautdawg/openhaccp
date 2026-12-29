@@ -149,5 +149,9 @@ describe('filters and files', () => {
       await ctx.db.updateTable('file').set({ purpose }).where('id', '=', f.id).execute();
       expect((await k.as('owner').get(`/record/files/${f.id}`)).status).toBe(404);
     }
+    // Nor the signature of a staff record: same purpose, but it belongs to a person.
+    const person = await ctx.db.selectFrom('person').select('id').where('organization_id', '=', k.org).executeTakeFirstOrThrow();
+    await ctx.db.updateTable('file').set({ purpose: 'signature', person_id: person.id }).where('id', '=', f.id).execute();
+    expect((await k.as('owner').get(`/record/files/${f.id}`)).status).toBe(404);
   });
 });

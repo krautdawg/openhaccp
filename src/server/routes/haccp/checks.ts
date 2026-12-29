@@ -27,6 +27,7 @@ import { audit } from '../../audit.ts';
 import { requireActor } from '../../auth/session.ts';
 import { pngPixels } from '../../files/png.ts';
 import { putBlob } from '../../files/store.ts';
+import { checkPhotos } from '../../haccp/checkPhotos.ts';
 import { resolvePerformer } from '../../haccp/performer.ts';
 import { orgToday } from '../../tenant.ts';
 
@@ -54,7 +55,7 @@ export const checkRoutes: FastifyPluginAsyncZod = async (app) => {
     if (!t) return; // the engine answers 404 for an unknown template
     const ids = templateDefinition.parse(t.definition).fields.filter((f) => f.type === 'photo' || f.type === 'signature').map((f) => values[f.key]).filter((v): v is string => typeof v === 'string');
     if (!ids.length) return;
-    const found = await db.selectFrom('file').select('id').where('organization_id', '=', actor.organizationId).where('purpose', '=', 'signature').where('id', 'in', ids).execute().catch(() => []); // a non-uuid value fails the cast: not found
+    const found = await checkPhotos(db, actor.organizationId).select('id').where('id', 'in', ids).execute().catch(() => []); // a non-uuid value fails the cast: not found
     if (found.length !== new Set(ids).size) throw new Problem(400, 'validation', 'Die Eingaben sind nicht gültig.', 'Das Foto oder die Unterschrift fehlt. Nimm sie noch einmal auf.', { errors: [{ field: 'values', message: 'Datei nicht gefunden.' }] });
   }
 

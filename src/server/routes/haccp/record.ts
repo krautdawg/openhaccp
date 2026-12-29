@@ -14,6 +14,7 @@ import { UI_LANGS } from '../../../shared/lang.ts';
 import { requireActor } from '../../auth/session.ts';
 import { getBlob } from '../../files/store.ts';
 import { addDays, loadClosedDays, isClosed, orgTimeZone, zonedInstant } from '../../haccp/due.ts';
+import { checkPhotos } from '../../haccp/checkPhotos.ts';
 import { verifyChain } from '../../haccp/chain.ts';
 import { entriesInRange, entryDto, performerLabelOf } from '../../haccp/query.ts';
 import { notFound, Problem } from '../../http/problem.ts';
@@ -310,13 +311,10 @@ export const recordRoutes: FastifyPluginAsyncZod = async (app) => {
     const actor = requireActor(req);
     requirePermission(actor, 'checks', 'read');
     const org = actor.organizationId;
-    // Only photos and signatures of checks (one purpose for both) an entry of this organisation points to; a document or export never comes out here.
-    const f = await db
-      .selectFrom('file')
+    // Only photos and signatures of checks, and only when an entry of this organisation points to them.
+    const f = await checkPhotos(db, org)
       .select(['id', 'sha256', 'mime_type'])
       .where('id', '=', req.params.id)
-      .where('organization_id', '=', org)
-      .where('purpose', '=', 'signature')
       .where(({ exists, selectFrom }) =>
         exists(
           selectFrom('check_entry as e')

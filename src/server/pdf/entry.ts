@@ -11,6 +11,7 @@ import type { Db } from '../db.ts';
 import { MAX_PNG_PIXELS, pngPixels } from '../files/png.ts';
 import { getBlob } from '../files/store.ts';
 import { dateTime } from '../haccp-export/data.ts';
+import { checkPhotos } from '../haccp/checkPhotos.ts';
 import { loadEntry } from '../haccp/query.ts';
 import { demoWatermark, drawMark, face, PDF_COLOURS as C, registerBrandFonts } from './brand.ts';
 
@@ -56,9 +57,9 @@ export async function loadEntryDoc(db: Db, organizationId: string, id: string, d
     entry.correctsEntryId ? db.selectFrom('check_entry').select('seq').where('id', '=', entry.correctsEntryId).executeTakeFirst() : undefined,
   ]);
   const definition = templateDefinition.parse(version.definition);
-  // Photos and signatures of the entry and of its immediate action; only files of this organisation.
+  // Photos and signatures of the entry and of its immediate action; nothing else (checkPhotos).
   const fileIds = [...definition.fields.filter((f) => f.type === 'photo' || f.type === 'signature').map((f) => entry.values[f.key]), entry.correctiveAction?.photoFileId].filter((v): v is string => typeof v === 'string');
-  const files = fileIds.length ? await db.selectFrom('file').select(['id', 'sha256', 'mime_type']).where('organization_id', '=', organizationId).where('purpose', '=', 'signature').where('id', 'in', fileIds).execute() : [];
+  const files = fileIds.length ? await checkPhotos(db, organizationId).select(['id', 'sha256', 'mime_type']).where('id', 'in', fileIds).execute() : [];
   const images = new Map<string, { bytes: Buffer; mime: string }>();
   // pdfkit looks at the bytes, not the type, and unpacks all PNGs of a sheet at once: they share one limit.
   let room = MAX_PNG_PIXELS;

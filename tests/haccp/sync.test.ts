@@ -148,6 +148,19 @@ describe('POST /sync/entries', () => {
     expect(r.body.results[0].code).toBe('pin-locked');
   });
 
+  it('takes only photos of checks as attachments: no export, document or staff signature, online or offline', async () => {
+    const k = await wave2Org(ctx);
+    const sup = await ctx.db.insertInto('supplier').values({ organization_id: k.org, name: 'Frischdienst Nord' }).returning(['id', 'name']).executeTakeFirstOrThrow();
+    const f = await ctx.db.insertInto('file').values({ organization_id: k.org, purpose: 'signature', name: 'a.png', mime_type: 'image/png', size_bytes: 1, sha256: 'a'.repeat(64) }).returning('id').executeTakeFirstOrThrow();
+    const entry = () => ({ templateId: k.templates.goods_in, performedAt: iso(), values: { supplier: sup, temp: 4, packaging_ok: true, photo: f.id } });
+    const both = async () => [(await k.as('staff').post('/checks/entries', entry())).status, (await send(k, 'staff', [{ clientId: randomUUID(), kind: 'entry', queuedAt: iso(), entry: entry() }])).body.results[0].status];
+    expect(await both()).toEqual([201, 'recorded']);
+    for (const wrong of [{ purpose: 'export' as const }, { purpose: 'document' as const }, { purpose: 'signature' as const, person_id: k.persons.cook }]) {
+      await ctx.db.updateTable('file').set(wrong).where('id', '=', f.id).execute();
+      expect(await both()).toEqual([400, 'conflict']);
+    }
+  });
+
   it('gives performer-inactive for an archived person', async () => {
     const k = await wave2Org(ctx);
     await ctx.db.updateTable('person').set({ staff_active: false }).where('id', '=', k.persons.cook).execute();

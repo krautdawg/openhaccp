@@ -48,13 +48,13 @@ const idParam = z.object({ id: z.uuid() });
 export const checkRoutes: FastifyPluginAsyncZod = async (app) => {
   const { db } = app;
 
-  /** Photo and signature values must name a file uploaded by this organisation (the engine only checks the uuid). */
+  /** Photo and signature values must name a photo taken for a check by this organisation, never a document or export (the engine only checks the uuid). */
   async function assertFiles(actor: Actor, templateId: string, values: Record<string, unknown>) {
     const t = await db.selectFrom('check_template_version as v').innerJoin('check_template as t', (j) => j.onRef('t.id', '=', 'v.template_id').onRef('t.current_version', '=', 'v.version')).select('v.definition').where('t.id', '=', templateId).where('t.organization_id', '=', actor.organizationId).executeTakeFirst();
     if (!t) return; // the engine answers 404 for an unknown template
     const ids = templateDefinition.parse(t.definition).fields.filter((f) => f.type === 'photo' || f.type === 'signature').map((f) => values[f.key]).filter((v): v is string => typeof v === 'string');
     if (!ids.length) return;
-    const found = await db.selectFrom('file').select('id').where('organization_id', '=', actor.organizationId).where('id', 'in', ids).execute().catch(() => []); // a non-uuid value fails the cast: not found
+    const found = await db.selectFrom('file').select('id').where('organization_id', '=', actor.organizationId).where('purpose', '=', 'signature').where('id', 'in', ids).execute().catch(() => []); // a non-uuid value fails the cast: not found
     if (found.length !== new Set(ids).size) throw new Problem(400, 'validation', 'Die Eingaben sind nicht gültig.', 'Das Foto oder die Unterschrift fehlt. Nimm sie noch einmal auf.', { errors: [{ field: 'values', message: 'Datei nicht gefunden.' }] });
   }
 

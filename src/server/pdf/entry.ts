@@ -58,7 +58,7 @@ export async function loadEntryDoc(db: Db, organizationId: string, id: string, d
   const definition = templateDefinition.parse(version.definition);
   // Photos and signatures of the entry and of its immediate action; only files of this organisation.
   const fileIds = [...definition.fields.filter((f) => f.type === 'photo' || f.type === 'signature').map((f) => entry.values[f.key]), entry.correctiveAction?.photoFileId].filter((v): v is string => typeof v === 'string');
-  const files = fileIds.length ? await db.selectFrom('file').select(['id', 'sha256', 'mime_type']).where('organization_id', '=', organizationId).where('id', 'in', fileIds).execute() : [];
+  const files = fileIds.length ? await db.selectFrom('file').select(['id', 'sha256', 'mime_type']).where('organization_id', '=', organizationId).where('purpose', '=', 'signature').where('id', 'in', fileIds).execute() : [];
   const images = new Map<string, { bytes: Buffer; mime: string }>();
   // pdfkit looks at the bytes, not the type, and unpacks all PNGs of a sheet at once: they share one limit.
   let room = MAX_PNG_PIXELS;

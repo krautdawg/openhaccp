@@ -135,7 +135,7 @@ describe('filters and files', () => {
   it('serves a photo only when an entry of the organisation points to it', async () => {
     const bytes = Buffer.from('\x89PNG\r\n\x1a\nfake');
     const sha = await putBlob(bytes);
-    const f = await ctx.db.insertInto('file').values({ organization_id: k.org, name: 'lieferschein.png', mime_type: 'image/png', size_bytes: bytes.length, sha256: sha }).returning('id').executeTakeFirstOrThrow();
+    const f = await ctx.db.insertInto('file').values({ organization_id: k.org, purpose: 'signature', name: 'lieferschein.png', mime_type: 'image/png', size_bytes: bytes.length, sha256: sha }).returning('id').executeTakeFirstOrThrow();
     expect((await k.as('owner').get(`/record/files/${f.id}`)).status).toBe(404);
     await ctx.db.insertInto('supplier').values({ organization_id: k.org, name: 'Frischdienst Nord' }).execute();
     const sup = await ctx.db.selectFrom('supplier').select(['id', 'name']).executeTakeFirstOrThrow();
@@ -144,5 +144,10 @@ describe('filters and files', () => {
     expect(res.statusCode).toBe(200);
     expect(res.headers['content-type']).toBe('image/png');
     expect(res.rawPayload.equals(bytes)).toBe(true);
+    // The same entry never opens an export or a document, whatever id it carries.
+    for (const purpose of ['export', 'document'] as const) {
+      await ctx.db.updateTable('file').set({ purpose }).where('id', '=', f.id).execute();
+      expect((await k.as('owner').get(`/record/files/${f.id}`)).status).toBe(404);
+    }
   });
 });

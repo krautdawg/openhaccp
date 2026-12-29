@@ -310,12 +310,13 @@ export const recordRoutes: FastifyPluginAsyncZod = async (app) => {
     const actor = requireActor(req);
     requirePermission(actor, 'checks', 'read');
     const org = actor.organizationId;
-    // Only files an entry of this organisation points to (photo and signature values are file ids).
+    // Only photos and signatures of checks (one purpose for both) an entry of this organisation points to; a document or export never comes out here.
     const f = await db
       .selectFrom('file')
       .select(['id', 'sha256', 'mime_type'])
       .where('id', '=', req.params.id)
       .where('organization_id', '=', org)
+      .where('purpose', '=', 'signature')
       .where(({ exists, selectFrom }) =>
         exists(
           selectFrom('check_entry as e')

@@ -1,11 +1,11 @@
 ## 1. core
 
-- [ ] 1.1 Migration `0018_food_labels.sql`, Kysely-Typen, Modul `labels` in Rechten, Rollen, Audit- und Webhook-Listen und allen Stellen aus design.md § 1; Begründung in `routes/privacy.ts`
-- [ ] 1.2 BLS-Datei, Lizenzdatei, NOTICE, Lader und Suche; Test: 7.140 Zeilen, „Weizenmehl“ und „Dinkelmehl“ finden Mehl, Zustände je Schreibweise
-- [ ] 1.3 `src/shared/labels/`: Schemas, Rechenkern, Rundung, Prüfliste; Tests für Beispiele A bis E und jede Rundungsgrenze
-- [ ] 1.4 Routen nach design.md § 6 mit Audit in derselben Transaktion; Tests: Rechte je Rolle, fremde Organisation, If-Match, Person nötig, Angriffstest mit Etiketten-Ids, Gesamtexport, Löschen einer Organisation, wiederholter Druck mit gleichem Schlüssel, Snapshot unveränderlich, veraltet nach neuer Fassung
-- [ ] 1.5 PDFs: Etikett, A4-Bogen, Rechenblatt; Mindesthöhen aus der Schrift; Test misst die Höhen
-- [ ] 1.6 Demo-Daten: zwei erfundene Produkte, eines veraltet; MCP-Leitfaden und deutsche und englische Servertexte
+- [x] 1.1 Migration `0018_food_labels.sql`, Kysely-Typen, Modul `labels` in Rechten, Rollen, Audit- und Webhook-Listen und allen Stellen aus design.md § 1; Begründung in `routes/privacy.ts`
+- [x] 1.2 BLS-Datei, Lizenzdatei, NOTICE, Lader und Suche; Test: 7.140 Zeilen, „Weizenmehl“ und „Dinkelmehl“ finden Mehl, Zustände je Schreibweise
+- [x] 1.3 `src/shared/labels/`: Schemas, Rechenkern, Rundung, Prüfliste; Tests für Beispiele A bis E und jede Rundungsgrenze
+- [x] 1.4 Routen nach design.md § 6 mit Audit in derselben Transaktion; Tests: Rechte je Rolle, fremde Organisation, If-Match, Person nötig, Angriffstest mit Etiketten-Ids, Gesamtexport, Löschen einer Organisation, wiederholter Druck mit gleichem Schlüssel, Snapshot unveränderlich, veraltet nach neuer Fassung
+- [x] 1.5 PDFs: Etikett, A4-Bogen, Rechenblatt; Mindesthöhen aus der Schrift; Test misst die Höhen
+- [x] 1.6 Demo-Daten: zwei erfundene Produkte, eines veraltet; MCP-Leitfaden und deutsche und englische Servertexte
 
 ## 2. web
 

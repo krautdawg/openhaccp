@@ -47,6 +47,8 @@ export const CONSTRAINT_MESSAGES: Record<string, string> = {
   area_name_key: 'Einen Bereich mit diesem Namen gibt es an diesem Standort schon.',
   supplier_name_key: 'Einen Lieferanten mit diesem Namen gibt es schon.',
   dish_name_key: 'Ein Gericht mit diesem Namen gibt es schon.',
+  label_ingredient_name_key: 'Eine Zutat mit diesem Namen gibt es schon.',
+  label_recipe_name_key: 'Ein Rezept mit diesem Namen gibt es schon.',
   ledger_period_locked: 'Dieser Zeitraum ist abgeschlossen (GoBD). Buchungen und Zahlungen mit diesem Datum sind gesperrt.',
 };
 
@@ -67,7 +69,8 @@ export function problemText(lang: UiLang, text: string): string {
   for (const p of PATTERNS) {
     const m = p.re.exec(text);
     if (!m) continue;
-    const vars = Object.fromEntries(p.names.map((n, i) => [n, EXACT.get(m[i + 1]!) ?? m[i + 1]!]));
+    // Nouns inside the text are translated, also in a list; names of ingredients are the user's own words.
+    const vars = Object.fromEntries(p.names.map((n, i) => [n, n === 'ingredient' ? m[i + 1]! : (EXACT.get(m[i + 1]!) ?? m[i + 1]!.split(', ').map((w) => EXACT.get(w) ?? w).join(', '))]));
     return p.en.replace(/\{(\w+)\}/g, (all, n: string) => vars[n] ?? all);
   }
   return text;

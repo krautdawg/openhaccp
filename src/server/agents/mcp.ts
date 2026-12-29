@@ -7,7 +7,7 @@ import { BRAND } from '../../shared/brand.ts';
 import { LANG_COOKIE, type UiLang } from '../../shared/lang.ts';
 import { actorFromRequest } from '../auth/session.ts';
 import { msg } from '../lang/index.ts';
-import { AGENT_HIDDEN_PATHS, level, type Actor } from '../policy.ts';
+import { AGENT_HIDDEN_PATHS, AGENT_IF_MATCH_PATHS, level, type Actor } from '../policy.ts';
 import { hostBase } from './oauth.ts';
 import { INTERNAL_HEADER, internalSecret, moduleOfTag, type PersonalToken } from './tokens.ts';
 
@@ -67,7 +67,7 @@ export function toolsFrom(doc: { paths: Record<string, Record<string, OpenApiOp>
         properties.body = { ...body, description: 'JSON body of the request' };
         if (op.requestBody?.required) required.push('body');
       }
-      if (method === 'patch') properties.ifMatch = { type: 'string', description: 'Version from the last answer (ETag or version). Without it the API answers 428 with the current version; * overwrites on purpose.' };
+      if (method === 'patch' || (method === 'post' && AGENT_IF_MATCH_PATHS.test(path))) properties.ifMatch = { type: 'string', description: 'Version from the last answer (ETag or version). Without it the API answers 428 with the current version; * overwrites on purpose.' };
       if (method === 'post') properties.idempotencyKey = { type: 'string', maxLength: 200, description: 'Your own key for retries: the same key on a retry returns the first answer instead of writing twice.' };
       tools.push({
         name: op.operationId,
@@ -149,7 +149,7 @@ async function callTool(app: FastifyInstance, req: FastifyRequest, tool: Tool, a
       // The agent's own key makes a retried tool call replay the first answer (no double write).
       ...(tool.method === 'POST' ? { 'idempotency-key': typeof args.idempotencyKey === 'string' && args.idempotencyKey ? args.idempotencyKey : randomUUID() } : {}),
       // No default: without a version the API answers 428 with the current one, so a stale agent cannot overwrite a person's edit.
-      ...(tool.method === 'PATCH' && typeof args.ifMatch === 'string' ? { 'if-match': args.ifMatch } : {}),
+      ...(tool.inputSchema.properties.ifMatch && typeof args.ifMatch === 'string' ? { 'if-match': args.ifMatch } : {}),
       // Every write is JSON (the API refuses anything else), a DELETE without body too.
       ...(tool.method !== 'GET' ? { 'content-type': 'application/json' } : {}),
     },

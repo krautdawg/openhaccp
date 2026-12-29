@@ -37,6 +37,7 @@ import { deviationRoutes } from './routes/haccp/deviations.ts';
 import { staffRoutes } from './routes/haccp/staff.ts';
 import { supplierRoutes } from './routes/haccp/suppliers.ts';
 import { allergenRoutes } from './routes/haccp/allergens.ts';
+import { labelRoutes } from './routes/haccp/labels.ts';
 import { conceptRoutes } from './routes/haccp/concept.ts';
 import { exportRoutes } from './routes/haccp/exports.ts';
 import { inspectRoutes } from './routes/haccp/inspect.ts';
@@ -214,6 +215,7 @@ export async function buildApp(db: Db, opts: { logger?: boolean; serveWeb?: bool
       await api.register(staffRoutes);
       await api.register(supplierRoutes);
       await api.register(allergenRoutes);
+      await api.register(labelRoutes);
       await api.register(conceptRoutes);
       await api.register(exportRoutes);
       await api.register(inspectRoutes);

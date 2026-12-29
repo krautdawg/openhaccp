@@ -16,6 +16,8 @@ export const IDEMPOTENT_ROUTES: Record<string, Module> = {
   '/api/v1/checks/entries/:id/corrections': 'checks',
   // The offline queue retries photo uploads with the same key (design.md of haccp-wave-2, §3).
   '/api/v1/checks/files': 'checks',
+  // A repeated print request must not record a second print.
+  '/api/v1/labels/releases/:id/print': 'labels',
 };
 const TTL_HOURS = 24;
 

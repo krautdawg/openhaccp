@@ -12,7 +12,7 @@ const de = {
 - Frag zuerst \`getAuthMe\`: wer bin ich, welche Rechte, welche Organisation.
 - Ändere nichts ohne ausdrückliche Zustimmung Deiner Person. Aktionen mit zweitem Faktor gehen nur im Browser.
 - Fehler kommen als RFC 9457 (\`title\`, \`detail\`, bei Eingabefehlern \`errors\`). Bei 429 warte so viele Sekunden, wie \`retry-after\` sagt.
-- Daten sind ISO 8601. Ändern (PATCH) braucht \`ifMatch\` mit der Version aus der letzten Antwort.
+- Daten sind ISO 8601. Ändern (PATCH, neue Fassungen) braucht \`ifMatch\` mit der Version aus der letzten Antwort.
 - Bei schreibenden POST-Aufrufen setz \`idempotencyKey\` und nimm bei einem erneuten Versuch denselben.
 - Jeder Aufruf steht im Protokoll der Person unter Einstellungen → Agenten; sie kann Dich dort jederzeit trennen.`,
   'agents.mcp.productGuide': `## Kontrollen und Eigenkontrolle
@@ -26,11 +26,19 @@ const de = {
 - Fällige Nachweise im Team (IfSG-Belehrung, Hygieneschulung): \`getStaffDue\`.
 - Hash-Kette nachrechnen: \`getRecordChainVerify\`.
 - PDF für die Lebensmittelkontrolle: \`postExportsInspectionPdf\` mit \`from\` und \`to\` (höchstens 366 Tage).
-- Einträge, die Du erfasst, tragen den Namen Deiner Person mit dem Zusatz „Agent: …“.`,
+- Einträge, die Du erfasst, tragen den Namen Deiner Person mit dem Zusatz „Agent: …“.
+
+## Etiketten
+
+- Werte suchen: \`getLabelsBls\` (BLS 4.0). Zutaten lesen: \`getLabelsIngredients\`, \`getLabelsIngredientsId\`. Zutaten mit ihren Allergenen legt nur eine Person im Browser an.
+- Rezept rechnen ohne zu speichern: \`postLabelsRecipesCalculate\` mit \`finalWeightG\` (gewogenes Fertigprodukt) und \`items\` (Gramm). Frag Deine Person nach Mengen und Fertiggewicht, schätze sie nie. Speichern: \`postLabelsRecipes\`, neue Fassung: \`postLabelsRecipesIdVersions\` mit \`ifMatch\`.
+- Etikett entwerfen: \`postLabelsLabels\`, dann \`patchLabelsLabelsId\`. Offene Punkte: \`getLabelsLabelsIdChecks\`; gib sie Deiner Person vollständig weiter.
+- Freigeben, drucken und zurücknehmen kann nur eine Person im Browser. Nenn ein Etikett nie konform, geprüft oder korrekt.
+- Grenzen: feste Füllmenge je Etikett, keine „veränderlichen Gewichtsanteile“, Etikett nur auf Deutsch, keine Angaben je Portion, kein Abtropfgewicht.`,
   'agents.mcp.searchTool': 'Findet Operationen der {product}-API, die dieses Token aufrufen darf (Stichwort oder Pfad, z. B. „checks“, „deviations“, „record“). Ohne Stichwort: alle.',
   'agents.mcp.searchQuery': 'Stichwort, leer für alle',
   'agents.mcp.describeTool': 'Zeigt Beschreibung und Eingabe-Schema einer Operation (Name aus search_operations).',
-  'agents.mcp.callTool': 'Ruft eine Operation mit Deinen Rechten auf. Eingabe unter "input" wie in describe_operation: Pfad- und Query-Parameter als Felder, JSON-Body unter "body", bei PATCH "ifMatch". Ändere nichts ohne Zustimmung Deiner Person.',
+  'agents.mcp.callTool': 'Ruft eine Operation mit Deinen Rechten auf. Eingabe unter "input" wie in describe_operation: Pfad- und Query-Parameter als Felder, JSON-Body unter "body", "ifMatch" wo das Schema es zeigt. Ändere nichts ohne Zustimmung Deiner Person.',
   'agents.mcp.badParam': 'Ungültiger Wert für {name}.',
   'agents.mcp.pdfTooLarge': 'Das PDF ist größer als 5 MB. Bitte im Browser oder über die API öffnen.',
   'agents.mcp.binary': 'Die Antwort ist eine Datei ({type}, {bytes} Bytes). Bitte über die API herunterladen.',
@@ -61,7 +69,7 @@ const en: Record<keyof typeof de, string> = {
 - Ask \`getAuthMe\` first: who am I, which rights, which organisation.
 - Change nothing without your person's explicit consent. Actions that need a second factor stay in the browser.
 - Errors come as RFC 9457 (\`title\`, \`detail\`, \`errors\` for invalid input). On 429 wait as many seconds as \`retry-after\` says.
-- Dates are ISO 8601. Changing (PATCH) needs \`ifMatch\` with the version from the last answer.
+- Dates are ISO 8601. Changing (PATCH, new versions) needs \`ifMatch\` with the version from the last answer.
 - On writing POST calls set \`idempotencyKey\` and reuse the same one on a retry.
 - Every call is listed in your person's log under Settings → Agents; they can disconnect you there at any time.`,
   'agents.mcp.productGuide': `## Checks and food safety self-checks
@@ -75,11 +83,19 @@ const en: Record<keyof typeof de, string> = {
 - Staff records that are due (IfSG instruction, hygiene training): \`getStaffDue\`.
 - Verify the hash chain: \`getRecordChainVerify\`.
 - PDF for the food inspector: \`postExportsInspectionPdf\` with \`from\` and \`to\` (at most 366 days).
-- Entries you record carry your person's name with the note "Agent: …".`,
+- Entries you record carry your person's name with the note "Agent: …".
+
+## Food labels
+
+- Search values: \`getLabelsBls\` (BLS 4.0). Read ingredients: \`getLabelsIngredients\`, \`getLabelsIngredientsId\`. Only a person can add ingredients with their allergens, in the browser.
+- Calculate a recipe without saving: \`postLabelsRecipesCalculate\` with \`finalWeightG\` (the weighed final product) and \`items\` (grams). Ask your person for amounts and final weight, never estimate them. Save: \`postLabelsRecipes\`; new version: \`postLabelsRecipesIdVersions\` with \`ifMatch\`.
+- Draft a label: \`postLabelsLabels\`, then \`patchLabelsLabelsId\`. Open points: \`getLabelsLabelsIdChecks\`; pass all of them on to your person.
+- Only a person can release, print and withdraw, in the browser. Never call a label compliant, checked or correct.
+- Limits: one fixed net quantity per label, no "varying proportions by weight", the label is German only, no values per portion, no drained weight.`,
   'agents.mcp.searchTool': 'Finds operations of the {product} API that this token may call (keyword or path, e.g. "checks", "deviations", "record"). Without a keyword: all of them.',
   'agents.mcp.searchQuery': 'Keyword, empty for all',
   'agents.mcp.describeTool': 'Shows the description and input schema of an operation (name from search_operations).',
-  'agents.mcp.callTool': 'Calls an operation with your rights. Input under "input" as in describe_operation: path and query parameters as fields, JSON body under "body", for PATCH "ifMatch". Change nothing without your person\'s consent.',
+  'agents.mcp.callTool': 'Calls an operation with your rights. Input under "input" as in describe_operation: path and query parameters as fields, JSON body under "body", "ifMatch" where the schema shows it. Change nothing without your person\'s consent.',
   'agents.mcp.badParam': 'Invalid value for {name}.',
   'agents.mcp.pdfTooLarge': 'The PDF is larger than 5 MB. Please open it in the browser or through the API.',
   'agents.mcp.binary': 'The answer is a file ({type}, {bytes} bytes). Please download it through the API.',

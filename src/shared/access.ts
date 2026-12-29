@@ -16,6 +16,7 @@ export const MODULE_LABEL: Record<string, string> = {
   allergens: 'Allergene',
   suppliers: 'Lieferanten',
   haccp: 'HACCP-Konzept',
+  labels: 'Etiketten',
 };
 export const FIELD_LABEL: Record<string, string> = { note: 'Notizen', birth_date: 'Geburtsdatum', email: 'E-Mail', phone: 'Telefon' };
 export const LEVEL_LABEL = { none: 'Kein Zugriff', read: 'Lesen', write: 'Schreiben' } as const;
@@ -181,6 +182,19 @@ export const ACTION_LABEL: Record<string, string> = {
   'dish.version_created': 'Allergenangaben geändert',
   'haccp_concept.draft_saved': 'HACCP-Konzept: Entwurf gespeichert',
   'haccp_concept.released': 'HACCP-Konzept freigegeben',
+  'label_ingredient.created': 'Zutat angelegt',
+  'label_ingredient.version_created': 'Zutat: neue Fassung',
+  'label_ingredient.archived': 'Zutat archiviert',
+  'label_recipe.created': 'Rezept angelegt',
+  'label_recipe.version_created': 'Rezept: neue Fassung',
+  'label_recipe.updated': 'Rezept geändert',
+  'label_recipe.archived': 'Rezept archiviert',
+  'food_label.created': 'Etikett angelegt',
+  'food_label.updated': 'Etikett geändert',
+  'food_label.released': 'Etikett freigegeben',
+  'food_label.withdrawn': 'Etikett-Freigabe zurückgenommen',
+  'food_label.archived': 'Etikett archiviert',
+  'food_label.printed': 'Etikett gedruckt',
   'export.inspector_pdf': 'Kontroll-PDF erstellt',
   'export.csv': 'CSV-Export erstellt',
   'inspector_link.created': 'Prüf-Link erstellt',

@@ -70,6 +70,15 @@ export const NO_PERSON_REFERENCE: Record<string, string> = {
   sensor_reading: 'measured values of a sensor',
   sensor_alarm: 'alarms of a sensor',
   finding: 'free-text responsible, not searched (as dish_version.responsible)',
+  label_ingredient: 'ingredients of food labels',
+  label_ingredient_version: 'values and allergens of an ingredient, with the confirming account (record of the business, as dish_version.responsible)',
+  label_recipe: 'recipes of food labels',
+  label_recipe_version: 'weights of a recipe',
+  label_recipe_item: 'ingredients of a recipe',
+  food_label: 'draft of a food label with the business name and address',
+  food_label_release: 'frozen label with the releasing account (record of the business, as dish_version.responsible)',
+  food_label_withdrawal: 'withdrawal of a release with the acting account',
+  food_label_print: 'date, lot and number of printed labels with the acting account',
 };
 export const ART15_NOT_EXPORTED: Record<string, string> = { erasure_log: 'records only that an erasure happened (ids), kept to repeat it after a restore' };
 

@@ -1,4 +1,6 @@
 import { Kysely, PostgresDialect, type Generated, type ColumnType, type Selectable } from 'kysely';
+import type { IngredientData } from '../shared/labels/ingredient.ts';
+import type { LabelDraft, LabelSnapshot } from '../shared/labels/label.ts';
 import type { SystemTemplateKey } from '../shared/mail.ts';
 import pg from 'pg';
 
@@ -705,6 +707,112 @@ export interface DishVersionTable {
   created_at: Timestamp;
 }
 
+export interface LabelIngredientTable {
+  id: Generated<string>;
+  organization_id: string;
+  name: string;
+  supplier_id: string | null;
+  current_version: Generated<number>;
+  archived_at: Date | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface LabelIngredientVersionTable {
+  id: Generated<string>;
+  organization_id: string;
+  ingredient_id: string;
+  version: number;
+  data: Json<IngredientData>;
+  confirmed_by: string | null;
+  confirmed_name: string;
+  created_at: Timestamp;
+}
+
+export interface LabelRecipeTable {
+  id: Generated<string>;
+  organization_id: string;
+  name: string;
+  dish_id: string | null;
+  current_version: Generated<number>;
+  archived_at: Date | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface LabelRecipeVersionTable {
+  id: Generated<string>;
+  organization_id: string;
+  recipe_id: string;
+  version: number;
+  final_weight_g: number;
+  waste_g: number;
+  note: string | null;
+  created_by: string | null;
+  created_at: Timestamp;
+}
+
+export interface LabelRecipeItemTable {
+  id: Generated<string>;
+  organization_id: string;
+  recipe_version_id: string;
+  ingredient_version_id: string;
+  position: number;
+  amount_g: number;
+  remaining_g: number | null;
+  quid: boolean;
+  quid_group: string | null;
+  created_at: Timestamp;
+}
+
+export interface FoodLabelTable {
+  id: Generated<string>;
+  organization_id: string;
+  recipe_id: string;
+  draft: Json<LabelDraft>;
+  current_release_id: string | null;
+  archived_at: Date | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface FoodLabelReleaseTable {
+  id: Generated<string>;
+  organization_id: string;
+  label_id: string;
+  number: number;
+  recipe_version_id: string;
+  snapshot: Json<LabelSnapshot>;
+  sha256: string;
+  released_by: string | null;
+  released_name: string;
+  released_at: Timestamp;
+  created_at: Timestamp;
+}
+
+export interface FoodLabelWithdrawalTable {
+  id: Generated<string>;
+  organization_id: string;
+  release_id: string;
+  reason: string;
+  withdrawn_by: string | null;
+  withdrawn_name: string;
+  created_at: Timestamp;
+}
+
+export interface FoodLabelPrintTable {
+  id: Generated<string>;
+  organization_id: string;
+  release_id: string;
+  date_text: string;
+  lot: string | null;
+  copies: number;
+  layout: 'single' | 'a4';
+  printed_by: string | null;
+  printed_name: string;
+  created_at: Timestamp;
+}
+
 export interface HaccpConceptVersionTable {
   id: Generated<string>;
   organization_id: string;
@@ -941,6 +1049,15 @@ export interface Database {
   supplier: SupplierTable;
   dish: DishTable;
   dish_version: DishVersionTable;
+  label_ingredient: LabelIngredientTable;
+  label_ingredient_version: LabelIngredientVersionTable;
+  label_recipe: LabelRecipeTable;
+  label_recipe_version: LabelRecipeVersionTable;
+  label_recipe_item: LabelRecipeItemTable;
+  food_label: FoodLabelTable;
+  food_label_release: FoodLabelReleaseTable;
+  food_label_withdrawal: FoodLabelWithdrawalTable;
+  food_label_print: FoodLabelPrintTable;
   haccp_concept_version: HaccpConceptVersionTable;
   haccp_concept_step: HaccpConceptStepTable;
   inspector_link: InspectorLinkTable;

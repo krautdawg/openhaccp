@@ -2,7 +2,7 @@ import type { Db, Level } from './db.ts';
 import { forbidden, Problem } from './http/problem.ts';
 
 /** Permission modules. A product adds its own here, in MODULE_LABEL (src/shared/access.ts) and in ov_seed_builtin_roles. */
-export const MODULES = ['persons', 'communication', 'documents', 'settings', 'audit', 'exports', 'api', 'checks', 'plan', 'deviations', 'staff', 'allergens', 'suppliers', 'haccp'] as const;
+export const MODULES = ['persons', 'communication', 'documents', 'settings', 'audit', 'exports', 'api', 'checks', 'plan', 'deviations', 'staff', 'allergens', 'suppliers', 'haccp', 'labels'] as const;
 export type Module = (typeof MODULES)[number];
 
 /** Fields a role can hide. Restricted fields are left out of API responses, exports and search. */
@@ -54,14 +54,18 @@ export const AUDIT_MODULES: Partial<Record<string, Module>> = {
   area: 'plan', equipment: 'plan', site: 'plan', template: 'plan', limit_profile: 'plan', closed_day: 'plan', pack: 'plan', sensor_source: 'plan', sensor_alarm: 'plan', haccp_settings: 'plan',
   deviation: 'deviations', finding: 'deviations',
   staff: 'staff', staff_record: 'staff', supplier: 'suppliers', dish: 'allergens', haccp_concept: 'haccp',
+  label_ingredient: 'labels', label_recipe: 'labels', food_label: 'labels',
   export: 'exports', inspector_link: 'exports',
 };
 
 /**
  * Product part of the agent access: API paths (without /api/v1) that are never agent tools. Here: the offline queue of
- * a device (it may carry entries measured up to 30 days ago: an agent records now, like a person), raw uploads and stored pictures.
+ * a device (it may carry entries measured up to 30 days ago: an agent records now, like a person), raw uploads, stored pictures and label PDFs.
  */
-export const AGENT_HIDDEN_PATHS = /^\/(sync\/|ingest\/|checks\/files$|record\/files\/|staff\/records\/\{[^}]+\}\/file$)/;
+export const AGENT_HIDDEN_PATHS = /^\/(sync\/|ingest\/|checks\/files$|record\/files\/|staff\/records\/\{[^}]+\}\/file$|labels\/.*\.pdf$)/;
+
+/** Product part of the agent access: POST paths that check `If-Match` like a PATCH (they write a new version of what was read). */
+export const AGENT_IF_MATCH_PATHS = /^\/labels\/(ingredients|recipes|labels)\/\{id\}\/(versions|refresh|archive|release)$/;
 
 /**
  * Modules whose data needs the second factor, and built-in roles that always need it. Admins must set one up (they can

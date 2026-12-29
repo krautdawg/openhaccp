@@ -51,6 +51,24 @@ Urlaub und Schließtage trägst Du unter **Plan → Ruhetage** ein, bevor sie be
 
 Druck unter **Export → Papierformular für den Ausfall** ein Blatt aus, bevor der Strom weg ist, und leg es in die Küche. Danach überträgst Du die Werte in die App.
 
+## 7. Etiketten für verpackte Ware
+
+Unter **Etiketten** machst Du aus einem Rezept den Entwurf für ein Etikett. Er entsteht nur aus dem, was Du einträgst. Verantwortlich für das Etikett ist das Unternehmen, unter dessen Namen das Lebensmittel verkauft wird.
+
+1. **Zutaten:** Leg jede Zutat einmal an. Die Nährwerte suchst Du im BLS oder tippst sie vom Datenblatt ab. Fehlt ein Wert, bleibt er als „Wert fehlt“ stehen und wird nicht zu 0. Der BLS enthält keine Allergene: Beantworte alle 14 Gruppen von der Packung oder dem Datenblatt. Danach tippst Du im Etikettentext das Wort an, das hervorgehoben werden soll.
+2. **Rezepte:** Füg das Rezept als Text ein oder trag es Zeile für Zeile ein. Gerechnet wird in Gramm, Kilogramm rechnet die App um. Löffel, Stück und Milliliter bleiben offen, bis Du sie gewogen hast. Wieg am Ende die ganze fertige Menge, ein Backverlust fließt darüber ein. Tipp auf eine Zahl im Ergebnis, dann siehst Du den Rechenweg.
+3. **Etikett:** Wähl Rezept und Warengruppe. „Das fehlt noch“ führt Dich mit einem Tipp zum richtigen Feld. Jeden Hinweis bestätigst Du einzeln, dann gibst Du das Etikett frei. Eine Freigabe ändert sich nie mehr; für eine Änderung gibst Du neu frei.
+4. **Drucken:** Datum, Los und Anzahl eintragen und die PDF-Datei öffnen. Druck in Originalgröße, ohne „An Seite anpassen“, sonst wird die Schrift zu klein. Miss beim ersten Bogen nach.
+5. **Neue Lieferung, anderes Rezept beim Lieferanten:** Vergleich die Packung und leg eine **Neue Fassung** der Zutat an. Betroffene Etiketten stehen dann auf „Veraltet“ und lassen sich nicht drucken, bis Du die Fassung ins Rezept übernimmst und neu freigibst. Schon gedruckte Etiketten musst Du selbst aussortieren.
+
+Was in dieser Fassung nicht geht:
+
+- Packungen mit wechselndem Gewicht; die Füllmenge ist je Etikett fest.
+- Zutaten „in veränderlichen Gewichtsanteilen“.
+- Eine zweite Sprache auf dem Etikett; der gedruckte Text ist deutsch.
+- Nährwerte je Portion und das Abtropfgewicht.
+- Von selbst merken, dass ein Hersteller eine zusammengesetzte Zutat ändert. Das siehst nur Du auf der Packung.
+
 ## Etwas fehlt oder ist unklar?
 
 Schreib uns ein [Issue](https://github.com/krautdawg/openhaccp/issues/new/choose).

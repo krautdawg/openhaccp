@@ -13,6 +13,7 @@ Was drin ist:
 - **Betriebsbegehung** mit Mängelliste (Frist, zuständig, abschließen).
 - **Protokoll**: jeder Eintrag mit beiden Zeiten, wer gemessen hat, Grenzwert und Quelle. Korrekturen bleiben sichtbar, nichts wird überschrieben oder gelöscht. Jeder Eintrag ist per Prüfsumme (SHA-256) mit dem vorherigen verkettet; wird einer nachträglich verändert oder entfernt, zeigt die Prüfung der Kette, an welcher Stelle. Ansicht „Lücken“ zeigt Versäumtes.
 - **Abweichungen** mit Nachkontrolle und Abschluss, **Plan** (Vorlagen, Geräte, Grenzwerte, Ruhetage), **Team** (IfSG-Belehrung, PIN), **Lieferanten**, **Allergene** (14 Gruppen, Allergenblatt als PDF), **HACCP-Konzept** mit Versionen.
+- **Etiketten** für verpackte Ware: Zutaten mit Werten aus dem BLS 4.0 (Max Rubner-Institut, CC BY 4.0) oder vom Datenblatt, Rezepte in Gramm (auch als Text einfügen), daraus Zutatenliste, Allergene, QUID und Nährwerttabelle mit offenem Rechenweg. Du bestätigst jeden Hinweis einzeln, gibst frei und druckst als PDF. Ändert sich eine Zutat, steht das Etikett auf „Veraltet“. Das Ergebnis ist ein Entwurf nach Deinen Angaben; verantwortlich bleibt das Unternehmen, unter dessen Namen das Lebensmittel verkauft wird. Was nicht geht: [Anleitung, Abschnitt 7](docs/anleitung.md#7-etiketten-für-verpackte-ware).
 - **Export**: Kontroll-PDF für die Lebensmittelkontrolle (mit Vorfällen, Mängeln und Fühler-Alarmen), CSV, XLSX, Papierformular zum Ausdrucken für den Notfall und zeitlich begrenzte Prüf-Links ohne Konto, auch je Standort.
 - **Einrichtung**: Assistent mit sieben Paketen je Betriebsart (Restaurant, Imbiss, Foodtruck, Bäckerei, Fleischerei, Gemeinschaftsverpflegung, Hofladen).
 
@@ -115,6 +116,7 @@ OpenHACCP is a free, open-source web app for the HACCP self-check records of sma
 
 - **Demo:** https://haccp.saas-killer.com/app/anmelden (invented snack bar, two public accounts, reset every 24 hours; enter no real data).
 - **Languages:** the whole interface, mails, PDFs and API errors in German and English; hosts in `EN_HOSTS` default to English. The English version is a translation and keeps the EU and German legal basis (Regulation (EC) No 852/2004, LMHV, IfSG).
+- **Labels for packaged food:** ingredients with values from the German food composition table BLS 4.0 (Max Rubner-Institut, CC BY 4.0) or a data sheet, recipes in grams, and from them a draft label in German with ingredient list, allergens, QUID and nutrition table, every figure with its calculation. You confirm each hint, release and print it; a new ingredient version marks the label as outdated. The business under whose name the food is sold remains responsible for the label.
 - **MCP server** at `/mcp` (OAuth or personal tokens, the permissions of the connecting person, every call visible under Settings → Agents): [docs/agents.md](docs/agents.md).
 - **Self-hosting:** one Docker image plus PostgreSQL, see "Selbst betreiben" above and [docs/operations.md](docs/operations.md).
 - **Hosted version:** €12 per site per month, net, plus 19 % German VAT (€14.28 gross), cancel monthly, businesses only. [Free 14-day trial](https://start.haccp.saas-killer.de/signup?lang=en), no payment details.

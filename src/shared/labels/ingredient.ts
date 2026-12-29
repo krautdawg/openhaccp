@@ -56,6 +56,16 @@ const GROUP_WORDS: Record<Exclude<AllergenKey, 'gluten' | 'nuts'>, RegExp> = {
   molluscs: /weichtier/i,
 };
 
+/** What must stand in a highlight when an answer is „yes“: one entry per named cereal or nut, else one for the group. */
+export function allergenNeeds(k: AllergenKey, a: { contains: boolean; names?: string[] }): { name: string | null; label: string; words: RegExp[] }[] {
+  if (!a.contains) return [];
+  const names = namesOf(k);
+  if (!names) return [{ name: null, label: ALLERGEN[k], words: [GROUP_WORDS[k as keyof typeof GROUP_WORDS]] }];
+  return (a.names ?? []).filter((n) => names[n]).map((n) => ({ name: n, label: names[n]!.label, words: names[n]!.words }));
+}
+/** Every word that names an allergen of Annex II, so that a tap on „Weizenmehl“ can highlight „Weizen“ alone. */
+export const ALLERGEN_WORDS: RegExp[] = [...Object.values(ALLERGEN_NAMES.gluten), ...Object.values(ALLERGEN_NAMES.nuts)].flatMap((n) => [...n.words] as RegExp[]).concat(Object.values(GROUP_WORDS));
+
 export interface TextRun { text: string; bold: boolean }
 /** `[[Weizen]]mehl` → bold „Weizen“, plain „mehl“. */
 export function parseMarks(s: string): TextRun[] {
@@ -123,18 +133,21 @@ export const ingredientVersionCreate = z
     for (const [field, t] of texts) if (/\[\[|\]\]/.test(plainText(t))) problem([field], 'Eine Hervorhebung ist nicht richtig geschlossen. Schreib zum Beispiel [[Weizen]]mehl.');
     const marks = texts.flatMap(([field, t]) => parseMarks(t).filter((r) => r.bold).map((r) => ({ field, text: r.text })));
     const wanted: RegExp[] = [];
-    const need = (k: AllergenKey, label: string, words: RegExp[]) => {
+    const need = (k: AllergenKey, a: { contains: boolean; names?: string[] }) => allergenNeeds(k, a).forEach(({ label, words }) => {
       wanted.push(...words);
       if (!words.every((w) => marks.some((m) => w.test(m.text)))) problem(['allergens', k], `${label}: Der Name fehlt in einer Hervorhebung, zum Beispiel [[Weizen]]mehl oder Butter ([[Milch]]).`);
-    };
+    });
     for (const k of ALLERGENS) {
       const a = b.allergens[k];
       const names = namesOf(k);
       if (!a.contains) {
         if (a.names?.length) problem(['allergens', k], `${ALLERGEN[k]}: Namen gehören nur zu „ja“.`);
-      } else if (!names) need(k, ALLERGEN[k], [GROUP_WORDS[k as keyof typeof GROUP_WORDS]]);
+      } else if (!names) need(k, a);
       else if (!a.names?.length) problem(['allergens', k], `${ALLERGEN[k]}: Wähle, welche es sind.`);
-      else for (const n of a.names) if (names[n]) need(k, names[n].label, names[n].words); else problem(['allergens', k], `${ALLERGEN[k]}: Diesen Namen gibt es nicht.`);
+      else {
+        need(k, a);
+        if (a.names.some((n) => !names[n])) problem(['allergens', k], `${ALLERGEN[k]}: Diesen Namen gibt es nicht.`);
+      }
     }
     for (const m of marks) if (!wanted.some((w) => w.test(m.text))) problem([m.field], `„${m.text}“ ist hervorgehoben, aber dazu gibt es kein Allergen mit „ja“.`);
   });

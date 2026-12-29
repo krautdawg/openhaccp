@@ -69,8 +69,8 @@ export function problemText(lang: UiLang, text: string): string {
   for (const p of PATTERNS) {
     const m = p.re.exec(text);
     if (!m) continue;
-    // Nouns inside the text are translated, also in a list; names of ingredients are the user's own words.
-    const vars = Object.fromEntries(p.names.map((n, i) => [n, n === 'ingredient' ? m[i + 1]! : (EXACT.get(m[i + 1]!) ?? m[i + 1]!.split(', ').map((w) => EXACT.get(w) ?? w).join(', '))]));
+    // Nouns inside the text are translated, also in a list; names of ingredients and quoted words are the user's own.
+    const vars = Object.fromEntries(p.names.map((n, i) => [n, /^(ingredient|word|signs)$/.test(n) ? m[i + 1]! : (EXACT.get(m[i + 1]!) ?? m[i + 1]!.split(', ').map((w) => EXACT.get(w) ?? w).join(', '))]));
     return p.en.replace(/\{(\w+)\}/g, (all, n: string) => vars[n] ?? all);
   }
   return text;
@@ -90,6 +90,31 @@ export function sendProblem(reply: FastifyReply, p: Problem, instance?: string) 
     .type('application/problem+json')
     .header('content-language', lang)
     .send({ type: base + p.type, title, status: p.status, detail, instance, ...extra });
+}
+
+/** Path of the first text or key with a NUL character or a lone surrogate, without the leading part; null when there is none. */
+export function unstorable(input: Record<string, unknown>): string | null {
+  const bad = /\0|\p{Cs}/u;
+  // A list instead of recursion: a deeply nested body must not exhaust the stack.
+  const todo: [string[], unknown][] = Object.values(input).map((v) => [[], v]);
+  for (let next = todo.pop(); next; next = todo.pop()) {
+    const [path, v] = next;
+    if (typeof v === 'string' && bad.test(v)) return path.join('.');
+    if (!v || typeof v !== 'object' || Buffer.isBuffer(v)) continue;
+    for (const [k, x] of Object.entries(v)) {
+      if (bad.test(k)) return path.join('.');
+      todo.push([path.length < 6 ? [...path, k] : path, x]);
+    }
+  }
+  return null;
+}
+
+/** An error for the log: what PostgreSQL adds about the values (detail, where, hint, message of data errors) stays out. */
+export function loggable(err: unknown) {
+  const e = err as { severity?: string; code?: string; message?: string; stack?: string; table?: string; column?: string; constraint?: string; routine?: string };
+  if (!e?.severity || !e.code) return err;
+  const data = /^2[23]/.test(e.code);
+  return { type: 'DatabaseError', code: e.code, table: e.table, column: e.column, constraint: e.constraint, routine: e.routine, message: data ? 'data error' : e.message, stack: e.stack?.slice(e.stack.search(/\n\s+at /) + 1) };
 }
 
 export function errorHandler(err: FastifyError, req: FastifyRequest, reply: FastifyReply) {
@@ -113,6 +138,6 @@ export function errorHandler(err: FastifyError, req: FastifyRequest, reply: Fast
   if (err.statusCode && err.statusCode < 500) {
     return sendProblem(reply, new Problem(err.statusCode, 'http-' + err.statusCode, err.message), req.url);
   }
-  req.log.error(err);
+  req.log.error({ err: loggable(err) });
   return sendProblem(reply, new Problem(500, 'internal', 'Da ist etwas schiefgegangen.'), req.url);
 }

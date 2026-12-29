@@ -297,7 +297,7 @@ function RecipeEditor({ me, detail, canWrite, onSaved }: { me: Me; detail?: Labe
                     <summary>{tx('haccp.lab.rec.share')}</summary>
                     <label className="check"><input type="checkbox" disabled={!canWrite} checked={r.quid} onChange={(e) => setRow(r.id, { quid: e.target.checked })} /> {tx('haccp.lab.rec.quid')}</label>
                     <Field label={tx('haccp.lab.rec.group')} hint={tx('haccp.lab.rec.groupHint')} lang="de" disabled={!canWrite} maxLength={60} value={r.group} error={at >= 0 ? err('', at, 'quidGroup') : undefined} onChange={(e) => setRow(r.id, { group: e.target.value })} />
-                    <div><label className="check"><input type="checkbox" disabled={!canWrite} checked={r.fruit} onChange={(e) => setRow(r.id, { fruit: e.target.checked })} /> {tx('haccp.lab.rec.fruit')}</label><p className="hint">{tx('haccp.lab.rec.fruitHint')}</p></div>
+                    <div><label className="check"><input type="checkbox" disabled={!canWrite} checked={r.fruit} onChange={(e) => setRow(r.id, { fruit: e.target.checked })} /> {tx('haccp.lab.rec.fruit')}</label><p className="meta">{tx('haccp.lab.rec.fruitHint')}</p></div>
                   </details>
                 )}
               </li>

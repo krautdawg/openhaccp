@@ -81,6 +81,7 @@ describe('release of what was shown', () => {
   it('gives the same hash in German and English', async () => {
     const { label } = await newLabel('Zwei Sprachen');
     const en = await ctx.app.inject({ url: `/api/v1/labels/labels/${label}/checks`, headers: { cookie: `${cookie}; ui_lang=en` } });
+    expect(en.json().contentHash).toMatch(/^[0-9a-f]{64}$/);
     expect(en.json().contentHash).toBe((await seen(label)).body.contentHash);
   });
 

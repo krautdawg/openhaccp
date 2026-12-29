@@ -10,4 +10,9 @@ The association domain was removed; MODULES.md lists every removed module.
 Licensed under the GNU Affero General Public License v3.0 only (see LICENSE).
 If you run a modified version as a network service, you must offer its source
 code to its users (section 13).
+src/server/labels/bls/bls-4.0.csv.gz is not covered by the AGPL. It is a shortened copy of
+"Bundeslebensmittelschlüssel (BLS), Version 4.0", Max Rubner-Institut (2025), Karlsruhe,
+https://doi.org/10.25826/Data20251217-134202-0, licensed under CC BY 4.0. The changes and
+the attribution are in src/server/labels/bls/LICENSE.md.
+
 The name "OpenHACCP" and its logo are not licensed under the AGPL (section 7(e)).

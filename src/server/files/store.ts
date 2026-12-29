@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { config } from '../config.ts';
@@ -26,7 +26,8 @@ export async function putBlob(bytes: Buffer) {
     await utimes(target, new Date(), new Date());
   } catch {
     await mkdir(join(config.filesDir, sha.slice(0, 2)), { recursive: true });
-    const tmp = `${target}.${process.pid}.${Date.now()}.tmp`;
+    // A name of its own: two uploads of the same bytes at once encrypt differently and must not share a file.
+    const tmp = `${target}.${randomUUID()}.tmp`;
     await writeFile(tmp, Buffer.concat([ENCRYPTED, encryptBytes(bytes)]));
     await rename(tmp, target);
   }
@@ -38,15 +39,17 @@ export async function getBlob(sha: string) {
   const stored = await readFile(pathOf(sha)).catch(() => {
     throw new Problem(410, 'file-missing', 'Die Datei ist nicht mehr im Speicher.');
   });
-  const bytes = stored.subarray(0, ENCRYPTED.length).equals(ENCRYPTED) ? decrypted(stored.subarray(ENCRYPTED.length)) : stored;
+  // Old plain files first, by hash: one of them may begin with the marker by chance.
+  const bytes = sha256Of(stored) === sha ? stored : decrypted(stored);
   if (!bytes || sha256Of(bytes) !== sha) throw new Problem(500, 'integrity', 'Die gespeicherte Datei ist beschädigt (Prüfsumme stimmt nicht).');
   return bytes;
 }
 
-/** Null when the bytes were changed or belong to another data key. */
+/** Null when the bytes were changed, are not ours or belong to another data key. */
 function decrypted(stored: Buffer) {
+  if (!stored.subarray(0, ENCRYPTED.length).equals(ENCRYPTED)) return null;
   try {
-    return decryptBytes(stored);
+    return decryptBytes(stored.subarray(ENCRYPTED.length));
   } catch {
     return null;
   }

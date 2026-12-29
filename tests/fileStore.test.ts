@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { config } from '../src/server/config.ts';
 import { getBlob, putBlob, sha256Of } from '../src/server/files/store.ts';
 
@@ -34,6 +34,25 @@ describe('files at rest', () => {
     await writeFile(pathOf(sha), plain);
     expect((await stat(pathOf(sha))).size).toBe(plain.length);
     expect((await getBlob(sha)).equals(plain)).toBe(true);
+  });
+
+  it('still reads an old plain file that begins with the marker', async () => {
+    const plain = Buffer.from('OVENC1 steht zufällig am Anfang');
+    const sha = sha256Of(plain);
+    await mkdir(join(config.filesDir, sha.slice(0, 2)), { recursive: true });
+    await writeFile(pathOf(sha), plain);
+    expect((await getBlob(sha)).equals(plain)).toBe(true);
+  });
+
+  it('keeps the bytes whole when the same file is uploaded many times at once', async () => {
+    const plain = Buffer.alloc(3_000_000, 'Kontoauszug ');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const shas = await Promise.all(Array.from({ length: 8 }, () => putBlob(plain)));
+      expect((await getBlob(shas[0]!)).equals(plain)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('refuses changed bytes', async () => {

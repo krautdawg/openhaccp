@@ -12,7 +12,7 @@ import { rowsOf, type Row } from './fixtures.ts';
 const breadRows: Row[] = [[BREAD.flour, 1000], [BREAD.water, 500], [BREAD.hazelnuts, 300, { quid: true }], [BREAD.butter, 60], [BREAD.yeast, 30], [BREAD.salt, 20]];
 const spec = (name: string, v: number[], extra: Partial<IngredientCreate> = {}): IngredientCreate => ({ name, labelText: name, kind: 'plain', source: { type: 'spec', note: 'Test', date: '2026-12-01' }, values: sheet(v), allergens: answers({}), ...extra });
 const JAM: Row[] = [
-  [{ name: 'Erdbeeren', labelText: 'Erdbeeren', kind: 'plain', source: { type: 'bls', code: 'F301100' }, allergens: answers({}) }, 550, { quidGroup: 'Früchte' }],
+  [{ name: 'Erdbeeren', labelText: 'Erdbeeren', kind: 'plain', source: { type: 'bls', code: 'F301100' }, allergens: answers({}) }, 550, { fruit: true }],
   [{ name: 'Zucker', labelText: 'Zucker', kind: 'plain', source: { type: 'bls', code: 'S111000' }, allergens: answers({}) }, 500],
   [{ name: 'Pektin', labelText: 'Pektin', kind: 'additive', additiveClass: 'Geliermittel', source: { type: 'bls', code: 'R466000' }, allergens: answers({}) }, 10],
   [{ name: 'Zitronensaft', labelText: 'Zitronensaft', kind: 'plain', source: { type: 'bls', code: 'F601600' }, allergens: answers({}) }, 20],

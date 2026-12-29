@@ -70,6 +70,7 @@ create table label_recipe_item (
   remaining_g numeric(12,3) check (remaining_g >= 0 and remaining_g <= amount_g),
   quid boolean not null default false,
   quid_group text check (length(quid_group) between 1 and 60),
+  fruit boolean not null default false,
   created_at timestamptz not null default now(),
   unique (recipe_version_id, position),
   foreign key (organization_id, recipe_version_id) references label_recipe_version (organization_id, id),

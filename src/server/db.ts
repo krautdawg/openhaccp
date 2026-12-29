@@ -762,6 +762,7 @@ export interface LabelRecipeItemTable {
   remaining_g: number | null;
   quid: boolean;
   quid_group: string | null;
+  fruit: Generated<boolean>;
   created_at: Timestamp;
 }
 

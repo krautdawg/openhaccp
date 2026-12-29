@@ -44,8 +44,8 @@ beforeAll(async () => {
   recipe.items[0]!.amountG = Number(RECIPE_AMOUNT);
   const labelRecipe = (await admin.post('/labels/recipes', { name: 'Hausbrot', ...recipe })).body.recipe.id;
   const label = (await admin.post('/labels/labels', { recipeId: labelRecipe, draft: BREAD_DRAFT })).body.label.id;
-  const confirmed = ((await admin.get(`/labels/labels/${label}/checks`)).body.checks as LabelCheck[]).map((c) => c.key);
-  const released = (await ctx.app.inject({ method: 'POST', url: `/api/v1/labels/labels/${label}/release`, headers: { cookie: adminCookie, 'if-match': '*', 'idempotency-key': crypto.randomUUID() }, payload: { confirmed } })).json();
+  const seen = (await admin.get(`/labels/labels/${label}/checks`)).body as { checks: LabelCheck[]; contentHash: string };
+  const released = (await ctx.app.inject({ method: 'POST', url: `/api/v1/labels/labels/${label}/release`, headers: { cookie: adminCookie, 'if-match': '*', 'idempotency-key': crypto.randomUUID() }, payload: { contentHash: seen.contentHash, confirmed: seen.checks.map((c) => c.key) } })).json();
   const release = released.label.currentRelease.id;
   const print = (await admin.post(`/labels/releases/${release}/print`, { date: null, datePlace: 'Deckel', lot: '1', copies: 1, layout: 'single' })).body.id;
   ids = [p.id, consent.id, task.id, folder.id, file.id, view.id, ingredient, labelRecipe, label, release, print].filter(Boolean);

@@ -4,9 +4,9 @@ import { z } from 'zod';
 import { formatDate } from '../../../shared/dates.ts';
 import { blsQuery, blsSearch, BLS_SOURCE, BLS_VERSION, ingredientCreate, ingredientVersionCreate, labelIngredientDetail, labelIngredientList, labelListQuery } from '../../../shared/labels/ingredient.ts';
 import { calculate, printNutrition } from '../../../shared/labels/calc.ts';
-import { PRINT_NOTICE } from '../../../shared/labels/checks.ts';
+import { claimIn, PRINT_NOTICE } from '../../../shared/labels/checks.ts';
 import { dateLine, foodLabelDetail, foodLabelList, labelChecks, labelCreate, labelDraft, labelDraftPatch, labelPrint, labelRelease, labelWithdraw, lotLine, printInfo, releaseDetail, shopText, shopTextResult } from '../../../shared/labels/label.ts';
-import { labelRecipeDetail, labelRecipeList, recipeCalculate, recipeCalculation, recipeCreate, recipePatch, recipeVersionCreate } from '../../../shared/labels/recipe.ts';
+import { labelRecipeDetail, labelRecipeList, recipeCalculate, recipeCalculation, recipeCreate, recipePatch, recipeVersionCreate, recipeVersionDetail, recipeVersionList, recipeVersionQuery } from '../../../shared/labels/recipe.ts';
 import type { UiLang } from '../../../shared/lang.ts';
 import { audit } from '../../audit.ts';
 import { requireActor } from '../../auth/session.ts';
@@ -16,9 +16,9 @@ import { canonicalJson } from '../../haccp/canonical.ts';
 import { assertIfMatch, setETag, versionOf } from '../../http/concurrency.ts';
 import { notFound, Problem, problemText } from '../../http/problem.ts';
 import { searchBls } from '../../labels/bls.ts';
-import { calcItems, evaluateLabel, freezeLabel, ingredientDataOf, insertRecipeVersion, labelsUsing, loadIngredients, loadItems, loadLabels, loadRecipes, loadReleases, recipeDetail, recipesUsing, resolveItems } from '../../labels/store.ts';
+import { calcItems, evaluateLabel, freezeLabel, ingredientDataOf, insertRecipeVersion, labelsUsing, loadIngredients, loadItems, loadLabels, loadRecipes, loadReleases, recipeDetail, recipesUsing, recipeVersion, recipeVersions, releaseStateOf, resolveItems } from '../../labels/store.ts';
 import { msg } from '../../lang/index.ts';
-import { layoutLabel, perSheet, renderLabels } from '../../pdf/label.ts';
+import { layoutLabel, noGlyph, perSheet, renderLabels } from '../../pdf/label.ts';
 import { renderLabelCalculation } from '../../pdf/labelCalculation.ts';
 import { requirePermission, requirePerson } from '../../policy.ts';
 import { orgToday } from '../../tenant.ts';
@@ -172,6 +172,15 @@ export const labelRoutes: FastifyPluginAsyncZod = async (app) => {
     return { ...r, calculation: { ...r.calculation, problems: r.calculation.problems.map((p) => ({ ...p, message: problemText(req.uiLang, p.message) })) } };
   });
 
+  app.get('/labels/recipes/:id/versions', { schema: { tags, summary: 'Fassungen eines Rezepts ohne Zutaten, seitenweise', params: idParam, querystring: recipeVersionQuery, response: { 200: recipeVersionList } } }, async (req) => {
+    const org = allowed(req, 'read').organizationId;
+    if (!(await loadRecipes(db, org, { id: req.params.id })).length) throw notFound('Rezept');
+    return recipeVersions(db, org, req.params.id, req.query.before);
+  });
+
+  app.get('/labels/recipes/:id/versions/:version', { schema: { tags, summary: 'Eine Fassung eines Rezepts mit ihren Zutaten', params: idParam.extend({ version: z.coerce.number().int().min(1).max(1_000_000) }), response: { 200: recipeVersionDetail } } }, async (req) =>
+    recipeVersion(db, allowed(req, 'read').organizationId, req.params.id, req.params.version));
+
   app.patch('/labels/recipes/:id', { schema: { tags, summary: 'Name und Gericht ändern (If-Match)', params: idParam, body: recipePatch, response: { 200: labelRecipeDetail } } }, async (req, reply) => {
     const actor = allowed(req, 'write');
     const org = actor.organizationId;
@@ -221,7 +230,7 @@ export const labelRoutes: FastifyPluginAsyncZod = async (app) => {
         finalWeightG: v.final_weight_g, wasteG: v.waste_g, note: v.note,
         items: items.map((i) => {
           const c = current.find((x) => x.id === i.ingredientId)!;
-          return { ingredientVersionId: c.version_id, amountG: i.amountG, remainingG: c.data.kind === 'volatile' ? i.remainingG : null, quid: i.quid, quidGroup: i.quidGroup };
+          return { ingredientVersionId: c.version_id, amountG: i.amountG, remainingG: c.data.kind === 'volatile' ? i.remainingG : null, quid: i.quid, quidGroup: i.quidGroup, fruit: i.fruit };
         }),
       };
     });
@@ -252,7 +261,7 @@ export const labelRoutes: FastifyPluginAsyncZod = async (app) => {
   }
   const checksIn = (lang: UiLang, e: Awaited<ReturnType<typeof evaluateLabel>>) => ({
     checks: e.checks.map((c) => ({ ...c, message: problemText(lang, c.message) })), summary: e.summary && problemText(lang, e.summary),
-    calculation: { ...e.calculation, problems: e.calculation.problems.map((p) => ({ ...p, message: problemText(lang, p.message) })) }, content: e.content,
+    calculation: { ...e.calculation, problems: e.calculation.problems.map((p) => ({ ...p, message: problemText(lang, p.message) })) }, content: e.content, contentHash: e.contentHash,
   });
 
   app.get('/labels/labels', { schema: { tags, summary: 'Etiketten mit Status', querystring: labelListQuery, response: { 200: foodLabelList } } }, async (req) => {
@@ -330,7 +339,9 @@ export const labelRoutes: FastifyPluginAsyncZod = async (app) => {
       const row = await labelRow(tx, org, id);
       await freezeLabel(tx, org, actor, row, (e) => {
         const confirmed = new Set(req.body.confirmed);
-        const { checks } = checksIn(req.uiLang, e);
+        const { checks, content, contentHash, calculation, summary } = checksIn(req.uiLang, e);
+        // A new recipe version changes neither the ETag of the label nor, always, a hint: the person must see what they release.
+        if (contentHash !== req.body.contentHash) throw new Problem(409, 'content-changed', 'Der Inhalt hat sich geändert.', 'Rezept oder Zutaten sind seit Deiner Ansicht anders. Sieh Dir das Etikett noch einmal an und bestätige die Hinweise neu.', { checks, content, contentHash, calculation, summary });
         if (checks.some((c) => c.severity === 'block')) throw new Problem(409, 'release-blocked', 'Das Etikett lässt sich noch nicht freigeben.', 'Es gibt offene Punkte, die zuerst behoben werden müssen.', { checks });
         if (checks.some((c) => c.severity === 'confirm' && !confirmed.has(c.key))) throw new Problem(409, 'hints-open', 'Bestätige zuerst jeden Hinweis einzeln.', 'Es gibt neue oder geänderte Hinweise.', { checks });
       });
@@ -365,16 +376,21 @@ export const labelRoutes: FastifyPluginAsyncZod = async (app) => {
   async function release(conn: Db, org: string, id: string, lang: UiLang) {
     const r = await releaseRow(conn, org, id);
     const l = await label(conn, org, r.label_id);
+    const state = releaseStateOf(l, r.id);
     const prints = await conn.selectFrom('food_label_print').selectAll().where('organization_id', '=', org).where('release_id', '=', r.id).orderBy('created_at', 'desc').limit(500).execute();
     return {
       release: l.releases.find((x) => x.id === r.id)!, labelId: r.label_id, snapshot: r.snapshot, prints: prints.map(printOut), notice: problemText(lang, PRINT_NOTICE),
-      printable: l.label.currentRelease?.id === r.id && !l.label.archivedAt && ['released', 'changed'].includes(l.label.status),
+      printable: state === 'current', state,
     };
   }
 
   app.get('/labels/releases/:id', { schema: { tags, summary: 'Freigegebener Stand mit Drucken', params: idParam, response: { 200: releaseDetail } } }, async (req) => release(db, allowed(req, 'read').organizationId, req.params.id, req.uiLang));
 
-  app.get('/labels/releases/:id/shop-text', { schema: { tags, summary: 'Text für den Onlineshop, ohne Datum und Los', params: idParam, response: { 200: shopTextResult } } }, async (req) => shopText((await releaseRow(db, allowed(req, 'read').organizationId, req.params.id)).snapshot.content));
+  app.get('/labels/releases/:id/shop-text', { schema: { tags, summary: 'Text für den Onlineshop, ohne Datum und Los', params: idParam, response: { 200: shopTextResult } } }, async (req) => {
+    const org = allowed(req, 'read').organizationId;
+    const r = await releaseRow(db, org, req.params.id);
+    return { state: releaseStateOf(await label(db, org, r.label_id), r.id), ...shopText(r.snapshot.content) };
+  });
 
   app.get('/labels/releases/:id/calculation.pdf', { schema: { tags, summary: 'Rechenblatt zur Freigabe als PDF', params: idParam } }, async (req, reply) => {
     const org = allowed(req, 'read').organizationId;
@@ -394,6 +410,12 @@ export const labelRoutes: FastifyPluginAsyncZod = async (app) => {
       await tx.selectFrom('food_label').select('id').where('id', '=', r.label_id).where('organization_id', '=', org).forUpdate().execute();
       if (!(await release(tx, org, r.id, 'de')).printable) throw new Problem(409, 'not-printable', 'Diese Freigabe lässt sich nicht drucken.', 'Sie ist veraltet, zurückgenommen, ersetzt oder das Etikett ist archiviert. Gib das Etikett neu frei.');
       if (b.date && b.date < (await orgToday(tx, org))) throw invalid('date', 'Das Datum darf nicht in der Vergangenheit liegen.');
+      for (const field of ['datePlace', 'lot'] as const) {
+        const word = claimIn(b[field] ?? '');
+        if (word) throw invalid(field, `„${word}“ ist eine Angabe mit eigenen Regeln, die OpenHACCP nicht prüft. Nimm sie heraus.`);
+        const signs = noGlyph(b[field] ?? '').join(' ');
+        if (signs) throw invalid(field, `Diese Zeichen kann das Etikett nicht drucken: ${signs}`);
+      }
       const { content, draft } = r.snapshot;
       const dateText = dateLine(draft.dateKind, b.date, b.datePlace);
       const { missingMm } = layoutLabel({ content, draft, dateText, lot: b.lot ? lotLine(b.lot) : null });
@@ -425,13 +447,20 @@ export const labelRoutes: FastifyPluginAsyncZod = async (app) => {
     return release(db, org, req.params.id, req.uiLang);
   });
 
-  app.get('/labels/prints/:id.pdf', { schema: { tags, summary: 'Etiketten eines Drucks als PDF, auch für den Nachdruck', params: idParam } }, async (req, reply) => {
+  app.get('/labels/prints/:id.pdf', { schema: { tags, summary: 'Etiketten eines früheren Drucks ansehen; nicht mehr druckbare tragen ein Wasserzeichen', params: idParam } }, async (req, reply) => {
     const org = allowed(req, 'read').organizationId;
     const p = await db.selectFrom('food_label_print').selectAll().where('id', '=', req.params.id).where('organization_id', '=', org).executeTakeFirst();
     if (!p) throw notFound('Druck');
-    const { content, draft } = (await releaseRow(db, org, p.release_id)).snapshot;
+    const r = await releaseRow(db, org, p.release_id);
+    const { content, draft } = r.snapshot;
     const l = layoutLabel({ content, draft, dateText: p.date_text, lot: p.lot ? lotLine(p.lot) : null });
     const demo = config.demoMode || (await orgOf(db, org)).is_demo;
-    return sendPdf(reply, msg(req.uiLang, 'foodLabel.file'), await renderLabels(l, { title: content.name, copies: p.copies, layout: p.layout, watermark: demo ? 'DEMO' : undefined, lang: req.uiLang }));
+    const state = releaseStateOf(await label(db, org, r.label_id), r.id);
+    const [, d, m, y] = /(\d\d)\.(\d\d)\.(\d{4})$/.exec(p.date_text) ?? [];
+    const past = !!y && `${y}-${m}-${d}` < (await orgToday(db, org));
+    // What could not be printed again today says so on every label; the stored print itself stays readable.
+    const mark = state !== 'current' ? msg(req.uiLang, `foodLabel.mark.${state}`) : past ? msg(req.uiLang, 'foodLabel.mark.past') : '';
+    const watermark = [demo && 'DEMO', mark].filter(Boolean).join(' · ');
+    return sendPdf(reply, msg(req.uiLang, 'foodLabel.file'), await renderLabels(l, { title: content.name, copies: p.copies, layout: p.layout, watermark, lang: req.uiLang }));
   });
 };

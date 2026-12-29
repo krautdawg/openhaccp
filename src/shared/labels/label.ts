@@ -102,13 +102,12 @@ export const labelContent = z.object({
 });
 export type LabelContent = z.infer<typeof labelContent>;
 
-export const isFruit = (group: string) => /^fr[uü]cht/i.test(group);
 export const formatNet = (g: number | null) => (g === null ? '' : g >= 1000 ? `${formatG(g / 1000)} kg` : `${formatG(g)} g`);
 export function buildContent(d: LabelDraft, c: Calculation, nutrition: PrintedNutrition): LabelContent {
   return {
     name: d.productName,
     nameAddition: d.nameAddition,
-    shares: c.groups.map((g) => (d.productGroup === 'jam' && isFruit(g.name) ? `hergestellt aus ${formatShare(g.percent)} g Früchten je 100 g` : g.text)),
+    shares: [...(d.productGroup === 'jam' && c.fruitPercent !== null ? [`hergestellt aus ${formatShare(c.fruitPercent)} g Früchten je 100 g`] : []), ...c.groups.map((g) => g.text)],
     origin: d.origin,
     netQuantity: formatNet(d.netQuantityG),
     ingredients: `Zutaten: ${c.list.map((l) => l.text).join(', ')}.`,
@@ -137,8 +136,8 @@ export const nutritionRows = (n: PrintedNutrition): { label: string; value: stri
 
 /** „mindestens haltbar bis 31.03.2027“, or without a date the place where it is stamped. */
 export const dateLine = (kind: LabelDraft['dateKind'], date: string | null, place?: string | null) => `${kind === 'use_by' ? 'zu verbrauchen bis' : 'mindestens haltbar bis'} ${date ? date.split('-').reverse().join('.') : `siehe ${place}`}`;
-/** The lot starts with „L“ unless it already does (§ 1 LKV). */
-export const lotLine = (lot: string) => (/^L/.test(lot) ? lot : `L ${lot}`);
+/** The lot starts with „L“ (§ 1 LKV): „L 3“, „L-3“ and „l12“ already do, „Linz 3“ does not. */
+export const lotLine = (lot: string) => (/^l[\s.:\d-]/i.test(lot) ? `L${lot.slice(1)}` : `L ${lot}`);
 
 /** Text for an online shop (Art. 14): everything but date and lot, allergens in capitals and as `<strong>`. */
 export function shopText(c: LabelContent): { text: string; html: string } {
@@ -159,7 +158,8 @@ export function shopText(c: LabelContent): { text: string; html: string } {
 export const labelCheck = z.object({ key: z.string(), code: z.string(), severity: checkSeverity, field: z.string().nullable(), message: z.string() });
 export type LabelCheck = z.infer<typeof labelCheck>;
 /** `summary` is the sentence to show when nothing is left to block or confirm, otherwise null. */
-export const labelChecks = z.object({ checks: z.array(labelCheck), summary: z.string().nullable(), calculation, content: labelContent });
+export const labelChecks = z.object({ checks: z.array(labelCheck), summary: z.string().nullable(), calculation, content: labelContent, /** Fingerprint of recipe version, ingredient versions, content and checks; the release sends it back. */ contentHash: z.string() });
+export type LabelChecks = z.infer<typeof labelChecks>;
 
 export const labelStatus = z.enum(['draft', 'released', 'changed', 'outdated', 'withdrawn']);
 export type LabelStatus = z.infer<typeof labelStatus>;
@@ -172,7 +172,7 @@ export const foodLabelList = z.array(foodLabel);
 export const foodLabelDetail = z.object({ label: foodLabel, draft: labelDraft, releases: z.array(releaseInfo), newerRules: z.boolean(), newerBls: z.boolean() });
 export type FoodLabelDetail = z.infer<typeof foodLabelDetail>;
 
-export const labelRelease = z.object({ confirmed: z.array(z.string().max(120)).max(500).default([]) });
+export const labelRelease = z.object({ /** `contentHash` of the checks the releasing person has seen. */ contentHash: z.string().length(64), confirmed: z.array(z.string().max(120)).max(500).default([]) });
 export const labelWithdraw = z.object({ reason: z.string().trim().min(1).max(500) });
 
 /** Font sizes in pt; `linear`: the nutrition values stand one after the other because the table did not fit. */
@@ -209,7 +209,10 @@ export const labelPrint = z
 export type LabelPrint = z.input<typeof labelPrint>;
 export const printInfo = z.object({ id: z.uuid(), dateText: z.string(), lot: z.string().nullable(), copies: z.number(), layout: z.enum(['single', 'a4']), printedName: z.string(), createdAt: z.string() });
 export type PrintInfo = z.infer<typeof printInfo>;
+/** Why a release can be printed or not: only `current` can. */
+export const releaseState = z.enum(['current', 'withdrawn', 'replaced', 'outdated', 'archived']);
+export type ReleaseState = z.infer<typeof releaseState>;
 /** `printable`: the latest release, not withdrawn, not outdated, label not archived. `notice` belongs beside the print button. */
-export const releaseDetail = z.object({ release: releaseInfo, labelId: z.uuid(), printable: z.boolean(), notice: z.string(), snapshot: labelSnapshot, prints: z.array(printInfo) });
+export const releaseDetail = z.object({ release: releaseInfo, labelId: z.uuid(), printable: z.boolean(), state: releaseState, notice: z.string(), snapshot: labelSnapshot, prints: z.array(printInfo) });
 export type ReleaseDetail = z.infer<typeof releaseDetail>;
-export const shopTextResult = z.object({ text: z.string(), html: z.string() });
+export const shopTextResult = z.object({ state: releaseState, text: z.string(), html: z.string() });

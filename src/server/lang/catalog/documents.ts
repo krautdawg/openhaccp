@@ -408,6 +408,11 @@ const de = {
   // Food labels
   'foodLabel.ruler': 'Kontrolle: Diese Strecke ist 50 mm lang. Beim Drucken 100 % einstellen.',
   'foodLabel.draftMark': 'ENTWURF',
+  'foodLabel.mark.withdrawn': 'ZURÜCKGEZOGEN',
+  'foodLabel.mark.replaced': 'ERSETZT',
+  'foodLabel.mark.outdated': 'VERALTET',
+  'foodLabel.mark.archived': 'ARCHIVIERT',
+  'foodLabel.mark.past': 'DATUM VORBEI',
   'foodLabel.file': 'Etikett',
   'foodLabel.calc.file': 'Rechenblatt',
   'foodLabel.calc.title': 'Rechenblatt zum Etikett',
@@ -860,6 +865,11 @@ const en: Record<keyof typeof de, string> = {
   // Food labels
   'foodLabel.ruler': 'Check: this line is 50 mm long. Print at 100 %.',
   'foodLabel.draftMark': 'DRAFT',
+  'foodLabel.mark.withdrawn': 'WITHDRAWN',
+  'foodLabel.mark.replaced': 'REPLACED',
+  'foodLabel.mark.outdated': 'OUTDATED',
+  'foodLabel.mark.archived': 'ARCHIVED',
+  'foodLabel.mark.past': 'DATE PASSED',
   'foodLabel.file': 'Label',
   'foodLabel.calc.file': 'Calculation',
   'foodLabel.calc.title': 'Label calculation',

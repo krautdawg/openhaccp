@@ -2,7 +2,7 @@ import { NUTRIENTS, plainText, type IngredientData, type Nutrient, type Nutrient
 import type { Calculation, PrintedNutrition } from './recipe.ts';
 
 /** Version of the rules in this file and in checks.ts, stored with every release. Raise it when a result can change. */
-export const RULES_VERSION = '2026-12-29';
+export const RULES_VERSION = '2026-12-30';
 
 export interface CalcItem {
   ingredientId: string;
@@ -13,6 +13,8 @@ export interface CalcItem {
   remainingG?: number | null;
   quid?: boolean;
   quidGroup?: string | null;
+  /** Counts as fruit in „hergestellt aus … g Früchten je 100 g“. */
+  fruit?: boolean;
 }
 
 /** Annex XIV of Regulation (EU) 1169/2011. Polyols are part of the carbohydrates and have their own factor. */
@@ -37,6 +39,12 @@ const num = (d: IngredientData, k: Nutrient) => valueOf(d, k).amount ?? 0;
 
 /** Text in the ingredient list, with allergen marks. */
 const labelOf = (d: IngredientData) => (d.kind === 'additive' && !(d.additiveClass === 'modifizierte Stärke' && /modifizierte/i.test(d.labelText)) ? `${d.additiveClass}: ${d.labelText}` : d.labelText);
+
+/** Same ingredient or same text in several rows: one entry of the list. */
+const sameEntry = (a: Pick<CalcItem, 'ingredientId' | 'data'>, b: Pick<CalcItem, 'ingredientId' | 'data'>) => a.data.kind === b.data.kind && (a.ingredientId === b.ingredientId || (labelOf(a.data) === labelOf(b.data) && a.data.subText === b.data.subText));
+/** Rows whose group differs from an earlier row of the same entry: an entry can only count in one group. */
+export const groupConflicts = (items: Pick<CalcItem, 'ingredientId' | 'data' | 'quidGroup'>[]) =>
+  items.flatMap((i, n) => (i.quidGroup && items.slice(0, n).some((b) => b.quidGroup && b.quidGroup !== i.quidGroup && sameEntry(b, i)) ? [n] : []));
 
 /** Whole percent from 10 on, else one decimal (also for „x g je 100 g“). */
 export const formatShare = (v: number) => (round(v, 1) >= 10 ? de(v, 0) : de(v, 1));
@@ -66,15 +74,15 @@ export function calculate(items: CalcItem[], finalWeightG: number, wasteG = 0, o
   const per100 = zeros();
   for (const k of NUTRIENTS) per100[k] = (sum[k] / effective) * 100;
 
-  // Same ingredient or same text in several rows: one entry of the list.
-  const merged: { text: string; name: string; kind: string; sub?: string; ids: Set<string>; weight: number; quid: boolean; group: string | null; items: number[] }[] = [];
+  const merged: { text: string; name: string; kind: string; sub?: string; rows: CalcItem[]; weight: number; quid: boolean; fruit: boolean; group: string | null; items: number[] }[] = [];
   items.forEach((i, item) => {
     const text = labelOf(i.data);
-    const same = merged.find((m) => m.kind === i.data.kind && (m.ids.has(i.ingredientId) || (m.text === text && m.sub === i.data.subText)));
-    if (!same) return void merged.push({ text, name: plainText(i.data.labelText), kind: i.data.kind, sub: i.data.subText, ids: new Set([i.ingredientId]), weight: counted(i), quid: !!i.quid, group: i.quidGroup ?? null, items: [item] });
-    same.ids.add(i.ingredientId);
+    const same = merged.find((m) => m.rows.some((r) => sameEntry(r, i)));
+    if (!same) return void merged.push({ text, name: plainText(i.data.labelText), kind: i.data.kind, sub: i.data.subText, rows: [i], weight: counted(i), quid: !!i.quid, fruit: !!i.fruit, group: i.quidGroup ?? null, items: [item] });
+    same.rows.push(i);
     same.weight += counted(i);
     same.quid ||= !!i.quid;
+    same.fruit ||= !!i.fruit;
     same.group ??= i.quidGroup ?? null;
     same.items.push(item);
   });
@@ -91,16 +99,20 @@ export function calculate(items: CalcItem[], finalWeightG: number, wasteG = 0, o
   const percent = (g: number) => (g / effective) * 100;
   const grams = merged.filter((m) => m.quid || m.group).reduce((s, m) => s + percent(m.weight), 0) > 100 + EPS;
   const share = (p: number) => (grams ? `${formatShare(p)} g je 100 g Enderzeugnis` : `${formatShare(p)} %`);
-  const list = ordered.map((m) => ({ text: `${m.text}${m.quid ? ` (${share(percent(m.weight))})` : ''}${m.sub ? ` (${m.sub})` : ''}`, name: m.name, weightG: m.weight, percent: percent(m.weight), quid: m.quid || !!m.group, items: m.items }));
+  const list = ordered.map((m) => ({ text: `${m.text}${m.quid ? ` (${share(percent(m.weight))})` : ''}${m.sub ? ` (${m.sub})` : ''}`, name: m.name, weightG: m.weight, percent: percent(m.weight), quid: m.quid || !!m.group || m.fruit, items: m.items }));
   const groupNames = [...new Set(merged.map((m) => m.group).filter((g): g is string => !!g))];
   const groups = groupNames.map((name) => {
     const p = percent(merged.filter((m) => m.group === name).reduce((s, m) => s + m.weight, 0));
     return { name, percent: p, text: `${name} ${share(p)}` };
   });
 
+  const fruit = merged.filter((m) => m.fruit);
+  const fruitPercent = fruit.length ? percent(fruit.reduce((s, m) => s + m.weight, 0)) : null;
+
   // 7. Impossible
   const problems: Calculation['problems'] = [];
   const problem = (code: string, message: string) => problems.push({ code, message });
+  if (groupConflicts(items).length) problem('group-conflict', 'Dieselbe Zutat steht in zwei verschiedenen gemeinsamen Mengenangaben. Gib allen ihren Zeilen dieselbe.');
   if (effective > input * 1.01 + EPS) problem('final-weight-high', `Das Fertiggewicht von ${formatG(effective)} g ist größer als die Einwaage von ${formatG(input)} g. Wieg das fertige Produkt noch einmal.`);
   const solids = per100.fat + per100.carbs + per100.protein + per100.fibre + per100.salt;
   if (solids > 100.5 + EPS) problem('final-weight-low', `Das Fertiggewicht ist zu klein: Fett, Kohlenhydrate, Eiweiß, Ballaststoffe und Salz ergäben zusammen ${de(solids, 0)} g je 100 g.`);
@@ -122,7 +134,7 @@ export function calculate(items: CalcItem[], finalWeightG: number, wasteG = 0, o
     ? `Das Fertiggewicht ist zu klein: Es fehlen ${formatG(loss)} g, die Zutaten können aber höchstens ${de(water, 0)} g Wasser verlieren. Der Wassergehalt ist unbekannt bei: ${unknown.join(', ')}.`
     : `Das Fertiggewicht ist zu klein: Es fehlen ${formatG(loss)} g, die Zutaten enthalten aber nur ${de(water, 0)} g Wasser.`);
 
-  return { inputG: input, effectiveG: effective, per100, energyKj: energy(per100, KJ, 10), energyKcal: energy(per100, KCAL, 2.4), gaps, rows, list, groups, problems };
+  return { inputG: input, effectiveG: effective, per100, energyKj: energy(per100, KJ, 10), energyKcal: energy(per100, KCAL, 2.4), gaps, rows, list, groups, fruitPercent, problems };
 }
 
 /** A nutrient that is 0 although a row only has traces or lies below a limit prints „< …“ instead of „0 g“. */

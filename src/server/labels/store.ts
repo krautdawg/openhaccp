@@ -3,16 +3,16 @@ import { sql, type SqlBool } from 'kysely';
 import type { z } from 'zod';
 import { ALLERGENS } from '../../shared/haccp/labels.ts';
 import { BLS_VERSION, NUTRIENTS, type IngredientData, type ingredientVersionCreate, type LabelIngredientDetail } from '../../shared/labels/ingredient.ts';
-import { calculate, printNutrition, RULES_VERSION } from '../../shared/labels/calc.ts';
+import { calculate, groupConflicts, printNutrition, RULES_VERSION } from '../../shared/labels/calc.ts';
 import { NO_OPEN_POINTS, runChecks } from '../../shared/labels/checks.ts';
-import { buildContent, dateLine, labelDraft, lotLine, type FoodLabelDetail, type LabelCheck, type LabelSnapshot, type LabelStatus } from '../../shared/labels/label.ts';
-import type { LabelRecipeDetail, RecipeItem, recipeVersionCreate } from '../../shared/labels/recipe.ts';
+import { buildContent, dateLine, labelDraft, lotLine, type FoodLabelDetail, type LabelCheck, type LabelSnapshot, type LabelStatus, type ReleaseState } from '../../shared/labels/label.ts';
+import { VERSION_PAGE, type LabelRecipeDetail, type RecipeItem, type recipeVersionCreate } from '../../shared/labels/recipe.ts';
 import { audit } from '../audit.ts';
 import type { Db } from '../db.ts';
 import { canonicalJson } from '../haccp/canonical.ts';
 import { versionOf } from '../http/concurrency.ts';
 import { notFound, Problem } from '../http/problem.ts';
-import { layoutLabel } from '../pdf/label.ts';
+import { layoutLabel, noGlyph } from '../pdf/label.ts';
 import type { Actor } from '../policy.ts';
 import { orgToday } from '../tenant.ts';
 import { blsFoods } from './bls.ts';
@@ -38,6 +38,7 @@ export function ingredientDataOf(b: z.output<typeof ingredientVersionCreate>): I
     ...(b.subText ? { subText: b.subText } : {}),
     ...(b.additiveClass ? { additiveClass: b.additiveClass } : {}),
     source: food ? { type: 'bls', code: food.code, blsVersion: BLS_VERSION, name: food.name, energyKj: food.energyKj } : (b.source as Extract<IngredientData['source'], { type: 'spec' }>),
+    ...(b.exceptions?.length ? { exceptions: b.exceptions } : {}),
     allergens: Object.fromEntries(ALLERGENS.map((k) => [k, b.allergens[k].contains ? { contains: true, ...(b.allergens[k].names?.length ? { names: b.allergens[k].names } : {}) } : { contains: false }])) as IngredientData['allergens'],
   };
 }
@@ -77,11 +78,11 @@ export async function loadItems(conn: Db, org: string, recipeVersionIds: string[
   const rows = await conn.selectFrom('label_recipe_item as i')
     .innerJoin('label_ingredient_version as v', 'v.id', 'i.ingredient_version_id')
     .innerJoin('label_ingredient as g', 'g.id', 'v.ingredient_id')
-    .select(['i.recipe_version_id', 'i.ingredient_version_id', 'i.amount_g', 'i.remaining_g', 'i.quid', 'i.quid_group', 'v.version', 'v.data', 'g.id as ingredient_id', 'g.name', 'g.current_version'])
+    .select(['i.recipe_version_id', 'i.ingredient_version_id', 'i.amount_g', 'i.remaining_g', 'i.quid', 'i.quid_group', 'i.fruit', 'v.version', 'v.data', 'g.id as ingredient_id', 'g.name', 'g.current_version'])
     .where('i.organization_id', '=', org).where('i.recipe_version_id', 'in', recipeVersionIds.length ? recipeVersionIds : [NONE])
     .orderBy('i.position').execute();
   const out = new Map<string, RecipeItem[]>(recipeVersionIds.map((id) => [id, []]));
-  for (const r of rows) out.get(r.recipe_version_id)!.push({ ingredientId: r.ingredient_id, ingredientVersionId: r.ingredient_version_id, ingredientName: r.name, ingredientVersion: r.version, outdated: r.version !== r.current_version, data: r.data, amountG: r.amount_g, remainingG: r.remaining_g, quid: r.quid, quidGroup: r.quid_group });
+  for (const r of rows) out.get(r.recipe_version_id)!.push({ ingredientId: r.ingredient_id, ingredientVersionId: r.ingredient_version_id, ingredientName: r.name, ingredientVersion: r.version, outdated: r.version !== r.current_version, data: r.data, amountG: r.amount_g, remainingG: r.remaining_g, quid: r.quid, quidGroup: r.quid_group, fruit: r.fruit });
   return out;
 }
 
@@ -109,19 +110,32 @@ export async function loadRecipes(conn: Db, org: string, f: Filter) {
 export const labelsUsing = async (conn: Db, org: string, recipeId: string) =>
   (await conn.selectFrom('food_label').select(['id', 'draft']).where('organization_id', '=', org).where('recipe_id', '=', recipeId).where('archived_at', 'is', null).orderBy('created_at').execute()).map((l) => ({ id: l.id, productName: l.draft.productName }));
 
+const versionRows = (conn: Db, org: string, recipeId: string) =>
+  conn.selectFrom('label_recipe_version as v').leftJoin('app_user as u', 'u.id', 'v.created_by').selectAll('v').select('u.name as creator').where('v.organization_id', '=', org).where('v.recipe_id', '=', recipeId);
+const versionOut = (v: Awaited<ReturnType<ReturnType<typeof versionRows>['execute']>>[number]) => ({ id: v.id, version: v.version, finalWeightG: v.final_weight_g, wasteG: v.waste_g, note: v.note, createdBy: v.creator, createdAt: v.created_at.toISOString() });
+
+/** One page of versions without their rows, newest first. */
+export async function recipeVersions(conn: Db, org: string, recipeId: string, before?: number) {
+  let q = versionRows(conn, org, recipeId);
+  if (before !== undefined) q = q.where('v.version', '<', before);
+  return (await q.orderBy('v.version', 'desc').limit(VERSION_PAGE).execute()).map(versionOut);
+}
+/** One version with its rows and their ingredients. */
+export async function recipeVersion(conn: Db, org: string, recipeId: string, version: number) {
+  const v = await versionRows(conn, org, recipeId).where('v.version', '=', version).executeTakeFirst();
+  if (!v) throw notFound('Fassung');
+  return { ...versionOut(v), items: (await loadItems(conn, org, [v.id])).get(v.id)! };
+}
+
 export async function recipeDetail(conn: Db, org: string, id: string): Promise<LabelRecipeDetail> {
   const r = (await loadRecipes(conn, org, { id }))[0];
   if (!r) throw notFound('Rezept');
-  const versions = await conn.selectFrom('label_recipe_version as v').leftJoin('app_user as u', 'u.id', 'v.created_by').selectAll('v').select('u.name as creator').where('v.organization_id', '=', org).where('v.recipe_id', '=', id).orderBy('v.version', 'desc').execute();
-  const items = await loadItems(conn, org, versions.map((v) => v.id));
-  const calculation = calculate(calcItems(items.get(versions[0]!.id)!), versions[0]!.final_weight_g, versions[0]!.waste_g);
-  return {
-    recipe: r.recipe,
-    versions: versions.map((v) => ({ id: v.id, version: v.version, finalWeightG: v.final_weight_g, wasteG: v.waste_g, note: v.note, createdBy: v.creator, createdAt: v.created_at.toISOString(), items: items.get(v.id)! })),
-    calculation, nutrition: printNutrition(calculation, true), usedIn: await labelsUsing(conn, org, id),
-  };
+  const current = await recipeVersion(conn, org, id, r.recipe.currentVersion);
+  const calculation = calculate(calcItems(current.items), current.finalWeightG, current.wasteG);
+  return { recipe: r.recipe, current, versions: await recipeVersions(conn, org, id), calculation, nutrition: printNutrition(calculation, true), usedIn: await labelsUsing(conn, org, id) };
 }
 
+const MAX_LIST_TEXT = 10_000;
 type RecipeBody = z.output<typeof recipeVersionCreate>;
 /** The rows of a recipe body with their ingredients; refuses foreign, archived and incomplete ones. Locks the ingredients. */
 export async function resolveItems(tx: Db, org: string, b: Pick<RecipeBody, 'items'>, lock = true): Promise<RecipeItem[]> {
@@ -130,21 +144,28 @@ export async function resolveItems(tx: Db, org: string, b: Pick<RecipeBody, 'ite
     .where('g.organization_id', '=', org).where('v.id', 'in', b.items.map((i) => i.ingredientVersionId)).orderBy('g.id');
   if (lock) q = q.forShare('g');
   const found = new Map((await q.execute()).map((r) => [r.version_id, r]));
-  return b.items.map((i, n) => {
+  const items = b.items.map((i, n) => {
     const r = found.get(i.ingredientVersionId);
     if (!r) throw invalid(`items.${n}.ingredientVersionId`, 'Diese Zutat gibt es nicht.');
     const name = r.name;
     if (r.archived_at) throw invalid(`items.${n}.ingredientVersionId`, `Die Zutat „${name}“ ist archiviert.`);
     if (r.data.kind === 'volatile' && i.remainingG == null) throw invalid(`items.${n}.remainingG`, `„${name}“ verdunstet. Gib an, wie viel im fertigen Produkt übrig bleibt.`);
     if (r.data.kind !== 'volatile' && i.remainingG != null) throw invalid(`items.${n}.remainingG`, `„${name}“ ist nicht als flüchtig angelegt. Eine Restmenge gibt es nur dort.`);
-    return { ingredientId: r.id, ingredientVersionId: r.version_id, ingredientName: r.name, ingredientVersion: r.version, outdated: r.version !== r.current_version, data: r.data, amountG: i.amountG, remainingG: i.remainingG ?? null, quid: i.quid, quidGroup: i.quidGroup ?? null };
+    return { ingredientId: r.id, ingredientVersionId: r.version_id, ingredientName: r.name, ingredientVersion: r.version, outdated: r.version !== r.current_version, data: r.data, amountG: i.amountG, remainingG: i.remainingG ?? null, quid: i.quid, quidGroup: i.quidGroup ?? null, fruit: i.fruit };
   });
+  const [twice] = groupConflicts(items);
+  if (twice !== undefined) throw invalid(`items.${twice}.quidGroup`, 'Dieselbe Zutat steht schon in einer anderen gemeinsamen Mengenangabe. Gib allen ihren Zeilen dieselbe.');
+  // The ingredient list of a label; a real one has some hundred characters, and layout time grows with it.
+  const length = items.reduce((s, i) => s + i.data.labelText.length + (i.data.subText?.length ?? 0), 0);
+  const max = MAX_LIST_TEXT.toLocaleString('de-DE');
+  if (length > MAX_LIST_TEXT) throw invalid('items', `Die Texte der Zutaten sind zusammen zu lang für ein Etikett. Höchstens ${max} Zeichen gehen.`);
+  return items;
 }
 
 export async function insertRecipeVersion(tx: Db, org: string, userId: string | null, recipeId: string, version: number, b: RecipeBody) {
   const items = await resolveItems(tx, org, b);
   const v = await tx.insertInto('label_recipe_version').values({ organization_id: org, recipe_id: recipeId, version, final_weight_g: b.finalWeightG, waste_g: b.wasteG, note: b.note || null, created_by: userId }).returning('id').executeTakeFirstOrThrow();
-  await tx.insertInto('label_recipe_item').values(items.map((i, position) => ({ organization_id: org, recipe_version_id: v.id, ingredient_version_id: i.ingredientVersionId, position, amount_g: i.amountG, remaining_g: i.remainingG, quid: i.quid, quid_group: i.quidGroup }))).execute();
+  await tx.insertInto('label_recipe_item').values(items.map((i, position) => ({ organization_id: org, recipe_version_id: v.id, ingredient_version_id: i.ingredientVersionId, position, amount_g: i.amountG, remaining_g: i.remainingG, quid: i.quid, quid_group: i.quidGroup, fruit: i.fruit }))).execute();
 }
 
 /** A released label is outdated when its recipe or one of its ingredients has a newer version. */
@@ -182,6 +203,14 @@ export async function loadLabels(conn: Db, org: string, f: Filter): Promise<Food
   });
 }
 
+/** What became of a release. Only `current` can be printed; the others put their word on every label of an old print. */
+export function releaseStateOf(l: FoodLabelDetail, id: string): ReleaseState {
+  if (l.releases.find((r) => r.id === id)?.withdrawal) return 'withdrawn';
+  if (l.label.currentRelease?.id !== id) return 'replaced';
+  if (l.label.status === 'outdated') return 'outdated';
+  return l.label.archivedAt ? 'archived' : 'current';
+}
+
 /** Stands in for date and lot before they are known: as wide as a real print. */
 export const sampleDate = (kind: 'best_before' | 'use_by') => dateLine(kind, '2028-08-28');
 export const SAMPLE_LOT = lotLine('00000000');
@@ -198,9 +227,11 @@ export async function evaluateLabel(conn: Db, org: string, label: { recipe_id: s
   const dish = r.recipe.dishId
     ? await conn.selectFrom('dish_version').select('allergens').where('organization_id', '=', org).where('dish_id', '=', r.recipe.dishId).where('valid_from', '<=', await orgToday(conn, org)).orderBy('version', 'desc').limit(1).executeTakeFirst()
     : undefined;
-  const checks: LabelCheck[] = runChecks({ draft, items: calcItems(items), calculation, missingMm: layout.missingMm, dish: dish?.allergens ?? null })
+  const checks: LabelCheck[] = runChecks({ draft, items: calcItems(items), calculation, missingMm: layout.missingMm, dish: dish?.allergens ?? null, noGlyph })
     .map((c) => ({ ...c, key: `${c.code}-${createHash('sha256').update(c.message).digest('hex').slice(0, 16)}` }));
-  return { draft, recipe: r.recipe, version: v, items, calculation, content, layout, checks, summary: checks.some((c) => c.severity !== 'info') ? null : NO_OPEN_POINTS };
+  // In German and with ids: the same whatever language the page was read in.
+  const contentHash = createHash('sha256').update(canonicalJson({ recipe: v.id, ingredients: items.map((i) => i.ingredientVersionId), content, checks })).digest('hex');
+  return { draft, recipe: r.recipe, version: v, items, calculation, content, contentHash, layout, checks, summary: checks.some((c) => c.severity !== 'info') ? null : NO_OPEN_POINTS };
 }
 
 export type Evaluation = Awaited<ReturnType<typeof evaluateLabel>>;

@@ -12,6 +12,7 @@ import { client, enrollTotp, reset, testApp } from '../helpers.ts';
 const ctx = await testApp();
 afterAll(() => ctx.close());
 
+const HASH = '0'.repeat(64);
 const NONE = '01a00000-0000-7000-8000-000000000000';
 /** An amount that appears nowhere else: it must not reach audit rows or webhooks. */
 const SECRET_G = 417.731;
@@ -41,9 +42,13 @@ async function addAll<T extends Record<string, unknown>>(of: T) {
   }
   return [versions, ids] as [Record<keyof T, string>, Record<keyof T, string>];
 }
-const confirmed = async (id: string) => ((await get(`/labels/labels/${id}/checks`)).body.checks as LabelCheck[]).filter((c) => c.severity === 'confirm').map((c) => c.key);
+/** What the person has in front of them: the hash of the content and a tick on every hint. */
+const seen = async (id: string) => {
+  const { checks, contentHash } = (await get(`/labels/labels/${id}/checks`)).body as { checks: LabelCheck[]; contentHash: string };
+  return { contentHash, confirmed: checks.filter((c) => c.severity === 'confirm').map((c) => c.key) };
+};
 async function release(id: string) {
-  const r = await post(`/labels/labels/${id}/release`, { confirmed: await confirmed(id) });
+  const r = await post(`/labels/labels/${id}/release`, await seen(id));
   expect(r.status, JSON.stringify(r.body)).toBe(201);
   return r.body.label.currentRelease.id as string;
 }
@@ -75,7 +80,7 @@ describe('from ingredient to print', () => {
   });
 
   it('releases only after each hint was confirmed, then prints and reprints', async () => {
-    const open = await post(`/labels/labels/${label}/release`, { confirmed: [] });
+    const open = await post(`/labels/labels/${label}/release`, { ...(await seen(label)), confirmed: [] });
     expect(open.status).toBe(409);
     expect(open.body.type).toContain('hints-open');
     expect(open.body.checks.length).toBeGreaterThan(0);
@@ -145,7 +150,7 @@ describe('versions and status', () => {
     expect((await get(`/labels/labels/${l}`)).body.label.status).toBe('outdated');
     expect((await get('/overview/counts')).body.outdatedLabels).toBe(1);
     expect((await post(`/labels/releases/${first}/print`, print)).body.type).toContain('not-printable');
-    const blocked = await post(`/labels/labels/${l}/release`, { confirmed: await confirmed(l) });
+    const blocked = await post(`/labels/labels/${l}/release`, await seen(l));
     expect(blocked.body.type).toContain('release-blocked');
     // The frozen release did not move.
     expect((await get(`/labels/releases/${first}`)).body.snapshot).toEqual(before.body.snapshot);
@@ -217,7 +222,7 @@ describe('concurrency', () => {
     const writes: ['POST' | 'PATCH', string, unknown][] = [
       ['POST', `/labels/ingredients/${breadId.flour}/versions`, flour], ['POST', `/labels/ingredients/${breadId.flour}/archive`, {}],
       ['PATCH', `/labels/recipes/${recipe}`, { name: 'Neu' }], ['POST', `/labels/recipes/${recipe}/versions`, breadRecipe(bread)], ['POST', `/labels/recipes/${recipe}/refresh`, {}], ['POST', `/labels/recipes/${recipe}/archive`, {}],
-      ['PATCH', `/labels/labels/${label}`, { usage: 'x' }], ['POST', `/labels/labels/${label}/release`, { confirmed: [] }], ['POST', `/labels/labels/${label}/archive`, {}],
+      ['PATCH', `/labels/labels/${label}`, { usage: 'x' }], ['POST', `/labels/labels/${label}/release`, { contentHash: HASH }], ['POST', `/labels/labels/${label}/archive`, {}],
     ];
     for (const [method, url, body] of writes) {
       expect((await send('owner', method, url, body, null)).status, url).toBe(428);
@@ -237,8 +242,8 @@ const routes = async (): Promise<['GET' | 'POST' | 'PATCH', string, unknown, 're
   const g = breadId.flour;
   return [
     ['GET', `/labels/ingredients/${g}`, null, 'read'], ['POST', `/labels/ingredients/${g}/versions`, flour, 'write'], ['POST', `/labels/ingredients/${g}/archive`, {}, 'write'],
-    ['GET', `/labels/recipes/${recipe}`, null, 'read'], ['PATCH', `/labels/recipes/${recipe}`, { name: 'X' }, 'write'], ['POST', `/labels/recipes/${recipe}/versions`, breadRecipe(bread), 'write'], ['POST', `/labels/recipes/${recipe}/refresh`, {}, 'write'], ['POST', `/labels/recipes/${recipe}/archive`, {}, 'write'],
-    ['GET', `/labels/labels/${label}`, null, 'read'], ['PATCH', `/labels/labels/${label}`, { usage: 'X' }, 'write'], ['GET', `/labels/labels/${label}/checks`, null, 'read'], ['GET', `/labels/labels/${label}/preview.pdf`, null, 'read'], ['POST', `/labels/labels/${label}/release`, {}, 'write'], ['POST', `/labels/labels/${label}/archive`, {}, 'write'],
+    ['GET', `/labels/recipes/${recipe}`, null, 'read'], ['GET', `/labels/recipes/${recipe}/versions`, null, 'read'], ['GET', `/labels/recipes/${recipe}/versions/1`, null, 'read'], ['PATCH', `/labels/recipes/${recipe}`, { name: 'X' }, 'write'], ['POST', `/labels/recipes/${recipe}/versions`, breadRecipe(bread), 'write'], ['POST', `/labels/recipes/${recipe}/refresh`, {}, 'write'], ['POST', `/labels/recipes/${recipe}/archive`, {}, 'write'],
+    ['GET', `/labels/labels/${label}`, null, 'read'], ['PATCH', `/labels/labels/${label}`, { usage: 'X' }, 'write'], ['GET', `/labels/labels/${label}/checks`, null, 'read'], ['GET', `/labels/labels/${label}/preview.pdf`, null, 'read'], ['POST', `/labels/labels/${label}/release`, { contentHash: HASH }, 'write'], ['POST', `/labels/labels/${label}/archive`, {}, 'write'],
     ['GET', `/labels/releases/${rel}`, null, 'read'], ['GET', `/labels/releases/${rel}/shop-text`, null, 'read'], ['GET', `/labels/releases/${rel}/calculation.pdf`, null, 'read'], ['POST', `/labels/releases/${rel}/print`, print, 'write'], ['POST', `/labels/releases/${rel}/withdraw`, { reason: 'x' }, 'write'],
     ['GET', `/labels/prints/${pr}.pdf`, null, 'read'],
   ];
@@ -264,7 +269,7 @@ describe('rights', () => {
     const agent = client(ctx.app, { token: t.body.token });
     const rel = (await get(`/labels/labels/${label}`)).body.label.currentRelease.id;
     const { name: _, ...flour } = BREAD.flour;
-    for (const [url, body] of [['/labels/ingredients', BREAD.flour], [`/labels/ingredients/${breadId.flour}/versions`, flour], [`/labels/labels/${label}/release`, {}], [`/labels/releases/${rel}/print`, print], [`/labels/releases/${rel}/withdraw`, { reason: 'x' }]] as const) {
+    for (const [url, body] of [['/labels/ingredients', BREAD.flour], [`/labels/ingredients/${breadId.flour}/versions`, flour], [`/labels/labels/${label}/release`, { contentHash: HASH }], [`/labels/releases/${rel}/print`, print], [`/labels/releases/${rel}/withdraw`, { reason: 'x' }]] as const) {
       const r = await agent.post(url, body);
       expect([url, r.status]).toEqual([url, 403]);
       expect(r.body.type).toContain('person-required');

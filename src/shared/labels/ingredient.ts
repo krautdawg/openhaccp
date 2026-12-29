@@ -66,6 +66,10 @@ export function allergenNeeds(k: AllergenKey, a: { contains: boolean; names?: st
 /** Every word that names an allergen of Annex II, so that a tap on „Weizenmehl“ can highlight „Weizen“ alone. */
 export const ALLERGEN_WORDS: RegExp[] = [...Object.values(ALLERGEN_NAMES.gluten), ...Object.values(ALLERGEN_NAMES.nuts)].flatMap((n) => [...n.words] as RegExp[]).concat(Object.values(GROUP_WORDS));
 
+/** Words that name the group even where they usually mean something else: „Buchweizen“, „Kokosmilch“, „Muskatnuss“ need a deliberate exception. */
+const BROAD: Partial<Record<AllergenKey, RegExp[]>> = { gluten: [/weizen/i], nuts: [/(?<!erd|ge)n[uü]ss/i], milk: [/milch(?!säure)/i], fish: [/fisch/i] };
+const wordsOf = (k: AllergenKey): RegExp[] => [...(namesOf(k) ? Object.values(namesOf(k)!).flatMap((n) => n.words) : [GROUP_WORDS[k as keyof typeof GROUP_WORDS]]), ...(BROAD[k] ?? [])];
+
 export interface TextRun { text: string; bold: boolean }
 /** `[[Weizen]]mehl` → bold „Weizen“, plain „mehl“. */
 export function parseMarks(s: string): TextRun[] {
@@ -76,6 +80,34 @@ export const plainText = (s: string) => parseMarks(s).map((r) => r.text).join(''
 /** Lower case, umlauts and ß folded, plural endings cut: „Haselnüsse“ and „Haselnussbrot“ share „haselnuss“. */
 export const fold = (s: string) => s.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/\p{M}/gu, '');
 export const stem = (word: string) => fold(word).replace(/(?<=\w{4})(en|e|n)$/, '');
+
+/** A word that names an allergen but does not mean one in this ingredient: „Kokosmilch“ for milk. */
+const allergenException = z.object({ allergen: z.enum(ALLERGENS), word: z.string().trim().min(1).max(100) });
+export interface UnmarkedAllergen { field: 'labelText' | 'subText'; allergen: AllergenKey; /** The whole word of the text. */ word: string; excepted: boolean }
+/**
+ * Every word of the label text that names an allergen of Annex II and is not highlighted, each word once per group.
+ * The form, the schema and the checks of a release all use this function.
+ */
+export function unmarkedAllergens(d: { labelText: string; subText?: string; exceptions?: { allergen: AllergenKey; word: string }[] }): UnmarkedAllergen[] {
+  const out: UnmarkedAllergen[] = [];
+  for (const field of ['labelText', 'subText'] as const) {
+    const runs = parseMarks(d[field] ?? '');
+    const plain = runs.map((r) => r.text).join('');
+    let at = 0;
+    const bold = runs.map((r) => ({ ...r, from: at, to: (at += r.text.length) })).filter((r) => r.bold);
+    for (const allergen of ALLERGENS) {
+      const words = wordsOf(allergen);
+      for (const re of words) for (const m of plain.matchAll(new RegExp(re.source, `${re.flags}g`))) {
+        const to = m.index + m[0].length;
+        if (bold.some((b) => b.from < to && b.to > m.index && words.some((w) => w.test(b.text)))) continue;
+        const word = /[\p{L}\p{N}-]*$/u.exec(plain.slice(0, m.index))![0] + /^[\p{L}\p{N}-]*/u.exec(plain.slice(m.index))![0];
+        const same = (w: string) => w.toLowerCase() === word.toLowerCase();
+        if (!out.some((o) => o.allergen === allergen && same(o.word))) out.push({ field, allergen, word, excepted: (d.exceptions ?? []).some((e) => e.allergen === allergen && same(e.word)) });
+      }
+    }
+  }
+  return out;
+}
 
 const text = (max: number) => z.string().trim().max(max);
 const amount = z.number().min(0).max(100);
@@ -102,6 +134,7 @@ export const ingredientData = z.object({
   ]),
   values: byNutrient(nutrientValue),
   allergens: ingredientAllergens,
+  exceptions: z.array(allergenException).optional(),
 });
 export type IngredientData = z.infer<typeof ingredientData>;
 
@@ -119,6 +152,8 @@ export const ingredientVersionCreate = z
     /** With a BLS source only the values that replace BLS values (each with a note); otherwise the values of the data sheet. */
     values: z.object(Object.fromEntries(NUTRIENTS.map((k) => [k, enteredValue.optional()])) as Record<Nutrient, z.ZodOptional<typeof enteredValue>>).default({}),
     allergens: ingredientAllergens,
+    /** Words that name an allergen and are left without a mark on purpose; the release shows each of them. */
+    exceptions: z.array(allergenException).max(30).optional(),
     supplierId: z.uuid().nullish(),
   })
   .superRefine((b, ctx) => {
@@ -149,6 +184,16 @@ export const ingredientVersionCreate = z
         if (a.names.some((n) => !names[n])) problem(['allergens', k], `${ALLERGEN[k]}: Diesen Namen gibt es nicht.`);
       }
     }
+    const hits = unmarkedAllergens(b);
+    for (const { field, allergen, word, excepted } of hits) {
+      if (excepted) continue;
+      const group = ALLERGEN[allergen];
+      if (b.allergens[allergen].contains) problem([field], `„${word}“ nennt ein Allergen (${group}) und ist nicht hervorgehoben. Heb es hervor oder halte fest, dass hier keins gemeint ist.`);
+      else problem([field], `„${word}“ nennt ein Allergen (${group}), beantwortet ist es mit „nein“. Antworte „ja“ und heb das Wort hervor, oder halte fest, dass hier keins gemeint ist.`);
+    }
+    (b.exceptions ?? []).forEach((e, i) => {
+      if (!hits.some((h) => h.allergen === e.allergen && h.word.toLowerCase() === e.word.toLowerCase())) problem(['exceptions', i], `Die Ausnahme „${e.word}“ passt zu keinem Wort ohne Hervorhebung.`);
+    });
     for (const m of marks) if (!wanted.some((w) => w.test(m.text))) problem([m.field], `„${m.text}“ ist hervorgehoben, aber dazu gibt es kein Allergen mit „ja“.`);
   });
 export type IngredientVersionCreate = z.input<typeof ingredientVersionCreate>;
@@ -166,7 +211,7 @@ export const labelIngredientDetail = z.object({ ingredient: labelIngredient, ver
 export type LabelIngredientDetail = z.infer<typeof labelIngredientDetail>;
 
 /** One hit of the BLS search. `cooked`: losses of cooking are already contained in the values. */
-export const blsHit = z.object({ code: z.string(), name: z.string(), nameEn: z.string(), cooked: z.boolean(), energyKj: z.number().nullable(), values: byNutrient(reading) });
+export const blsHit = z.object({ code: z.string(), name: z.string(), nameEn: z.string(), cooked: z.boolean(), /** Contains added salt. */ salted: z.boolean(), energyKj: z.number().nullable(), values: byNutrient(reading) });
 export type BlsHit = z.infer<typeof blsHit>;
 export const blsSearch = z.object({ version: z.string(), attribution: z.string(), hits: z.array(blsHit) });
 export const blsQuery = z.object({ q: z.string().trim().min(2).max(100) });

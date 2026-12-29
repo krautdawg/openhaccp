@@ -19,7 +19,7 @@ const START_PT = 9;
 type Doc = InstanceType<typeof PDFDocument>;
 type Weight = 'text' | 'bold';
 interface Metrics { x: number; digit: number }
-interface GlyphFont { unitsPerEm: number; xHeight: number; glyphForCodePoint(cp: number): { bbox: { maxY: number } } }
+interface GlyphFont { unitsPerEm: number; xHeight: number; glyphForCodePoint(cp: number): { bbox: { maxY: number } }; hasGlyphForCodePoint(cp: number): boolean; layout(text: string): { advanceWidth: number } }
 
 function newDoc(size: [number, number] | 'A4', title: string) {
   const doc = new PDFDocument({ size, margin: 0, autoFirstPage: false, info: { Title: title, Creator: BRAND.name } });
@@ -27,17 +27,60 @@ function newDoc(size: [number, number] | 'A4', title: string) {
   return doc;
 }
 
-let measured: { doc: Doc; of: Record<string, Metrics> } | undefined;
-/** A document only for measuring, and per font the x-height and the lowest digit in em. */
-function measure() {
-  if (measured) return measured;
+let fonts: Record<string, Metrics & { font: GlyphFont }> | undefined;
+/** The four font files with x-height and lowest digit in em. Only the files stay in memory: pdfkit's own cache keeps every word it ever measured. */
+function fontFiles() {
+  if (fonts) return fonts;
   const doc = newDoc([100, 100], '');
-  const of = Object.fromEntries(['text', 'bold', 'text-fb', 'bold-fb'].map((name) => {
+  return (fonts = Object.fromEntries(['text', 'bold', 'text-fb', 'bold-fb'].map((name) => {
     const f = (doc.font(name) as unknown as { _font: { font: GlyphFont } })._font.font;
-    return [name, { x: f.xHeight / f.unitsPerEm, digit: Math.min(...[...'0123456789'].map((d) => f.glyphForCodePoint(d.charCodeAt(0)).bbox.maxY)) / f.unitsPerEm }];
-  }));
-  return (measured = { doc, of });
+    return [name, { font: f, x: f.xHeight / f.unitsPerEm, digit: Math.min(...[...'0123456789'].map((d) => f.glyphForCodePoint(d.charCodeAt(0)).bbox.maxY)) / f.unitsPerEm }];
+  })));
 }
+
+/** Characters of a text that the font it is set in does not have; without a glyph the label would show an empty box. */
+export function noGlyph(text: string): string[] {
+  const all = fontFiles();
+  return [...new Set(text.split(/\s+/).flatMap((word) => {
+    const { font } = all[brandCovers(word) ? 'text' : 'text-fb']!;
+    return [...word].filter((ch) => !font.hasGlyphForCodePoint(ch.codePointAt(0)!));
+  }))].map((ch) => (/\p{C}/u.test(ch) ? `U+${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}` : ch));
+}
+
+interface Piece { text: string; bold: boolean; /** Width at 1 pt. */ em: number }
+/** Widths and words of one label: each is measured once at 1 pt and scaled. Lives as long as the layout of that label. */
+function measurer() {
+  const all = fontFiles();
+  const widths = new Map<string, number>();
+  const words = new Map<string, Piece[][]>();
+  const em = (text: string, bold: boolean) => {
+    const name = `${bold ? 'bold' : 'text'}${brandCovers(text) ? '' : '-fb'}`;
+    const key = name + text;
+    let w = widths.get(key);
+    if (w === undefined) widths.set(key, (w = all[name]!.font.layout(text).advanceWidth / all[name]!.font.unitsPerEm));
+    return w;
+  };
+  // „4,6 g“ and „18 %“ stay on one line.
+  const tied = (t: string) => t.replace(/(?<=\d) (?=(k?g|kJ|kcal|%)(?!\p{L}))/gu, '\u00a0');
+  return {
+    em,
+    words(runs: TextRun[]) {
+      const key = runs.map((r) => `${r.bold ? 1 : 0}${r.text}`).join('\u0001');
+      const known = words.get(key);
+      if (known) return known;
+      const out: Piece[][] = [[]];
+      for (const r of runs) tied(r.text.replace(/\s+/g, ' ')).split(' ').forEach((part, i) => {
+        if (i) out.push([]);
+        const text = part.replaceAll('\u00a0', ' ');
+        if (part) out.at(-1)!.push({ text, bold: r.bold, em: em(text, r.bold) });
+      });
+      const filled = out.filter((w) => w.length);
+      words.set(key, filled);
+      return filled;
+    },
+  };
+}
+type Measurer = ReturnType<typeof measurer>;
 
 export interface LabelInput { content: LabelContent; draft: Pick<LabelDraft, 'widthMm' | 'heightMm' | 'largestSurfaceCm2' | 'netQuantityG'>; dateText: string; lot: string | null }
 interface Item { text: string; weight: Weight; size: number; x: number; y: number }
@@ -48,44 +91,54 @@ export interface LabelLayout { widthMm: number; heightMm: number; items: Item[];
 export const digitMinimum = (g: number) => (g <= 50 ? 2 : g <= 200 ? 3 : g <= 1000 ? 4 : 6);
 export const xMinimum = (surface: number | null) => (surface !== null && surface < 80 ? 0.9 : 1.2);
 
-/** Lines of `runs` in `width`; a word may change its weight („**Weizen**mehl“) and only breaks when it is wider than the line. */
-function wrap(doc: Doc, runs: TextRun[], size: number, width: number): { text: string; weight: Weight; x: number }[][] {
-  // „4,6 g“ and „18 %“ stay on one line.
-  const tied = (t: string) => t.replace(/(?<=\d) (?=(k?g|kJ|kcal|%)(?!\p{L}))/gu, '\u00a0');
-  const w = (text: string, bold: boolean) => face(doc, bold ? 'bold' : 'text', text).fontSize(size).widthOfString(text);
-  const words: TextRun[][] = [[]];
-  for (const r of runs) tied(r.text.replace(/\s+/g, ' ')).split(' ').forEach((part, i) => {
-    if (i) words.push([]);
-    if (part) words.at(-1)!.push({ text: part.replaceAll('\u00a0', ' '), bold: r.bold });
-  });
-  const space = w(' ', false);
+/** Lines of `runs` in `width`; a word may change its weight („**Weizen**mehl“) and only breaks, with a hyphen, when it is wider than the line. */
+function wrap(m: Measurer, runs: TextRun[], size: number, width: number): { text: string; weight: Weight; x: number }[][] {
+  const space = m.em(' ', false) * size;
   const lines: { text: string; weight: Weight; x: number }[][] = [[]];
   let x = 0;
-  const put = (r: TextRun, rw: number) => {
-    lines.at(-1)!.push({ text: r.text, weight: r.bold ? 'bold' : 'text', x });
-    x += rw;
+  const put = (text: string, bold: boolean, w: number) => {
+    lines.at(-1)!.push({ text, weight: bold ? 'bold' : 'text', x });
+    x += w;
   };
-  for (const word of words.filter((p) => p.length)) {
-    const total = word.reduce((s, r) => s + w(r.text, r.bold), 0);
-    if (x > 0 && x + space + total > width) {
-      lines.push([]);
-      x = 0;
-    } else if (x > 0) x += space;
-    if (total <= width) for (const r of word) put(r, w(r.text, r.bold));
-    else for (const r of word) for (const ch of r.text) {
-      const cw = w(ch, r.bold);
-      if (x + cw > width) {
-        lines.push([]);
-        x = 0;
-      }
-      put({ text: ch, bold: r.bold }, cw);
+  const next = () => {
+    lines.push([]);
+    x = 0;
+  };
+  for (const word of m.words(runs)) {
+    const total = word.reduce((s, r) => s + r.em, 0) * size;
+    if (x > 0 && x + space + total > width) next();
+    else if (x > 0) x += space;
+    if (total <= width) {
+      for (const r of word) put(r.text, r.bold, r.em * size);
+      continue;
     }
+    word.forEach((r, i) => {
+      const chars = [...r.text];
+      const hyphen = m.em('-', r.bold) * size;
+      let part = '';
+      let w = 0;
+      chars.forEach((ch, n) => {
+        const cw = m.em(ch, r.bold) * size;
+        const last = i === word.length - 1 && n === chars.length - 1;
+        // Room for the hyphen stays free, so that it never crosses the edge.
+        if (x + w + cw + (last ? 0 : hyphen) > width && x + w > 0) {
+          const before = part.at(-1) ?? lines.at(-1)!.at(-1)?.text.at(-1) ?? '';
+          const cut = /\p{L}/u.test(before) && /\p{L}/u.test(ch) ? '-' : '';
+          if (part + cut) put(part + cut, r.bold, 0);
+          next();
+          part = '';
+          w = 0;
+        }
+        part += ch;
+        w += cw;
+      });
+      if (part) put(part, r.bold, m.em(part, r.bold) * size);
+    });
   }
   return lines;
 }
 
-function attempt(d: LabelInput, base: number, netPt: number, linear: boolean) {
-  const { doc } = measure();
+function attempt(m: Measurer, d: LabelInput, base: number, netPt: number, linear: boolean) {
   const c = d.content;
   const width = mm(d.draft.widthMm) - 2 * MARGIN;
   const items: Item[] = [];
@@ -95,7 +148,7 @@ function attempt(d: LabelInput, base: number, netPt: number, linear: boolean) {
   let fits = true;
   const block = (runs: TextRun[], size = base) => {
     if (!runs.some((r) => r.text.trim())) return;
-    for (const line of wrap(doc, runs, size, width)) {
+    for (const line of wrap(m, runs, size, width)) {
       for (const p of line) items.push({ text: p.text, weight: p.weight, size, x: MARGIN + p.x, y: y + size * BASELINE });
       y += size * LINE;
     }
@@ -120,8 +173,8 @@ function attempt(d: LabelInput, base: number, netPt: number, linear: boolean) {
       for (const r of rows) {
         rules.push({ x1: MARGIN, x2: MARGIN + width, y });
         const indent = r.sub ? base * 0.8 : 0;
-        const vw = face(doc, 'text', r.value).fontSize(base).widthOfString(r.value);
-        if (indent + face(doc, 'text', r.label).fontSize(base).widthOfString(r.label) + base * 0.6 + vw > width) fits = false;
+        const vw = m.em(r.value, false) * base;
+        if (indent + m.em(r.label, false) * base + base * 0.6 + vw > width) fits = false;
         items.push({ text: r.label, weight: 'text', size: base, x: MARGIN + indent, y: y + base * (BASELINE + 0.05) }, { text: r.value, weight: 'text', size: base, x: MARGIN + width - vw, y: y + base * (BASELINE + 0.05) });
         y += base * (LINE + 0.1);
       }
@@ -139,12 +192,13 @@ function attempt(d: LabelInput, base: number, netPt: number, linear: boolean) {
 
 /** Starts large and shrinks to the smallest allowed size: first with the table, then with the values in a row (Art. 34(2)). */
 export function layoutLabel(d: LabelInput): LabelLayout {
-  const { of } = measure();
+  const of = fontFiles();
+  const m = measurer();
   const all = [...Object.values(d.content).flatMap((v) => (typeof v === 'string' ? [v] : Array.isArray(v) ? v : [])), d.dateText, d.lot ?? ''].join('');
   // One character outside the brand font: measure with the smaller letters of both fonts.
   const used = brandCovers(all) ? [of.text!, of.bold!] : Object.values(of);
-  const x = Math.min(...used.map((m) => m.x));
-  const digit = Math.min(...used.map((m) => m.digit));
+  const x = Math.min(...used.map((f) => f.x));
+  const digit = Math.min(...used.map((f) => f.digit));
   const up = (v: number) => Math.ceil(v * 100 - 1e-6) / 100;
   const minPt = up(mm(xMinimum(d.draft.largestSurfaceCm2)) / x);
   const minNet = up(mm(digitMinimum(d.draft.netQuantityG ?? 0)) / digit);
@@ -154,7 +208,7 @@ export function layoutLabel(d: LabelInput): LabelLayout {
   let last: ReturnType<typeof attempt> | undefined;
   let chosen = { base: minPt, linear: !!d.content.nutrition };
   search: for (const linear of d.content.nutrition ? [false, true] : [false]) for (const base of sizes) {
-    last = attempt(d, base, Math.max(minNet, base), linear);
+    last = attempt(m, d, base, Math.max(minNet, base), linear);
     if (last.fits && last.over <= 0.01) {
       chosen = { base, linear };
       break search;
@@ -177,11 +231,31 @@ function draw(doc: Doc, l: LabelLayout, ox: number, oy: number, watermark?: stri
     doc.font('bold').fontSize(100);
     const size = Math.min((Math.hypot(w, h) * 0.7 * 100) / doc.widthOfString(watermark), h * 0.5);
     const tw = doc.fontSize(size).widthOfString(watermark);
-    doc.save().rect(ox, oy, w, h).clip().rotate((-Math.atan2(h, w) * 180) / Math.PI, { origin: [ox + w / 2, oy + h / 2] }).fillColor('#000').opacity(0.13)
+    doc.save().rect(ox, oy, w, h).clip().rotate((-Math.atan2(h, w) * 180) / Math.PI, { origin: [ox + w / 2, oy + h / 2] }).fillColor('#000').opacity(0.2)
       .text(watermark, ox + w / 2 - tw / 2, oy + h / 2 + size * 0.35, { lineBreak: false, baseline: 'alphabetic' }).restore().opacity(1);
   }
   for (const r of l.rules) doc.moveTo(ox + r.x1, oy + r.y).lineTo(ox + r.x2, oy + r.y).lineWidth(0.3).strokeColor('#000').stroke();
   for (const i of l.items) face(doc, i.weight, i.text).fontSize(i.size).fillColor('#000').text(i.text, ox + i.x, oy + i.y, { lineBreak: false, baseline: 'alphabetic' });
+}
+
+/**
+ * The label once as a form object of the file; each copy only refers to it. pdfkit has no call for this, so its page
+ * writes into the form while the label is drawn.
+ */
+function stamp(doc: Doc, l: LabelLayout, watermark?: string) {
+  const page = doc.page as unknown as { content: unknown; resources: unknown; xobjects: Record<string, unknown> };
+  const { content, resources } = page;
+  const own = doc.ref({ ProcSet: ['PDF', 'Text'] });
+  const form = doc.ref({ Type: 'XObject', Subtype: 'Form', BBox: [0, 0, mm(l.widthMm), mm(l.heightMm)], Resources: own });
+  Object.assign(page, { content: form, resources: own });
+  draw(doc, l, 0, 0, watermark);
+  Object.assign(page, { content, resources });
+  own.end(undefined);
+  form.end(undefined);
+  return (x: number, y: number) => {
+    (doc.page as unknown as typeof page).xobjects.Label = form;
+    doc.save().translate(x, y).addContent('/Label Do').restore();
+  };
 }
 
 const SHEET = { w: 210, h: 297, margin: 10, gap: 4, ruler: 12 };
@@ -201,10 +275,11 @@ export function renderLabels(l: LabelLayout, o: { title: string; copies: number;
   doc.on('data', (c: Buffer) => chunks.push(c));
   const done = new Promise<Buffer>((resolve) => doc.on('end', () => resolve(Buffer.concat(chunks))));
   const { cols, count } = perSheet(l.widthMm, l.heightMm);
+  let put: ReturnType<typeof stamp> | undefined;
   for (let n = 0; n < o.copies; n++) {
     if (single) {
       doc.addPage({ size, margin: 0 });
-      draw(doc, l, 0, 0, o.watermark);
+      (put ??= stamp(doc, l, o.watermark))(0, 0);
       continue;
     }
     if (n % count === 0) {
@@ -225,7 +300,7 @@ export function renderLabels(l: LabelLayout, o: { title: string; copies: number;
       doc.moveTo(cx + sx * mm(0.4), cy).lineTo(cx + sx * mm(1.8), cy).stroke();
       doc.moveTo(cx, cy + sy * mm(0.4)).lineTo(cx, cy + sy * mm(1.8)).stroke();
     }
-    draw(doc, l, x, y, o.watermark);
+    (put ??= stamp(doc, l, o.watermark))(x, y);
   }
   doc.end();
   return done;

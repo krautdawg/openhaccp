@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { guide } from '../../src/server/agents/mcp.ts';
 import { config } from '../../src/server/config.ts';
 import { client, reset, testApp } from '../helpers.ts';
 import { haccpOrg } from '../haccp/fixtures.ts';
@@ -66,6 +67,17 @@ describe('tools/list', () => {
     expect(staff).toContain('postChecksEntries');
     expect(staff).not.toContain('postExportsInspectionPdf');
     expect(staff).not.toContain('getStaffDue');
+  });
+
+  it('offers every label operation the guide names, no label PDFs, and asks for the version of what is changed', async () => {
+    const t = await token('owner', { access: 'write', modules: ['labels'] });
+    const ops = await names(ctx.app, t);
+    const named = [...(guide('de') + guide('en')).matchAll(/`((?:get|post|patch)Labels\w+)`/g)].map((m) => m[1]!);
+    expect(named.length).toBeGreaterThan(7);
+    expect(ops).toEqual(expect.arrayContaining(named));
+    expect(ops.filter((o) => /pdf/i.test(o))).toEqual([]);
+    const none = await call(ctx.app, t, 'postLabelsRecipesIdRefresh', { id: '00000000-0000-4000-8000-000000000000', ifMatch: '1', body: {} });
+    expect(none.content[0]!.text).toContain('Rezept nicht gefunden');
   });
 });
 

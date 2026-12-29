@@ -9,9 +9,9 @@
 
 ## 2. web
 
-- [ ] 2.1 Seiten, Katalog, Navigation mit Zähler, Datenquellen
-- [ ] 2.2 e2e: Zutat → Rezept → Etikett → Freigabe → Druck → neue Zutatenfassung → veraltet; a11y-Liste
-- [ ] 2.3 Landingpage, README, Anleitung und Plugin-Text ohne Konformitätsaussage
+- [x] 2.1 Seiten, Katalog, Navigation mit Zähler, Datenquellen
+- [x] 2.2 e2e: Zutat → Rezept → Etikett → Freigabe → Druck → neue Zutatenfassung → veraltet; a11y-Liste
+- [x] 2.3 Landingpage, README, Anleitung und Plugin-Text ohne Konformitätsaussage
 
 ## 3. Prüfung
 

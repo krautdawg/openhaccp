@@ -173,6 +173,7 @@
 .lab-links li { padding: var(--s-2) 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .lab-links li > a:only-child { display: inline-flex; align-items: center; min-height: 32px; }
 .lab-prose { max-width: 70ch; }
+.lab-prose .lab-title { margin-bottom: var(--s-3); }
 .lab-prose li { margin-bottom: var(--s-2); }
 .lab-prose a svg { vertical-align: -2px; }
 

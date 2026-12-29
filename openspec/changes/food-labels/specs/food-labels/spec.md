@@ -11,6 +11,18 @@ Das System MUSS (SHALL) Zutaten mit Etikett-Text, Nährwerten je 100 g, Quelle u
 - **WHEN** nur „Butter“ hervorgehoben ist und Milch „ja“ gilt
 - **THEN** lehnt das System ab, weil der Name „Milch“ in keiner Hervorhebung steht
 
+#### Scenario: Allergenwort trotz „nein“
+- **WHEN** jemand „Weizenmehl“ ohne Hervorhebung speichert und Gluten mit „nein“ beantwortet
+- **THEN** lehnt das System ab und nennt das Wort
+
+#### Scenario: Zweite Stelle ohne Hervorhebung
+- **WHEN** „[[Milch]]pulver, Vollmilch“ mit Milch „ja“ gespeichert wird
+- **THEN** lehnt das System ab, weil „Vollmilch“ nicht hervorgehoben ist
+
+#### Scenario: Wort ohne Allergen
+- **WHEN** jemand für „Kokosmilch“ einträgt, dass das Wort hier kein Allergen meint
+- **THEN** speichert das System die Ausnahme mit der Fassung und verlangt vor der Freigabe ihre Bestätigung
+
 #### Scenario: Agent legt eine Zutat an
 - **WHEN** ein Agent mit Schreibrecht eine Zutatenfassung anlegen will
 - **THEN** lehnt das System mit 403 `person-required` ab
@@ -56,6 +68,14 @@ Das System MUSS (SHALL) ein Etikett nur freigeben, wenn kein Sperrgrund besteht,
 - **WHEN** der Betrieb „Bio-Hof Müller“ heißt
 - **THEN** ergibt das einen Hinweis zum Bestätigen und keine Sperre
 
+#### Scenario: Rezept ändert sich während der Prüfung
+- **WHEN** nach dem Lesen der Hinweise eine neue Rezeptfassung entsteht und die Person dann freigibt
+- **THEN** lehnt das System mit 409 ab, zeigt den neuen Inhalt und verlangt alle Bestätigungen neu
+
+#### Scenario: Zutat aus der Zeit vor der Regel
+- **WHEN** eine gespeicherte Zutat ein Allergenwort ohne Hervorhebung und ohne Ausnahme enthält
+- **THEN** ist die Freigabe gesperrt
+
 ### Requirement: Lesbarkeit
 Das System MUSS (SHALL) die x-Höhe der Pflichtangaben und die Ziffernhöhe der Füllmenge aus der verwendeten Schrift berechnen und ein Etikett sperren, auf dem die Angaben im Mindestmaß nicht Platz haben. Passt nur die Nährwerttabelle nicht, MUSS es die Nährwerte hintereinander setzen.
 
@@ -63,12 +83,20 @@ Das System MUSS (SHALL) die x-Höhe der Pflichtangaben und die Ziffernhöhe der 
 - **WHEN** die Angaben auf 60 × 40 mm im Mindestmaß nicht passen
 - **THEN** ist die Freigabe gesperrt und die fehlende Höhe in mm genannt
 
+#### Scenario: Zeichen fehlt in der Schrift
+- **WHEN** die Bezeichnung ein Zeichen enthält, das die eingebetteten Schriften nicht haben
+- **THEN** ist die Freigabe gesperrt und das Zeichen genannt
+
 ### Requirement: Veraltete Etiketten
-Das System MUSS (SHALL) nach jeder neuen Fassung einer Zutat oder eines Rezepts alle davon betroffenen freigegebenen Etiketten als veraltet zeigen und ihren Druck sperren. Eine Zutat oder ein Rezept in Verwendung DARF NICHT archiviert werden. Der freigegebene Stand und frühere Drucke MÜSSEN lesbar bleiben.
+Das System MUSS (SHALL) nach jeder neuen Fassung einer Zutat oder eines Rezepts alle davon betroffenen freigegebenen Etiketten als veraltet zeigen und ihren Druck sperren. Eine Zutat oder ein Rezept in Verwendung DARF NICHT archiviert werden. Der freigegebene Stand und frühere Drucke MÜSSEN lesbar bleiben. Darf eine Freigabe nicht mehr gedruckt werden, MUSS jedes Etikett in ihren früheren Druckdateien den Grund tragen.
 
 #### Scenario: Lieferant ändert die Kuvertüre
 - **WHEN** die Kuvertüre eine neue Fassung mit Milch erhält
 - **THEN** ist das Etikett des Riegels veraltet, die alte Freigabe unverändert lesbar und der Druck gesperrt
+
+#### Scenario: Alter Druck einer zurückgezogenen Freigabe
+- **WHEN** jemand die Druckdatei einer zurückgezogenen Freigabe öffnet
+- **THEN** ist sie lesbar und jedes Etikett trägt quer „ZURÜCKGEZOGEN“
 
 ### Requirement: Druck mit Nachweis
 Das System MUSS (SHALL) Etiketten maßhaltig als PDF in Etikettgröße oder auf A4 ausgeben und zu jedem Druck Freigabe, Datum, Los, Anzahl, Person und Zeit festhalten. Ein wiederholter Aufruf mit demselben Schlüssel DARF NICHT einen zweiten Druck anlegen.

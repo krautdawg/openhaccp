@@ -1,0 +1,76 @@
+## ADDED Requirements
+
+### Requirement: Zutat mit Quelle und bestätigten Allergenen
+Das System MUSS (SHALL) Zutaten mit Etikett-Text, Nährwerten je 100 g, Quelle und Angaben zu allen 14 Gruppen aus Anhang II LMIV führen und jede Änderung als neue, unveränderliche Fassung speichern. Eine Person MUSS die Allergene bestätigen; das System DARF NICHT Allergene aus dem BLS ableiten. Fehlende Werte MÜSSEN als fehlend gespeichert werden, nie als null.
+
+#### Scenario: Allergen ohne Hervorhebung
+- **WHEN** jemand „Butter“ mit Milch „ja“, aber ohne Marke im Text speichert
+- **THEN** lehnt das System ab und nennt Milch
+
+#### Scenario: Agent legt eine Zutat an
+- **WHEN** ein Agent mit Schreibrecht eine Zutatenfassung anlegen will
+- **THEN** lehnt das System mit 403 `person-required` ab
+
+### Requirement: Berechnung auf das Fertiggewicht
+Das System MUSS (SHALL) Nährwerte je 100 g aus den Einwaagen und dem Fertiggewicht berechnen, die Energie in kJ und kcal getrennt mit den Faktoren aus Anhang XIV aus ungerundeten Werten bilden und erst bei der Ausgabe runden. Zu jeder Zahl MUSS der Rechenweg mit Zutat, Fassung und Quelle abrufbar sein.
+
+#### Scenario: Haselnussbrot
+- **WHEN** das Rezept aus Prüfbeispiel A mit 1650 g Fertiggewicht berechnet wird
+- **THEN** ergeben sich 1501 kJ / 358 kcal, 15 g Fett und 1,2 g Salz je 100 g
+
+#### Scenario: Unmögliches Fertiggewicht
+- **WHEN** 1720 g Einwaage 148 g Fertiggewicht ergeben sollen
+- **THEN** ist die Freigabe gesperrt und das Fertiggewicht als Grund genannt
+
+#### Scenario: Pflichtwert fehlt
+- **WHEN** einer Zutat der Wert für gesättigte Fettsäuren fehlt
+- **THEN** ist die Freigabe gesperrt, bis ein Wert mit Herkunft eingetragen ist
+
+### Requirement: Zutatenverzeichnis und Mengenangaben
+Das System MUSS (SHALL) Zutaten absteigend nach Einwaage ordnen, zugefügtes Wasser und flüchtige Zutaten nach ihrem Anteil am Enderzeugnis, Allergene im Verzeichnis hervorheben und Mengenangaben auf das Fertiggewicht beziehen. Neben dem Verzeichnis DARF NICHT ein wiederholender Allergenkasten stehen.
+
+#### Scenario: Wasser nach dem Backen
+- **WHEN** im Haselnussbrot 500 g Wasser eingewogen werden und 240 g verbleiben
+- **THEN** steht Wasser nach den Haselnüssen (300 g) und vor der Butter
+
+### Requirement: Freigabe durch eine Person
+Das System MUSS (SHALL) ein Etikett nur freigeben, wenn kein Sperrgrund besteht, jeder Hinweis einzeln bestätigt ist und eine angemeldete Person freigibt. Die Freigabe MUSS als unveränderlicher Stand mit allen Eingaben, Ergebnissen, Quellen, Person und Zeit gespeichert werden. Das System DARF NICHT ein Etikett als konform, geprüft oder korrekt bezeichnen.
+
+#### Scenario: Gesperrte Warengruppe
+- **WHEN** jemand ein Etikett der Gruppe „Fleisch und Wurst“ freigeben will
+- **THEN** ist die Freigabe gesperrt und der Grund genannt
+
+### Requirement: Lesbarkeit
+Das System MUSS (SHALL) die x-Höhe der Pflichtangaben und die Ziffernhöhe der Füllmenge aus der verwendeten Schrift berechnen und ein Etikett sperren, auf dem die Angaben im Mindestmaß nicht Platz haben.
+
+#### Scenario: Etikett zu klein
+- **WHEN** die Angaben auf 60 × 40 mm im Mindestmaß nicht passen
+- **THEN** ist die Freigabe gesperrt und die fehlende Höhe in mm genannt
+
+### Requirement: Veraltete Etiketten
+Das System MUSS (SHALL) nach jeder neuen Fassung einer Zutat oder eines Rezepts alle davon betroffenen freigegebenen Etiketten als veraltet zeigen und ihren Druck sperren. Der freigegebene Stand und frühere Drucke MÜSSEN lesbar bleiben.
+
+#### Scenario: Lieferant ändert die Kuvertüre
+- **WHEN** die Kuvertüre eine neue Fassung mit Milch erhält
+- **THEN** ist das Etikett des Riegels veraltet, die alte Freigabe unverändert lesbar und der Druck gesperrt
+
+### Requirement: Druck mit Nachweis
+Das System MUSS (SHALL) Etiketten maßhaltig als PDF in Etikettgröße oder auf A4 ausgeben und zu jedem Druck Freigabe, Datum, Los, Anzahl, Person und Zeit festhalten.
+
+#### Scenario: Welche Lose trugen das alte Etikett
+- **WHEN** die Inhaberin eine frühere Freigabe öffnet
+- **THEN** sieht sie die Drucke mit Datum und Los
+
+### Requirement: Rezepte bleiben geschützt
+Das System MUSS (SHALL) Rezepte, Zutaten und Etiketten nur Rollen mit Recht auf `labels` zeigen. Mitarbeiter:in und Station haben es nicht. Rezepturen DÜRFEN NICHT in Audit-Einträgen, Webhooks oder Protokollen stehen.
+
+#### Scenario: Station
+- **WHEN** das Stationstablet `/labels/recipes` abruft
+- **THEN** antwortet das System mit 403
+
+### Requirement: Datenquelle nennen
+Das System MUSS (SHALL) BLS-Daten mit Nennung des Max Rubner-Instituts, Version, DOI, Lizenz CC BY 4.0 und Änderungshinweis verwenden und die BLS-Version mit jeder Zutatenfassung und Freigabe speichern.
+
+#### Scenario: Rechenblatt
+- **WHEN** jemand das Rechenblatt einer Freigabe öffnet
+- **THEN** stehen dort die Quellenangabe und die BLS-Version

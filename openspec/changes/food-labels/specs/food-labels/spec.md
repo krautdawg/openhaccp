@@ -7,6 +7,10 @@ Das System MUSS (SHALL) Zutaten mit Etikett-Text, Nährwerten je 100 g, Quelle u
 - **WHEN** jemand „Butter“ mit Milch „ja“, aber ohne Marke im Text speichert
 - **THEN** lehnt das System ab und nennt Milch
 
+#### Scenario: Marke ohne Namen des Allergens
+- **WHEN** nur „Butter“ hervorgehoben ist und Milch „ja“ gilt
+- **THEN** lehnt das System ab, weil der Name „Milch“ in keiner Hervorhebung steht
+
 #### Scenario: Agent legt eine Zutat an
 - **WHEN** ein Agent mit Schreibrecht eine Zutatenfassung anlegen will
 - **THEN** lehnt das System mit 403 `person-required` ab
@@ -19,19 +23,27 @@ Das System MUSS (SHALL) Nährwerte je 100 g aus den Einwaagen und dem Fertiggewi
 - **THEN** ergeben sich 1501 kJ / 358 kcal, 15 g Fett und 1,2 g Salz je 100 g
 
 #### Scenario: Unmögliches Fertiggewicht
-- **WHEN** 1720 g Einwaage 148 g Fertiggewicht ergeben sollen
+- **WHEN** die 1720 g Einwaage aus Prüfbeispiel D 148 g Fertiggewicht ergeben sollen
 - **THEN** ist die Freigabe gesperrt und das Fertiggewicht als Grund genannt
 
 #### Scenario: Pflichtwert fehlt
-- **WHEN** einer Zutat der Wert für gesättigte Fettsäuren fehlt
+- **WHEN** Nährwerte gedruckt werden und einer Zutat der Wert für gesättigte Fettsäuren fehlt
 - **THEN** ist die Freigabe gesperrt, bis ein Wert mit Herkunft eingetragen ist
 
+#### Scenario: Ohne Nährwerte
+- **WHEN** die Nährwerte mit einem zulässigen Grund weggelassen werden
+- **THEN** sperrt ein fehlender Nährwert die Freigabe nicht
+
 ### Requirement: Zutatenverzeichnis und Mengenangaben
-Das System MUSS (SHALL) Zutaten absteigend nach Einwaage ordnen, zugefügtes Wasser und flüchtige Zutaten nach ihrem Anteil am Enderzeugnis, Allergene im Verzeichnis hervorheben und Mengenangaben auf das Fertiggewicht beziehen. Neben dem Verzeichnis DARF NICHT ein wiederholender Allergenkasten stehen.
+Das System MUSS (SHALL) Zutaten absteigend nach Einwaage ordnen, zugefügtes Wasser und flüchtige Zutaten nach ihrem Anteil am Enderzeugnis, Allergene im Verzeichnis hervorheben und Mengenangaben auf das Fertiggewicht beziehen. Mengenangaben für Wasser und flüchtige Zutaten MÜSSEN deren Anteil am Enderzeugnis nennen; mehrere Zutaten MÜSSEN als Gruppe angegeben werden können. Neben dem Verzeichnis DARF NICHT ein wiederholender Allergenkasten stehen.
 
 #### Scenario: Wasser nach dem Backen
 - **WHEN** im Haselnussbrot 500 g Wasser eingewogen werden und 240 g verbleiben
 - **THEN** steht Wasser nach den Haselnüssen (300 g) und vor der Butter
+
+#### Scenario: Konfitüre
+- **WHEN** aus 550 g Erdbeeren 1000 g Konfitüre entstehen
+- **THEN** steht bei der Bezeichnung „hergestellt aus 55 g Früchten je 100 g“
 
 ### Requirement: Freigabe durch eine Person
 Das System MUSS (SHALL) ein Etikett nur freigeben, wenn kein Sperrgrund besteht, jeder Hinweis einzeln bestätigt ist und eine angemeldete Person freigibt. Die Freigabe MUSS als unveränderlicher Stand mit allen Eingaben, Ergebnissen, Quellen, Person und Zeit gespeichert werden. Das System DARF NICHT ein Etikett als konform, geprüft oder korrekt bezeichnen.
@@ -40,22 +52,26 @@ Das System MUSS (SHALL) ein Etikett nur freigeben, wenn kein Sperrgrund besteht,
 - **WHEN** jemand ein Etikett der Gruppe „Fleisch und Wurst“ freigeben will
 - **THEN** ist die Freigabe gesperrt und der Grund genannt
 
+#### Scenario: Betriebsname mit „Bio“
+- **WHEN** der Betrieb „Bio-Hof Müller“ heißt
+- **THEN** ergibt das einen Hinweis zum Bestätigen und keine Sperre
+
 ### Requirement: Lesbarkeit
-Das System MUSS (SHALL) die x-Höhe der Pflichtangaben und die Ziffernhöhe der Füllmenge aus der verwendeten Schrift berechnen und ein Etikett sperren, auf dem die Angaben im Mindestmaß nicht Platz haben.
+Das System MUSS (SHALL) die x-Höhe der Pflichtangaben und die Ziffernhöhe der Füllmenge aus der verwendeten Schrift berechnen und ein Etikett sperren, auf dem die Angaben im Mindestmaß nicht Platz haben. Passt nur die Nährwerttabelle nicht, MUSS es die Nährwerte hintereinander setzen.
 
 #### Scenario: Etikett zu klein
 - **WHEN** die Angaben auf 60 × 40 mm im Mindestmaß nicht passen
 - **THEN** ist die Freigabe gesperrt und die fehlende Höhe in mm genannt
 
 ### Requirement: Veraltete Etiketten
-Das System MUSS (SHALL) nach jeder neuen Fassung einer Zutat oder eines Rezepts alle davon betroffenen freigegebenen Etiketten als veraltet zeigen und ihren Druck sperren. Der freigegebene Stand und frühere Drucke MÜSSEN lesbar bleiben.
+Das System MUSS (SHALL) nach jeder neuen Fassung einer Zutat oder eines Rezepts alle davon betroffenen freigegebenen Etiketten als veraltet zeigen und ihren Druck sperren. Eine Zutat oder ein Rezept in Verwendung DARF NICHT archiviert werden. Der freigegebene Stand und frühere Drucke MÜSSEN lesbar bleiben.
 
 #### Scenario: Lieferant ändert die Kuvertüre
 - **WHEN** die Kuvertüre eine neue Fassung mit Milch erhält
 - **THEN** ist das Etikett des Riegels veraltet, die alte Freigabe unverändert lesbar und der Druck gesperrt
 
 ### Requirement: Druck mit Nachweis
-Das System MUSS (SHALL) Etiketten maßhaltig als PDF in Etikettgröße oder auf A4 ausgeben und zu jedem Druck Freigabe, Datum, Los, Anzahl, Person und Zeit festhalten.
+Das System MUSS (SHALL) Etiketten maßhaltig als PDF in Etikettgröße oder auf A4 ausgeben und zu jedem Druck Freigabe, Datum, Los, Anzahl, Person und Zeit festhalten. Ein wiederholter Aufruf mit demselben Schlüssel DARF NICHT einen zweiten Druck anlegen.
 
 #### Scenario: Welche Lose trugen das alte Etikett
 - **WHEN** die Inhaberin eine frühere Freigabe öffnet

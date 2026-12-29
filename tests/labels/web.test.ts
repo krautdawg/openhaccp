@@ -14,6 +14,7 @@ describe('recipe as text', () => {
     expect(one('Salz 12,5g')).toEqual(['Salz', 12.5]);
     expect(one('0.125 kg Butter')).toEqual(['Butter', 125]);
     expect(one('Haselnüsse (200 g)')).toEqual(['Haselnüsse', 200]);
+    expect(one('Haselnüsse (200 g, geröstet)')).toEqual(['Haselnüsse, geröstet', 200]);
     expect(one('Kuvertüre 70 % 200 g')).toEqual(['Kuvertüre 70 %', 200]);
     expect(one('1.5 kg flour', 'en')).toEqual(['flour', 1500]);
   });

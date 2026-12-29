@@ -8,7 +8,8 @@ interface Props extends InputHTMLAttributes<HTMLInputElement> {
 
 /** Labelled input; errors are announced and linked with aria-describedby. */
 export function Field({ label, hint, error, ...input }: Props) {
-  const id = useId();
+  const own = useId();
+  const id = input.id ?? own;
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined;
   return (
     <div className="field">

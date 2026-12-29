@@ -15,8 +15,10 @@ export function parseRecipe(source: string, lang: UiLang): RecipeLine[] {
   return source.split(/\r?\n/).map((l) => l.replace(/^[\s•*·–-]+/, '').trim()).filter((l) => /\p{L}/u.test(l)).map((raw) => {
     const found = [...raw.matchAll(WEIGHT)];
     const one = found.length === 1 ? found[0]! : null;
-    const rest = one ? `${raw.slice(0, one.index)} ${raw.slice(one.index + one[0].length)}` : raw;
-    const name = rest.replace(UNITS, '').replace(/^[\s:;,()–-]+|[\s:;,(–-]+$/g, '').replace(/\(\s*\)/g, '').replace(/\s+/g, ' ').trim();
+    // The match takes an opening bracket with it („Haselnüsse (200 g, geröstet)“), so its partner goes too.
+    const after = one ? raw.slice(one.index + one[0].length) : '';
+    const rest = one ? `${raw.slice(0, one.index)} ${one[1] === '(' ? after.replace(')', '') : after}` : raw;
+    const name = rest.replace(UNITS, '').replace(/^[\s:;,()–-]+|[\s:;,(–-]+$/g, '').replace(/\(\s*\)/g, '').replace(/\s+(?=[\s,;])/g, '').replace(/\s+/g, ' ').trim();
     const n = one ? parseNumber(one[2]!, lang) : null;
     // A count in front of the name („2 Eier 60 g“) leaves open whether the weight is for one or for all.
     const counted = /^[\d½¼¾⅓⅔]+([.,/]\d+)?\s/.test(rest.trim());

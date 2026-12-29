@@ -15,8 +15,8 @@ Bedarf und Zahlungsbereitschaft sind nicht durch Gespräche mit Betrieben belegt
 
 Nicht in dieser Änderung:
 
-- Produkte mit eigenem Kennzeichnungsrecht: Fleisch und Wurst, Milch, Käse, Butter, Fisch, Eier, Saft, Getränke aller Art, Kakao- und Schokoladenerzeugnisse, Kaffee, Zuckerarten, Mineralwasser, Nahrungsergänzung, Säuglings- und Spezialnahrung, Speiseeis, Feinkostsoßen, Senf und weitere Waren, deren Füllmenge nicht in Gramm anzugeben ist (FPackV § 20), Erzeugnisse mit Vitaminzusatz, neuartige oder gentechnisch veränderte Lebensmittel. Sie sind gesperrt; als Zutat bleiben sie erlaubt.
-- Rezept in Rezept (eigene Vorprodukte werden als Einzelzutaten eingetragen), Angaben je 100 ml und Füllmengen nach Volumen, CSV- und Excel-Import, freier Layout-Editor, Druckertreiber, Barcode, e-Zeichen, Bio-Logo, Nutri-Score, Nährwert- und Gesundheitswerbung, Kalkulation, Chargenverwaltung, Lebensmittel mit Erythrit oder Salatrims, KI-Auslesen.
+- Produkte mit eigenem Kennzeichnungsrecht: Fleisch und Wurst, Milch, Käse, Butter, Fisch, Eier, Saft, Getränke aller Art, Kakao- und Schokoladenerzeugnisse, Kaffee, Zuckerarten, Mineralwasser, Nahrungsergänzung, Säuglings- und Spezialnahrung, Speiseeis, Feinkostsoßen, Senf und weitere Waren, deren Füllmenge nicht in Gramm anzugeben ist (FPackV § 20), Ware in Aufgussflüssigkeit (sie braucht ein Abtropfgewicht), Erzeugnisse mit Vitaminzusatz, neuartige oder gentechnisch veränderte Lebensmittel. Sie sind gesperrt; als Zutat bleiben sie erlaubt.
+- Abtropfgewicht, Rezept in Rezept (eigene Vorprodukte werden als Einzelzutaten eingetragen), Angaben je 100 ml und Füllmengen nach Volumen, CSV- und Excel-Import, freier Layout-Editor, Druckertreiber, Barcode, e-Zeichen, Bio-Logo, Nutri-Score, Nährwert- und Gesundheitswerbung, Kalkulation, Chargenverwaltung, Lebensmittel mit Erythrit oder Salatrims, KI-Auslesen.
 - Etiketten für lose Ware: dafür bleibt das Allergenblatt.
 
 ## Capabilities

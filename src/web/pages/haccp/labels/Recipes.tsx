@@ -1,11 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ClipboardPaste, NotebookText, Plus, Tag } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { Me } from '../../../../shared/auth.ts';
 import type { Dish } from '../../../../shared/haccp/allergens.ts';
 import type { LabelIngredient, LabelIngredientDetail } from '../../../../shared/labels/ingredient.ts';
-import type { Calculation, LabelRecipe, LabelRecipeDetail, PrintedNutrition, RecipeVersionCreate } from '../../../../shared/labels/recipe.ts';
+import { VERSION_PAGE, type Calculation, type LabelRecipe, type LabelRecipeDetail, type PrintedNutrition, type RecipeVersion, type RecipeVersionCreate, type RecipeVersionDetail } from '../../../../shared/labels/recipe.ts';
 import { Field } from '../../../components/Field.tsx';
 import { StatusPill } from '../../../components/kit/StatusPill.tsx';
 import { Sheet } from '../../../components/Sheet.tsx';
@@ -42,9 +42,10 @@ interface Row {
   remaining: string;
   quid: boolean;
   group: string;
+  fruit: boolean;
 }
 let nextId = 1;
-const emptyRow = (): Row => ({ id: nextId++, versionId: '', amount: '', remaining: '', quid: false, group: '' });
+const emptyRow = (): Row => ({ id: nextId++, versionId: '', amount: '', remaining: '', quid: false, group: '', fruit: false });
 
 export function RecipeNew({ me }: { me: Me }) {
   const tx = useText();
@@ -61,7 +62,6 @@ export function RecipeNew({ me }: { me: Me }) {
 export function RecipePage({ me, canWrite }: { me: Me; canWrite: boolean }) {
   const tx = useText();
   const fmt = useFormat();
-  const { lang } = useUiLang();
   const qc = useQueryClient();
   const { id } = useParams();
   const [error, setError] = useState<unknown>();
@@ -70,7 +70,7 @@ export function RecipePage({ me, canWrite }: { me: Me; canWrite: boolean }) {
   useHashJump(!!q.data);
   const back = <Back to="/etiketten/rezepte">{tx('haccp.lab.tab.recipes')}</Back>;
   if (!q.data) return <>{back}{q.error ? <ErrorNote error={q.error} /> : <div className="skeleton" style={{ width: '60%' }} />}</>;
-  const { recipe: r, versions, usedIn } = q.data;
+  const { recipe: r, current, versions, usedIn } = q.data;
   async function act(path: 'refresh' | 'archive') {
     setError(undefined);
     setBusy(true);
@@ -80,12 +80,12 @@ export function RecipePage({ me, canWrite }: { me: Me; canWrite: boolean }) {
     await Promise.all([qc.invalidateQueries({ queryKey: ['lab'] }), qc.invalidateQueries({ queryKey: ['overview-counts'] })]);
     setBusy(false);
   }
-  const stale = versions[0]!.items.filter((i) => i.outdated).map((i) => i.ingredientName);
+  const stale = current.items.filter((i) => i.outdated).map((i) => i.ingredientName);
   return (
     <>
       {back}
       <div className="lab-head">
-        <div><h2 className="lab-title">{r.name}</h2><p className="muted">{tx('haccp.lab.version', { version: r.currentVersion })} · {fmt.date(versions[0]!.createdAt)}{versions[0]!.createdBy && ` · ${versions[0]!.createdBy}`}</p></div>
+        <div><h2 className="lab-title">{r.name}</h2><p className="muted">{tx('haccp.lab.version', { version: r.currentVersion })} · {fmt.date(current.createdAt)}{current.createdBy && ` · ${current.createdBy}`}</p></div>
         {canWrite && !r.archivedAt && (
           <div className="lab-head-actions">
             <Link className="btn" to={`/etiketten/neu?rezept=${r.id}`}><Tag size={18} aria-hidden /> {tx('haccp.lab.lab.new')}</Link>
@@ -102,18 +102,42 @@ export function RecipePage({ me, canWrite }: { me: Me; canWrite: boolean }) {
         </div>
       )}
       {usedIn.length > 0 && <p className="lab-used">{tx('haccp.lab.rec.labels')} {usedIn.map((l, i) => <span key={l.id}>{i > 0 && ', '}<Link to={`/etiketten/${l.id}`}>{l.productName || tx('haccp.lab.lab.noName')}</Link></span>)}</p>}
-      <RecipeEditor key={versions[0]!.id + r.name + r.dishId} me={me} detail={q.data} canWrite={canWrite && !r.archivedAt} onSaved={() => undefined} />
-      {versions.length > 1 && (
-        <details className="lab-more"><summary>{tx('haccp.lab.versions')}</summary>
-          <ul className="lab-links">
-            {versions.slice(1).map((v) => (
-              <li key={v.id}><strong>{tx('haccp.lab.version', { version: v.version })}, {fmt.date(v.createdAt)}</strong>{v.createdBy && ` · ${v.createdBy}`}<br />
-                {v.items.map((i) => `${i.ingredientName} ${showGrams(i.amountG, lang, 3)} g`).join(', ')} · {tx('haccp.lab.rec.finalOf', { weight: showGrams(v.finalWeightG, lang) })}{v.note && <><br />{v.note}</>}</li>
-            ))}
-          </ul>
-        </details>
-      )}
+      <RecipeEditor key={current.id + r.name + r.dishId} me={me} detail={q.data} canWrite={canWrite && !r.archivedAt} onSaved={() => undefined} />
+      {versions.length > 1 && <Versions recipeId={r.id} first={versions} />}
     </>
+  );
+}
+
+/** Earlier versions, one page at a time; the rows of a version load when it is opened. */
+function Versions({ recipeId, first }: { recipeId: string; first: RecipeVersion[] }) {
+  const tx = useText();
+  const more = useInfiniteQuery({
+    queryKey: ['lab', 'versions', recipeId, first[0]!.version], enabled: false, initialPageParam: first.at(-1)!.version,
+    queryFn: ({ pageParam }) => api<RecipeVersion[]>(`/labels/recipes/${recipeId}/versions?before=${pageParam}`),
+    getNextPageParam: (page) => (page.length < VERSION_PAGE ? undefined : page.at(-1)!.version),
+  });
+  const all = [...first, ...(more.data?.pages.flat() ?? [])];
+  return (
+    <details className="lab-more"><summary>{tx('haccp.lab.versions')}</summary>
+      {all.slice(1).map((v) => <VersionRow key={v.id} recipeId={recipeId} v={v} />)}
+      <ErrorNote error={more.error} />
+      {(more.data ? more.hasNextPage : first.length === VERSION_PAGE) && <button type="button" className="btn" disabled={more.isFetching} onClick={() => void (more.data ? more.fetchNextPage() : more.refetch())}>{tx('haccp.lab.versionsOlder')}</button>}
+    </details>
+  );
+}
+
+function VersionRow({ recipeId, v }: { recipeId: string; v: RecipeVersion }) {
+  const tx = useText();
+  const fmt = useFormat();
+  const { lang } = useUiLang();
+  const [open, setOpen] = useState(false);
+  const q = useQuery({ queryKey: ['lab', 'version', v.id], queryFn: () => api<RecipeVersionDetail>(`/labels/recipes/${recipeId}/versions/${v.version}`), enabled: open });
+  return (
+    <details className="lab-version" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>{tx('haccp.lab.version', { version: v.version })}, {fmt.date(v.createdAt)}{v.createdBy && ` · ${v.createdBy}`}</summary>
+      <ErrorNote error={q.error} />
+      <p>{q.data && `${q.data.items.map((i) => `${i.ingredientName} ${showGrams(i.amountG, lang, 3)} g`).join(', ')} · `}{tx('haccp.lab.rec.finalOf', { weight: showGrams(v.finalWeightG, lang) })}{v.note && <><br />{v.note}</>}</p>
+    </details>
   );
 }
 
@@ -122,13 +146,13 @@ function RecipeEditor({ me, detail, canWrite, onSaved }: { me: Me; detail?: Labe
   const tx = useText();
   const { lang } = useUiLang();
   const qc = useQueryClient();
-  const now = detail?.versions[0];
+  const now = detail?.current;
   const [name, setName] = useState(detail?.recipe.name ?? '');
   const [dishId, setDishId] = useState(detail?.recipe.dishId ?? '');
   const [finalWeight, setFinalWeight] = useState(showNumber(now?.finalWeightG, lang));
   const [waste, setWaste] = useState(now?.wasteG ? showNumber(now.wasteG, lang) : '');
   const [note, setNote] = useState(now?.note ?? '');
-  const [rows, setRows] = useState<Row[]>(() => now?.items.map((i) => ({ id: nextId++, versionId: i.ingredientVersionId, amount: showNumber(i.amountG, lang), remaining: showNumber(i.remainingG, lang), quid: i.quid, group: i.quidGroup ?? '' })) ?? [emptyRow()]);
+  const [rows, setRows] = useState<Row[]>(() => now?.items.map((i) => ({ id: nextId++, versionId: i.ingredientVersionId, amount: showNumber(i.amountG, lang), remaining: showNumber(i.remainingG, lang), quid: i.quid, group: i.quidGroup ?? '', fruit: i.fruit })) ?? [emptyRow()]);
   const [pasting, setPasting] = useState(!detail);
   const [paste, setPaste] = useState('');
   const [creating, setCreating] = useState<Row | null>(null);
@@ -156,7 +180,7 @@ function RecipeEditor({ me, detail, canWrite, onSaved }: { me: Me; detail?: Labe
   const ww = waste.trim() ? parseNumber(waste, lang) : 0;
   const volatile = (r: Row) => known.get(r.versionId)?.data.kind === 'volatile';
   const body: RecipeVersionCreate | null = used.length > 0 && openRows === 0 && fw && ww !== null && used.every((r) => !volatile(r) || parseNumber(r.remaining, lang) !== null)
-    ? { finalWeightG: fw, wasteG: ww, note: note.trim() || null, items: used.map((r, i) => ({ ingredientVersionId: r.versionId, amountG: amounts[i]!, remainingG: volatile(r) ? parseNumber(r.remaining, lang) : null, quid: r.quid, quidGroup: r.group.trim() || null })) }
+    ? { finalWeightG: fw, wasteG: ww, note: note.trim() || null, items: used.map((r, i) => ({ ingredientVersionId: r.versionId, amountG: amounts[i]!, remainingG: volatile(r) ? parseNumber(r.remaining, lang) : null, quid: r.quid, quidGroup: r.group.trim() || null, fruit: r.fruit })) }
     : null;
   const json = body && JSON.stringify({ ...body, note: null });
   const [settled, setSettled] = useState(json);
@@ -197,7 +221,7 @@ function RecipeEditor({ me, detail, canWrite, onSaved }: { me: Me; detail?: Labe
         saved = detail;
         const { recipe } = detail;
         if (name.trim() !== recipe.name || (dishId || null) !== recipe.dishId) saved = await api(`/labels/recipes/${recipe.id}`, { method: 'PATCH', ifMatch: recipe.etag, body: { name: name.trim(), dishId: dishId || null } });
-        const before = JSON.stringify({ finalWeightG: now!.finalWeightG, wasteG: now!.wasteG, note: now!.note, items: now!.items.map((i) => ({ ingredientVersionId: i.ingredientVersionId, amountG: i.amountG, remainingG: i.remainingG, quid: i.quid, quidGroup: i.quidGroup })) });
+        const before = JSON.stringify({ finalWeightG: now!.finalWeightG, wasteG: now!.wasteG, note: now!.note, items: now!.items.map((i) => ({ ingredientVersionId: i.ingredientVersionId, amountG: i.amountG, remainingG: i.remainingG, quid: i.quid, quidGroup: i.quidGroup, fruit: i.fruit })) });
         if (JSON.stringify(body) !== before) saved = await api(`/labels/recipes/${recipe.id}/versions`, { method: 'POST', ifMatch: saved.recipe.etag, body });
       }
       setDirty(false);
@@ -269,10 +293,11 @@ function RecipeEditor({ me, detail, canWrite, onSaved }: { me: Me; detail?: Labe
                   </Control>
                 )}
                 {r.versionId && (
-                  <details className="lab-share" open={r.quid || !!r.group || undefined}>
+                  <details className="lab-share" open={r.quid || !!r.group || r.fruit || undefined}>
                     <summary>{tx('haccp.lab.rec.share')}</summary>
                     <label className="check"><input type="checkbox" disabled={!canWrite} checked={r.quid} onChange={(e) => setRow(r.id, { quid: e.target.checked })} /> {tx('haccp.lab.rec.quid')}</label>
                     <Field label={tx('haccp.lab.rec.group')} hint={tx('haccp.lab.rec.groupHint')} lang="de" disabled={!canWrite} maxLength={60} value={r.group} error={at >= 0 ? err('', at, 'quidGroup') : undefined} onChange={(e) => setRow(r.id, { group: e.target.value })} />
+                    <div><label className="check"><input type="checkbox" disabled={!canWrite} checked={r.fruit} onChange={(e) => setRow(r.id, { fruit: e.target.checked })} /> {tx('haccp.lab.rec.fruit')}</label><p className="hint">{tx('haccp.lab.rec.fruitHint')}</p></div>
                   </details>
                 )}
               </li>

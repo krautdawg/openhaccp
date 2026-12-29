@@ -97,6 +97,7 @@ export function IngredientPage({ me, canWrite }: { me: Me; canWrite: boolean }) 
             {i.supplierName && <><dt>{tx('haccp.sup.supplier')}</dt><dd>{i.supplierName}</dd></>}
             <dt>{tx('haccp.lab.ing.contains')}</dt><dd>{ALLERGENS.filter((k) => d.allergens[k].contains).map((k) => `${label(lang, 'ALLERGEN', k)}${d.allergens[k].names?.length ? ` (${d.allergens[k].names.map((n) => tx(`haccp.lab.aname.${n}` as 'haccp.lab.aname.wheat')).join(', ')})` : ''}`).join(', ') || tx('haccp.lab.al.none')}</dd>
             <dt>{tx('haccp.lab.ing.answeredNo')}</dt><dd>{ALLERGENS.filter((k) => !d.allergens[k].contains).map((k) => label(lang, 'ALLERGEN', k)).join(', ')}</dd>
+            {!!d.exceptions?.length && <><dt>{tx('haccp.lab.al.unmarked')}</dt><dd>{d.exceptions.map((e) => tx('haccp.lab.al.exceptOf', { word: e.word, name: label(lang, 'ALLERGEN', e.allergen) })).join(', ')}</dd></>}
           </dl>
           <h3>{tx('haccp.lab.ing.usedInRecipes')}</h3>
           {q.data!.usedIn.length === 0 ? <p className="muted">{tx('haccp.lab.ing.unused')}</p> : <ul className="lab-links">{q.data!.usedIn.map((r) => <li key={r.id}><Link to={`/etiketten/rezepte/${r.id}`}>{r.name}</Link></li>)}</ul>}

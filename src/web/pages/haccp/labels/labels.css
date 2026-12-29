@@ -127,6 +127,10 @@
 .lab-need { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); padding: var(--s-2) 0; }
 .lab-need > span { color: var(--warn); font-size: var(--text-sm); flex: 1 1 200px; }
 
+.lab-unmarked { list-style: none; margin: 0; padding: 0; }
+.lab-unmarked > li { display: grid; gap: var(--s-1); padding: var(--s-2) 0; border-top: 1px solid var(--line); }
+.lab-unmarked > li > span { color: var(--warn); font-size: var(--text-sm); overflow-wrap: anywhere; }
+
 /* Recipe rows */
 .lab-paste { display: grid; gap: var(--s-3); }
 .lab-rows { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
@@ -221,3 +225,5 @@
 
 /* Four tabs fit a phone without a cut-off word. */
 @media (max-width: 479px) { .lab .subnav { gap: 0; } .lab .subnav a { padding: 0 var(--s-2); } }
+.lab-version { padding: var(--s-2) 0; }
+.lab-check-changed p + p { margin-top: var(--s-3); }

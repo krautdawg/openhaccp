@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 import type { Me } from '../../../../shared/auth.ts';
 import { ALLERGENS, label, type AllergenKey } from '../../../../shared/haccp/labels.ts';
 import type { Supplier } from '../../../../shared/haccp/suppliers.ts';
-import { ADDITIVE_CLASSES, ALLERGEN_NAMES, allergenNeeds, INGREDIENT_KINDS, NUTRIENTS, type BlsHit, type IngredientCreate, type IngredientKind, type LabelIngredient, type LabelIngredientDetail, type Nutrient, type Reading } from '../../../../shared/labels/ingredient.ts';
+import { ADDITIVE_CLASSES, ALLERGEN_NAMES, allergenNeeds, INGREDIENT_KINDS, unmarkedAllergens, NUTRIENTS, type BlsHit, type IngredientCreate, type IngredientKind, type LabelIngredient, type LabelIngredientDetail, type Nutrient, type Reading } from '../../../../shared/labels/ingredient.ts';
 import { Field } from '../../../components/Field.tsx';
 import { useText, useUiLang } from '../../../lang/index.ts';
 import { api, ApiError } from '../../../lib/api.ts';
@@ -44,6 +44,8 @@ export function IngredientForm({ me, from, name: startName = '', focus, onSaved,
   /** With BLS only the replaced values, with a data sheet all of them. */
   const [entries, setEntries] = useState<Entries>(() => Object.fromEntries(old ? NUTRIENTS.filter((k) => old.source.type === 'spec' || old.values[k].blsValue).map((k) => [k, entryOf(old.values[k], lang)]) : []));
   const [answers, setAnswers] = useState<Record<AllergenKey, Answer>>(() => Object.fromEntries(ALLERGENS.map((k) => [k, { contains: old?.allergens[k].contains ?? null, names: old?.allergens[k].names ?? [] }])) as unknown as Record<AllergenKey, Answer>);
+  /** Words left without a highlight on purpose, as `allergen|word`. */
+  const [excepted, setExcepted] = useState(() => new Set((old?.exceptions ?? []).map((e) => `${e.allergen}|${e.word.toLowerCase()}`)));
   const [compared, setCompared] = useState(false);
   const [supplierId, setSupplierId] = useState(from?.supplierId ?? '');
   const [error, setError] = useState<ApiError | Error>();
@@ -63,6 +65,7 @@ export function IngredientForm({ me, from, name: startName = '', focus, onSaved,
   const answer = (k: AllergenKey, a: Partial<Answer>) => setAnswers((all) => ({ ...all, [k]: { ...all[k], ...a } }));
   const open = ALLERGENS.filter((k) => answers[k].contains === null);
   const marked = [labelText, ...(kind === 'compound' ? [subText] : [])].flatMap((m) => m.marks.map(([a, b]) => m.text.slice(a, b)));
+  const unmarked = unmarkedAllergens({ labelText: toApi(labelText), ...(kind === 'compound' ? { subText: toApi(subText) } : {}) }).map((u) => ({ ...u, key: `${u.allergen}|${u.word.toLowerCase()}` }));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -78,6 +81,7 @@ export function IngredientForm({ me, from, name: startName = '', focus, onSaved,
     if (source === 'bls' && !bls) bad['source.code'] = tx('haccp.lab.ing.blsMissing');
     if (!name.trim()) bad.name = tx('haccp.lab.required');
     if (!labelText.text.trim()) bad.labelText = tx('haccp.lab.required');
+    for (const u of unmarked) if (!excepted.has(u.key)) bad[u.field] ??= tx('haccp.lab.al.unmarkedOpen', { word: u.word });
     if (source === 'spec' && !spec.note.trim()) bad['source.note'] = tx('haccp.lab.required');
     if (source === 'spec' && !spec.date) bad['source.date'] = tx('haccp.lab.required');
     for (const k of open) bad[`allergens.${k}`] = tx('haccp.lab.al.answer');
@@ -92,6 +96,7 @@ export function IngredientForm({ me, from, name: startName = '', focus, onSaved,
       source: source === 'bls' ? { type: 'bls', code: bls!.code } : { type: 'spec', note: spec.note.trim(), date: spec.date },
       values,
       allergens: Object.fromEntries(ALLERGENS.map((k) => [k, { contains: answers[k].contains, ...(answers[k].contains && k in ALLERGEN_NAMES ? { names: answers[k].names } : {}) }])) as IngredientCreate['allergens'],
+      exceptions: unmarked.filter((u) => excepted.has(u.key)).map(({ allergen, word }) => ({ allergen, word })),
       supplierId: supplierId || null,
     };
     setBusy(true);
@@ -195,6 +200,16 @@ export function IngredientForm({ me, from, name: startName = '', focus, onSaved,
             <p className="alert alert-warn">{tx('haccp.lab.ing.compoundNote')}</p>
           </>
         )}
+        {unmarked.length > 0 && (
+          <ul className="lab-unmarked" aria-label={tx('haccp.lab.al.unmarked')}>
+            {unmarked.map((u) => (
+              <li key={u.key}>
+                <span>{tx('haccp.lab.al.unmarkedWord', { word: u.word, name: label(lang, 'ALLERGEN', u.allergen) })}</span>
+                <label className="check"><input type="checkbox" checked={excepted.has(u.key)} onChange={(e) => setExcepted((x) => { const n = new Set(x); if (e.target.checked) n.add(u.key); else n.delete(u.key); return n; })} /> {tx('haccp.lab.al.except', { word: u.word })}</label>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="lab-part">
@@ -238,7 +253,6 @@ export function IngredientForm({ me, from, name: startName = '', focus, onSaved,
           {open.length > 0 && (
             <div className="al-form-rest">
               <span className="meta">{open.length === 1 ? tx('haccp.al.open1') : tx('haccp.al.openN', { n: open.length })}</span>
-              <button type="button" className="btn" onClick={() => { setAnswers((all) => Object.fromEntries(ALLERGENS.map((k) => [k, all[k].contains === null ? { contains: false, names: [] } : all[k]])) as unknown as Record<AllergenKey, Answer>); setTouched(true); }}>{tx('haccp.al.allNo')}</button>
             </div>
           )}
         </div>
@@ -299,6 +313,7 @@ function BlsPicker({ id, start, chosen, error, onPick }: { id: string; start: st
                   <span lang={lang === 'en' && h.nameEn ? 'en' : 'de'}>{nameOf(h)}</span>
                   <span className="meta">{h.energyKj === null ? tx('haccp.lab.ing.noEnergy') : `${Math.round(h.energyKj)} kJ`} · {h.code}</span>
                   {h.cooked && <span className="lab-cooked">{tx('haccp.lab.ing.cooked')}</span>}
+                  {h.salted && <span className="lab-cooked">{tx('haccp.lab.ing.salted')}</span>}
                 </button>
               </li>
             ))}

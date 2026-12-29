@@ -1,6 +1,20 @@
+import { writeFileSync } from 'node:fs';
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './helpers.ts';
+
+/** LABEL_SHOTS=folder also writes pictures of the pages, wide and as on a phone. */
+const SHOTS = process.env.LABEL_SHOTS;
+async function shot(page: Page, name: string) {
+  if (!SHOTS) return;
+  const size = page.viewportSize()!;
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(400); // colours fade
+    await page.screenshot({ path: `${SHOTS}/${name}-${width}.png`, fullPage: true });
+  }
+  await page.setViewportSize(size);
+}
 
 const GROUPS = ['gluten', 'crustaceans', 'eggs', 'fish', 'peanuts', 'soy', 'milk', 'nuts', 'celery', 'mustard', 'sesame', 'sulphites', 'lupin', 'molluscs'];
 const answers = (yes: Record<string, string[]> = {}) => Object.fromEntries(GROUPS.map((k) => [k, yes[k] ? { contains: true, names: yes[k] } : { contains: false }]));
@@ -35,7 +49,10 @@ test('labels: ingredient, pasted recipe, label, release, print, new ingredient v
   await expect(page.getByText('Im Text ist „Weizen“ noch nicht hervorgehoben.')).toBeVisible();
   await page.getByRole('group', { name: /hervorheben/ }).getByRole('button', { name: 'Weizen', exact: true }).click();
   await expect(page.getByText('Im Text ist „Weizen“ noch nicht hervorgehoben.')).toBeHidden();
-  await page.getByRole('button', { name: 'Alle offenen auf Nein' }).click();
+  // Every group gets its own answer here: no button for all of them.
+  await expect(page.getByRole('button', { name: 'Alle offenen auf Nein' })).toHaveCount(0);
+  for (const group of await page.getByRole('radiogroup').all()) if (!(await group.getByRole('radio', { checked: true }).count())) await group.getByText('Nein', { exact: true }).click();
+  await expect(page.getByText('Antworte mit Ja oder Nein.')).toHaveCount(0);
   expect(await serious(page)).toEqual([]);
   await page.getByRole('button', { name: 'Zutat speichern' }).click();
   await expect(page.getByRole('heading', { name: 'Weizenmehl', level: 2 })).toBeVisible();
@@ -118,6 +135,87 @@ test('labels: ingredient, pasted recipe, label, release, print, new ingredient v
   await expect(page.getByRole('button', { name: 'Neue Fassung übernehmen' })).toBeHidden();
   await page.goto(label);
   await expect(page.getByRole('region', { name: 'Offene Punkte' }).getByText(/^Einzeln bestätigen \(0 von/)).toBeVisible();
+});
+
+test('labels: a word that names an allergen needs its highlight or a deliberate exception', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/app/etiketten/zutaten/neu');
+  await page.getByLabel('Name', { exact: true }).fill('Kokosmilch');
+  await page.getByRole('list', { name: 'Treffer im BLS' }).getByRole('button', { name: /Kokos/ }).first().click();
+  await page.getByRole('textbox', { name: 'Bezeichnung in der Zutatenliste' }).fill('Kokosmilch, Milchpulver');
+  for (const group of await page.getByRole('radiogroup').all()) if (!(await group.getByRole('radio', { checked: true }).count())) await group.getByText('Nein', { exact: true }).click();
+  await expect(page.getByText('„Milchpulver“ nennt ein Allergen', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Zutat speichern' }).click();
+  await expect(page.getByText(/^Heb „Milchpulver“ hervor/)).toBeVisible();
+  await page.getByRole('checkbox', { name: /„Kokosmilch“ .*kein Allergen/ }).check();
+  await shot(page, 'zutat-ausnahme');
+  expect(await serious(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Zutat speichern' }).click();
+  await expect(page.getByText(/^Heb „Milchpulver“ hervor/)).toBeVisible();
+  await page.getByRole('textbox', { name: 'Bezeichnung in der Zutatenliste' }).fill('Kokosmilch');
+  await page.getByRole('button', { name: 'Zutat speichern' }).click();
+  await expect(page.getByRole('heading', { name: 'Kokosmilch', level: 2 })).toBeVisible();
+  await expect(page.getByText('Ohne Hervorhebung')).toBeVisible();
+  await shot(page, 'zutat-detail');
+});
+
+test('labels: a recipe changed during the check cannot be released unseen; an old print is marked', async ({ page }) => {
+  await signIn(page);
+  const post = async (url: string, data: object, headers: Record<string, string> = {}) => {
+    const r = await page.request.post(`/api/v1${url}`, { data, headers });
+    expect(r.ok(), `${url} ${await r.text()}`).toBe(true);
+    return r.json() as Promise<Record<string, { id: string; current: { id: string } }> & { id: string }>;
+  };
+  const ingredient = async (name: string, v: Record<string, number>, yes = {}) => (await post('/labels/ingredients', { name: name.replace(/\[\[|\]\]/g, ''), labelText: name, kind: 'plain', source, values: values(v), allergens: answers(yes) })).ingredient!.current.id;
+  const oats = await ingredient('[[Hafer]]flocken', { fat: 7, saturates: 1, carbs: 59, sugars: 1, protein: 13 }, { gluten: ['oats'] });
+  const [honey, soy] = [await ingredient('Rübensirup', { carbs: 78, sugars: 70 }), await ingredient('[[Soja]]mehl', { fat: 20, saturates: 3, carbs: 3, sugars: 3, protein: 40 }, { soy: [] })];
+  const items = [{ ingredientVersionId: oats, amountG: 800 }, { ingredientVersionId: honey, amountG: 200 }];
+  const recipe = (await post('/labels/recipes', { name: 'Haferkeks', finalWeightG: 1000, items })).recipe!.id;
+  const label = (await post('/labels/labels', { recipeId: recipe, draft: { productName: 'Haferkeks', productGroup: 'fine_bakery', netQuantityG: 250, dateKind: 'best_before', storage: 'Trocken lagern', largestSurfaceCm2: 200, widthMm: 100, heightMm: 120, nutrition: 'show', operatorName: 'Backstube Beispiel', operatorAddress: 'Musterstraße 1, 12345 Musterstadt' } })).label!.id;
+  await page.goto(`/app/etiketten/${label}`);
+  const points = page.getByRole('region', { name: 'Offene Punkte' });
+  const tickAll = async () => { for (const box of await points.getByRole('checkbox').all()) await box.check(); };
+  const release = points.getByRole('button', { name: 'Etikett freigeben' });
+  await expect(points.getByRole('checkbox').first()).toBeVisible();
+  await tickAll();
+  // Somebody else adds soy to the recipe while this page is open.
+  await post(`/labels/recipes/${recipe}/versions`, { finalWeightG: 1100, items: [...items, { ingredientVersionId: soy, amountG: 100 }] }, { 'if-match': '*' });
+  await release.click();
+  await expect(points.getByText(/^Rezept oder Zutaten wurden inzwischen geändert/)).toBeVisible();
+  await expect(points.getByText('Sojamehl', { exact: false }).first()).toBeVisible();
+  await expect(release).toBeDisabled();
+  await expect(points.getByRole('checkbox', { checked: true })).toHaveCount(0);
+  expect(((await (await page.request.get(`/api/v1/labels/labels/${label}`)).json()) as { releases: unknown[] }).releases).toEqual([]);
+  expect(await serious(page)).toEqual([]);
+  await shot(page, 'etikett-geaendert');
+  await tickAll();
+  await release.click();
+  const print = page.getByRole('region', { name: 'Drucken' });
+  await print.getByLabel('Mindestens haltbar bis').fill('2099-03-31');
+  await print.getByLabel('Anzahl').fill('4');
+  await print.getByRole('button', { name: 'Druckdatei erstellen' }).click();
+  const url = (await print.getByRole('link', { name: 'PDF öffnen' }).getAttribute('href'))!;
+  const clean = (await (await page.request.get(url)).body()).length;
+
+  // The old print stays readable, with the reason on it.
+  const id = ((await (await page.request.get(`/api/v1/labels/labels/${label}`)).json()) as { label: { currentRelease: { id: string } } }).label.currentRelease.id;
+  await post(`/labels/releases/${id}/withdraw`, { reason: 'Soja fehlte' });
+  await page.reload();
+  await page.getByText(/^Freigabe 1,/).click();
+  await expect(page.getByRole('link', { name: /^Druck vom .* ansehen, 4 Etiketten$/ })).toBeVisible();
+  await expect(page.getByText('Jedes Etikett trägt quer den Grund', { exact: false })).toBeVisible();
+  const marked = await (await page.request.get(url)).body();
+  expect(marked.length).toBeGreaterThan(clean);
+  if (SHOTS) writeFileSync(`${SHOTS}/alter-druck.pdf`, marked);
+  await shot(page, 'freigaben');
+  await page.goto(`/app/etiketten/rezepte/${recipe}`);
+  await expect(page.getByRole('heading', { name: 'Haferkeks', level: 2 })).toBeVisible();
+  await page.getByText('Mengenangabe auf dem Etikett').first().click();
+  await expect(page.getByRole('checkbox', { name: 'Zählt als Frucht' }).first()).toBeVisible();
+  await page.getByText('Frühere Fassungen').click();
+  await page.getByText(/^Fassung 1/).first().click();
+  await expect(page.getByText('800 g', { exact: false }).first()).toBeVisible();
+  await shot(page, 'rezept-fassungen');
 });
 
 test('labels: the pages read in English, the label itself stays German', async ({ page }) => {

@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { ArrowRight, FileText } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router';
 import { printNutrition } from '../../../../shared/labels/calc.ts';
-import { buildContent, OMIT_REASONS, type FoodLabelDetail, type LabelCheck, type LabelDraft, type OmitReason, type ProductGroup } from '../../../../shared/labels/label.ts';
+import { buildContent, OMIT_REASONS, shopText, type FoodLabelDetail, type LabelCheck, type LabelChecks, type LabelDraft, type OmitReason, type ProductGroup } from '../../../../shared/labels/label.ts';
 import type { Calculation, LabelRecipeDetail } from '../../../../shared/labels/recipe.ts';
 import { Field } from '../../../components/Field.tsx';
 import { useText, useUiLang } from '../../../lang/index.ts';
@@ -15,7 +15,6 @@ import { parseNumber, showNumber } from './numbers.ts';
 import { Plate } from './Plate.tsx';
 import { PrintPanel, Releases } from './Releases.tsx';
 
-interface Checks { checks: LabelCheck[]; summary: string | null; calculation: Calculation }
 const NUMBERS = ['netQuantityG', 'largestSurfaceCm2', 'widthMm', 'heightMm'] as const;
 type NumberField = (typeof NUMBERS)[number];
 
@@ -52,7 +51,7 @@ function Editor({ detail, canWrite, onReload }: { detail: FoodLabelDetail; canWr
   useHashJump(true);
 
   const checksKey = ['lab', 'checks', l.id, l.etag, lang];
-  const checks = useQuery({ queryKey: checksKey, queryFn: () => api<Checks>(`/labels/labels/${l.id}/checks`), placeholderData: keepPreviousData });
+  const checks = useQuery({ queryKey: checksKey, queryFn: () => api<LabelChecks>(`/labels/labels/${l.id}/checks`), placeholderData: keepPreviousData });
   const recipe = useQuery({ queryKey: ['lab', 'recipe', l.recipeId], queryFn: () => api<LabelRecipeDetail>(`/labels/recipes/${l.recipeId}`) });
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ['lab'] }), qc.invalidateQueries({ queryKey: ['overview-counts'] })]);
 
@@ -101,7 +100,7 @@ function Editor({ detail, canWrite, onReload }: { detail: FoodLabelDetail; canWr
 
   const calc = checks.data?.calculation;
 
-  const outdatedBy = recipe.data?.versions[0]?.items.filter((i) => i.outdated).map((i) => i.ingredientName) ?? [];
+  const outdatedBy = recipe.data?.current.items.filter((i) => i.outdated).map((i) => i.ingredientName) ?? [];
 
   return (
     <>
@@ -196,11 +195,13 @@ function Editor({ detail, canWrite, onReload }: { detail: FoodLabelDetail; canWr
             <p className="meta">{dirty ? tx('haccp.lab.pre.unsaved') : tx('haccp.lab.pre.hint')} <button type="button" className="linklike" onClick={() => void leave(`/etiketten/rezepte/${l.recipeId}`)}>{tx('haccp.lab.pre.calc')}</button></p>
           </section>
           {l.status !== 'released' && !l.archivedAt && (
-            <CheckPanel checks={checks.data} error={checks.error} dirty={dirty} canWrite={canWrite} recipe={recipe.data} onLeave={(to) => void leave(to)}
-              onRelease={async (confirmed) => {
-                try { await api(`/labels/labels/${l.id}/release`, { method: 'POST', ifMatch: l.etag, body: { confirmed } }); } catch (x) {
-                  const now = x instanceof ApiError && (x.problem as { checks?: LabelCheck[] }).checks;
-                  if (now) qc.setQueryData(checksKey, (o: Checks | undefined) => o && { ...o, checks: now });
+            <CheckPanel checks={checks.data} loading={checks.isPlaceholderData} etag={l.etag} error={checks.error} dirty={dirty} canWrite={canWrite} recipe={recipe.data} onLeave={(to) => void leave(to)}
+              onRelease={async (release) => {
+                try { await api(`/labels/labels/${l.id}/release`, { method: 'POST', ifMatch: l.etag, body: release }); } catch (x) {
+                  // The refusal brings what applies now: all of it when recipe or ingredients changed, otherwise the new points.
+                  const now = x instanceof ApiError ? (x.problem as Partial<LabelChecks>) : {};
+                  if (now.checks) qc.setQueryData(checksKey, (o: LabelChecks | undefined) => o && { ...o, checks: now.checks!, ...(now.contentHash ? { contentHash: now.contentHash, content: now.content!, calculation: now.calculation!, summary: now.summary! } : {}) });
+                  if (now.contentHash) return void recipe.refetch();
                   throw x;
                 }
                 await refresh();
@@ -221,7 +222,7 @@ function target(c: LabelCheck, recipe: LabelRecipeDetail | undefined, calc: Calc
   const at = `/etiketten/rezepte/${recipe.recipe.id}`;
   if (c.code === 'ingredient-outdated') return { to: `${at}#neuere-zutat` };
   if (c.code.startsWith('final-weight') || c.code === 'loss-too-high') return { to: `${at}#fertiggewicht` };
-  const item = recipe.versions[0]?.items.find((i) => c.message.includes(`„${i.ingredientName}“`) || c.message.includes(`“${i.ingredientName}”`));
+  const item = recipe.current.items.find((i) => c.message.includes(`„${i.ingredientName}“`) || c.message.includes(`“${i.ingredientName}”`));
   if (item && ['value-missing', 'secondary-missing', 'claim-ingredient', 'value-trace'].includes(c.code)) {
     const states = c.code === 'value-trace' ? ['trace', 'below_limit'] : ['missing'];
     const secondary = ['fibre', 'polyols', 'alcohol', 'acids'];
@@ -231,11 +232,21 @@ function target(c: LabelCheck, recipe: LabelRecipeDetail | undefined, calc: Calc
   return { to: `${at}#zutaten` };
 }
 
-function CheckPanel({ checks: data, error: loadError, dirty, canWrite, recipe, onLeave, onRelease }: { checks?: Checks; error: unknown; dirty: boolean; canWrite: boolean; recipe?: LabelRecipeDetail; onLeave: (to: string) => void; onRelease: (confirmed: string[]) => Promise<void> }) {
+function CheckPanel({ checks: data, loading, etag, error: loadError, dirty, canWrite, recipe, onLeave, onRelease }: { checks?: LabelChecks; /** `checks` still belongs to the state before the last save. */ loading: boolean; etag: string; error: unknown; dirty: boolean; canWrite: boolean; recipe?: LabelRecipeDetail; onLeave: (to: string) => void; onRelease: (r: { contentHash: string; confirmed: string[] }) => Promise<void> }) {
   const tx = useText();
   const [ticks, setTicks] = useState<Set<string>>(new Set());
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
+  // What this person has in front of them. If recipe or ingredients change meanwhile, the ticks go and the new lines are shown.
+  const [seen, setSeen] = useState<{ etag: string; data: LabelChecks }>();
+  const [changed, setChanged] = useState<string[]>();
+  if (data && !loading && (seen?.etag !== etag || seen.data.contentHash !== data.contentHash)) {
+    const same = seen?.etag === etag;
+    const before = same ? shopText(seen.data.content).text.split('\n') : [];
+    setChanged(same ? shopText(data.content).text.split('\n').filter((line) => !before.includes(line)) : undefined);
+    if (same) setTicks(new Set());
+    setSeen({ etag, data });
+  }
   if (!data) return loadError ? <ErrorNote error={loadError} /> : <div className="skeleton" style={{ width: '60%' }} />;
   const of = (s: LabelCheck['severity']) => data.checks.filter((c) => c.severity === s);
   const [block, confirm, info] = [of('block'), of('confirm'), of('info')];
@@ -249,12 +260,19 @@ function CheckPanel({ checks: data, error: loadError, dirty, canWrite, recipe, o
   async function release() {
     setBusy(true);
     setError(undefined);
-    try { await onRelease(done.map((c) => c.key)); } catch (x) { setError(x); setBusy(false); }
+    try { await onRelease({ contentHash: data!.contentHash, confirmed: done.map((c) => c.key) }); } catch (x) { setError(x); }
+    setBusy(false);
   }
   return (
     <section className="lab-checks" id="offene-punkte" tabIndex={-1} aria-label={tx('haccp.lab.chk.title')}>
       <h3>{tx('haccp.lab.chk.title')}</h3>
       {dirty && <p className="alert alert-warn">{tx('haccp.lab.chk.stale')}</p>}
+      {changed && (
+        <div className="alert alert-warn lab-check-changed" role="alert">
+          <p>{tx('haccp.lab.chk.changed')}</p>
+          {changed.length > 0 && <><p><strong>{tx('haccp.lab.chk.changedNow')}</strong></p><ul lang="de">{changed.map((c) => <li key={c}>{c}</li>)}</ul></>}
+        </div>
+      )}
       {block.length > 0 && (
         <>
           <h4>{tx('haccp.lab.chk.block', { n: block.length })}</h4>
@@ -280,7 +298,7 @@ function CheckPanel({ checks: data, error: loadError, dirty, canWrite, recipe, o
         <div className="lab-release">
           <p>{tx('haccp.lab.notice')}</p>
           <ErrorNote error={error} />
-          <button type="button" className="btn btn-primary btn-block" disabled={busy || !!why} aria-describedby={why ? 'release-why' : undefined} onClick={() => void release()}>{tx('haccp.lab.chk.release')}</button>
+          <button type="button" className="btn btn-primary btn-block" disabled={busy || loading || !!why} aria-describedby={why ? 'release-why' : undefined} onClick={() => void release()}>{tx('haccp.lab.chk.release')}</button>
           {why ? <p id="release-why" className="meta">{why}</p> : <p className="meta">{tx('haccp.lab.chk.releaseHint')}</p>}
         </div>
       )}

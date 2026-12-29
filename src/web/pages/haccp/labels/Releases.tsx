@@ -113,8 +113,9 @@ function ReleaseRow({ r, current, canWrite, onChanged }: { r: FoodLabelDetail['r
       {q.data && (
         <>
           <h4>{tx('haccp.lab.rel.prints')}</h4>
+          {q.data.prints.length > 0 && <p className="meta">{q.data.printable ? tx('haccp.lab.rel.viewHint') : tx('haccp.lab.rel.viewMarked')}</p>}
           {q.data.prints.length === 0 ? <p className="muted">{tx('haccp.lab.rel.noPrints')}</p> : (
-            <ul className="lab-links">{q.data.prints.map((p) => <li key={p.id}><a href={printPdf(p.id)} target="_blank" rel="noreferrer">{fmt.date(p.createdAt)}, {tx('haccp.lab.rel.copies', { n: p.copies })}</a><br /><span className="muted"><span lang="de">{[p.dateText, p.lot].filter(Boolean).join(', ')}</span> · {p.printedName}</span></li>)}</ul>
+            <ul className="lab-links">{q.data.prints.map((p) => <li key={p.id}><a href={printPdf(p.id)} target="_blank" rel="noreferrer">{tx('haccp.lab.rel.view', { date: fmt.date(p.createdAt), n: p.copies })}</a><br /><span className="muted"><span lang="de">{[p.dateText, p.lot].filter(Boolean).join(', ')}</span> · {p.printedName}</span></li>)}</ul>
           )}
         </>
       )}

@@ -70,6 +70,23 @@ export const ALLERGEN_WORDS: RegExp[] = [...Object.values(ALLERGEN_NAMES.gluten)
 const BROAD: Partial<Record<AllergenKey, RegExp[]>> = { gluten: [/weizen/i], nuts: [/(?<!erd|ge)n[uü]ss/i], milk: [/milch(?!säure)/i], fish: [/fisch/i] };
 const wordsOf = (k: AllergenKey): RegExp[] => [...(namesOf(k) ? Object.values(namesOf(k)!).flatMap((n) => n.words) : [GROUP_WORDS[k as keyof typeof GROUP_WORDS]]), ...(BROAD[k] ?? [])];
 
+/**
+ * Foods that usually come from the group without naming it: „Sahne“, „Tofu“. They only count while the group is answered
+ * „no“; with „yes“ the name of Annex II has to be highlighted anyway. The list is a help and can never be complete.
+ */
+const TYPICAL: Partial<Record<AllergenKey, RegExp>> = {
+  gluten: /gluten(?!frei)|seitan|(?<!mais|reis)grieß|couscous|bulgur|grünkern|(?<!\p{L})(emmer|einkorn)|triticale|(?<!sch)malz|paniermehl|semmelbrösel|kamut/iu,
+  crustaceans: /garnele|krabbe|shrimp|hummer|scampi|languste/i,
+  eggs: /eischnee|mayonnaise|majonäse|baiser|lysozym/i,
+  fish: /lachs|hering|sardelle|sardine|anchovis|makrele|forelle|kabeljau|surimi/i,
+  soy: /tofu|tempeh|edamame|(?<!\p{L})miso(?!\p{L})|(?<!sonnenblumen|raps)lecithin/iu,
+  milk: /(?<!kakao|erdnuss|nuss|mandel|cashew|shea)butter(?!nu|säure)|sahne|(?<!\p{L})rahm|quark|käse|jogh?urt|molke|mozzarella|parmesan|mascarpone|ricotta|(?<!\p{L})feta|[ck]asein|(?<!\p{L})ghee|schmand|kefir/iu,
+  nuts: /marzipan|nou?gat|krokant|cashew/i,
+  sesame: /tahin|hummus/i,
+  sulphites: /(?<!\p{L})E[ -]?22[0-8](?!\d)|geschwefelt/iu,
+  molluscs: /muschel|tintenfisch|kalmar|auster(?!npilz|nseitling)/i,
+};
+
 export interface TextRun { text: string; bold: boolean }
 /** `[[Weizen]]mehl` → bold „Weizen“, plain „mehl“. */
 export function parseMarks(s: string): TextRun[] {
@@ -83,12 +100,13 @@ export const stem = (word: string) => fold(word).replace(/(?<=\w{4})(en|e|n)$/, 
 
 /** A word that names an allergen but does not mean one in this ingredient: „Kokosmilch“ for milk. */
 const allergenException = z.object({ allergen: z.enum(ALLERGENS), word: z.string().trim().min(1).max(100) });
-export interface UnmarkedAllergen { field: 'labelText' | 'subText'; allergen: AllergenKey; /** The whole word of the text. */ word: string; excepted: boolean }
+export interface UnmarkedAllergen { field: 'labelText' | 'subText'; allergen: AllergenKey; /** The whole word of the text. */ word: string; /** Names a food that usually comes from the group, not the group itself. */ typical: boolean; excepted: boolean }
 /**
- * Every word of the label text that names an allergen of Annex II and is not highlighted, each word once per group.
+ * Every word of the label text that names an allergen of Annex II and is not highlighted, each word once per group;
+ * for a group answered „no“ also the foods that usually come from it.
  * The form, the schema and the checks of a release all use this function.
  */
-export function unmarkedAllergens(d: { labelText: string; subText?: string; exceptions?: { allergen: AllergenKey; word: string }[] }): UnmarkedAllergen[] {
+export function unmarkedAllergens(d: { labelText: string; subText?: string; allergens?: Partial<Record<AllergenKey, { contains: boolean | null }>>; exceptions?: { allergen: AllergenKey; word: string }[] }): UnmarkedAllergen[] {
   const out: UnmarkedAllergen[] = [];
   for (const field of ['labelText', 'subText'] as const) {
     const runs = parseMarks(d[field] ?? '');
@@ -97,12 +115,13 @@ export function unmarkedAllergens(d: { labelText: string; subText?: string; exce
     const bold = runs.map((r) => ({ ...r, from: at, to: (at += r.text.length) })).filter((r) => r.bold);
     for (const allergen of ALLERGENS) {
       const words = wordsOf(allergen);
-      for (const re of words) for (const m of plain.matchAll(new RegExp(re.source, `${re.flags}g`))) {
+      const typical = d.allergens?.[allergen]?.contains === false ? TYPICAL[allergen] : undefined;
+      for (const re of typical ? [...words, typical] : words) for (const m of plain.matchAll(new RegExp(re.source, `${re.flags}g`))) {
         const to = m.index + m[0].length;
         if (bold.some((b) => b.from < to && b.to > m.index && words.some((w) => w.test(b.text)))) continue;
-        const word = /[\p{L}\p{N}-]*$/u.exec(plain.slice(0, m.index))![0] + /^[\p{L}\p{N}-]*/u.exec(plain.slice(m.index))![0];
+        const word = /[\p{L}\p{N}-]*$/u.exec(plain.slice(0, m.index))![0] + m[0] + /^[\p{L}\p{N}-]*/u.exec(plain.slice(to))![0];
         const same = (w: string) => w.toLowerCase() === word.toLowerCase();
-        if (!out.some((o) => o.allergen === allergen && same(o.word))) out.push({ field, allergen, word, excepted: (d.exceptions ?? []).some((e) => e.allergen === allergen && same(e.word)) });
+        if (!out.some((o) => o.allergen === allergen && same(o.word))) out.push({ field, allergen, word, typical: re === typical, excepted: (d.exceptions ?? []).some((e) => e.allergen === allergen && same(e.word)) });
       }
     }
   }
@@ -185,10 +204,11 @@ export const ingredientVersionCreate = z
       }
     }
     const hits = unmarkedAllergens(b);
-    for (const { field, allergen, word, excepted } of hits) {
+    for (const { field, allergen, word, typical, excepted } of hits) {
       if (excepted) continue;
       const group = ALLERGEN[allergen];
-      if (b.allergens[allergen].contains) problem([field], `„${word}“ nennt ein Allergen (${group}) und ist nicht hervorgehoben. Heb es hervor oder halte fest, dass hier keins gemeint ist.`);
+      if (typical) problem([field], `„${word}“ stammt meist aus einem Allergen (${group}), beantwortet ist es mit „nein“. Antworte „ja“ oder halte fest, dass hier keins gemeint ist.`);
+      else if (b.allergens[allergen].contains) problem([field], `„${word}“ nennt ein Allergen (${group}) und ist nicht hervorgehoben. Heb es hervor oder halte fest, dass hier keins gemeint ist.`);
       else problem([field], `„${word}“ nennt ein Allergen (${group}), beantwortet ist es mit „nein“. Antworte „ja“ und heb das Wort hervor, oder halte fest, dass hier keins gemeint ist.`);
     }
     (b.exceptions ?? []).forEach((e, i) => {

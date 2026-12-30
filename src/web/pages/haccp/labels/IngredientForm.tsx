@@ -65,7 +65,7 @@ export function IngredientForm({ me, from, name: startName = '', focus, onSaved,
   const answer = (k: AllergenKey, a: Partial<Answer>) => setAnswers((all) => ({ ...all, [k]: { ...all[k], ...a } }));
   const open = ALLERGENS.filter((k) => answers[k].contains === null);
   const marked = [labelText, ...(kind === 'compound' ? [subText] : [])].flatMap((m) => m.marks.map(([a, b]) => m.text.slice(a, b)));
-  const unmarked = unmarkedAllergens({ labelText: toApi(labelText), ...(kind === 'compound' ? { subText: toApi(subText) } : {}) }).map((u) => ({ ...u, key: `${u.allergen}|${u.word.toLowerCase()}` }));
+  const unmarked = unmarkedAllergens({ labelText: toApi(labelText), ...(kind === 'compound' ? { subText: toApi(subText) } : {}), allergens: answers }).map((u) => ({ ...u, key: `${u.allergen}|${u.word.toLowerCase()}` }));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -81,7 +81,7 @@ export function IngredientForm({ me, from, name: startName = '', focus, onSaved,
     if (source === 'bls' && !bls) bad['source.code'] = tx('haccp.lab.ing.blsMissing');
     if (!name.trim()) bad.name = tx('haccp.lab.required');
     if (!labelText.text.trim()) bad.labelText = tx('haccp.lab.required');
-    for (const u of unmarked) if (!excepted.has(u.key)) bad[u.field] ??= tx('haccp.lab.al.unmarkedOpen', { word: u.word });
+    for (const u of unmarked) if (!excepted.has(u.key)) bad[u.field] ??= tx(u.typical ? 'haccp.lab.al.typicalOpen' : 'haccp.lab.al.unmarkedOpen', { word: u.word });
     if (source === 'spec' && !spec.note.trim()) bad['source.note'] = tx('haccp.lab.required');
     if (source === 'spec' && !spec.date) bad['source.date'] = tx('haccp.lab.required');
     for (const k of open) bad[`allergens.${k}`] = tx('haccp.lab.al.answer');
@@ -204,7 +204,7 @@ export function IngredientForm({ me, from, name: startName = '', focus, onSaved,
           <ul className="lab-unmarked" aria-label={tx('haccp.lab.al.unmarked')}>
             {unmarked.map((u) => (
               <li key={u.key}>
-                <span>{tx('haccp.lab.al.unmarkedWord', { word: u.word, name: label(lang, 'ALLERGEN', u.allergen) })}</span>
+                <span>{tx(u.typical ? 'haccp.lab.al.typicalWord' : 'haccp.lab.al.unmarkedWord', { word: u.word, name: label(lang, 'ALLERGEN', u.allergen) })}</span>
                 <label className="check"><input type="checkbox" checked={excepted.has(u.key)} onChange={(e) => setExcepted((x) => { const n = new Set(x); if (e.target.checked) n.add(u.key); else n.delete(u.key); return n; })} /> {tx('haccp.lab.al.except', { word: u.word })}</label>
               </li>
             ))}

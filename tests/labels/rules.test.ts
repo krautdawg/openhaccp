@@ -38,6 +38,19 @@ describe('a word that names an allergen (H1)', () => {
   it('leaves other words alone', () => {
     for (const labelText of ['Speisesalz', 'Milchsäure', 'Erdbeeren', 'Eis', 'Reis', 'Genussmittel']) expect(fields({ labelText }), labelText).toEqual([]);
   });
+  it.each([['Sahne', 'milk'], ['Quark', 'milk'], ['Butter', 'milk'], ['Tofu', 'soy'], ['Hartweizengrieß', 'gluten'], ['Gluten', 'gluten'], ['Gerstenmalz', 'gluten'], ['Marzipan', 'nuts'], ['Räucherlachs', 'fish'], ['Garnelen', 'crustaceans'], ['Miesmuscheln', 'molluscs'], ['Tahini', 'sesame'], ['E 220', 'sulphites'], ['Mayonnaise', 'eggs']] as const)('asks about a food that usually comes from an allergen when the group says no: %s', (labelText, allergen) => {
+    expect(fields({ labelText })).toContain('labelText');
+    expect(fields({ labelText, exceptions: [{ allergen, word: labelText }] })).toEqual([]);
+  });
+  it('does not ask about foods that only sound like it', () => {
+    for (const labelText of ['Kakaobutter', 'Butternutkürbis', 'Schmalz', 'Maisgrieß', 'glutenfreies Reismehl', 'Sonnenblumenlecithin', 'Austernpilze', 'E 2200']) expect(fields({ labelText }), labelText).toEqual([]);
+  });
+  it('leaves such a food to the highlight once the group says yes', () => expect(fields({ labelText: 'Schlagsahne ([[Milch]])', allergens: answers({ milk: [] }) })).toEqual([]));
+  it('stops the release of such a food stored with „no“', () => {
+    const items = rowsOf(rows);
+    items[0]!.data = { ...items[0]!.data, labelText: 'Sahne', allergens: answers({}) as typeof items[0]['data']['allergens'] };
+    expect(checksOf(items).find((c) => c.code === 'allergen-unmarked')).toMatchObject({ severity: 'block', message: expect.stringContaining('stammt meist') as string });
+  });
   it('stops the release of an ingredient stored before the rule, and shows an exception', () => {
     const items = rowsOf([...rows, [spec('Kokosmilch', { exceptions: [{ allergen: 'milk', word: 'Kokosmilch' }] }), 50]]);
     items[0]!.data = { ...items[0]!.data, labelText: 'Weizenmehl', allergens: answers({}) as typeof items[0]['data']['allergens'] };

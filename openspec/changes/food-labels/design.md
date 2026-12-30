@@ -45,6 +45,8 @@ Regeln beim Speichern: bei `ja` muss eine Marke den Namen der Gruppe enthalten (
 
 Ein bekanntes Allergenwort **außerhalb** einer Marke ist ein Fehler, bei „nein“ und auch bei „ja“, wenn genau diese Stelle keine Marke hat (`unmarkedAllergens`, dieselbe Funktion im Schema und in der Prüfliste). Bekannt sind die Namen aus Anhang II samt Wortformen, nicht jede Zutat, die ein Allergen enthält („Sahne“ bei Milch „nein“ fällt nicht auf). Meint das Wort kein Allergen (Kokosmilch, Muskatnuss, Buchweizen, glutenfreie Weizenstärke), steht das je Wort in `exceptions: [{allergen, word}]` der Fassung und muss vor der Freigabe bestätigt werden. Bestand ohne diese Regel sperrt die Prüfliste. Im Formular der Zutat gibt es keinen Knopf, der mehrere Gruppen auf einmal beantwortet.
 
+Ist eine Gruppe mit „nein“ beantwortet, sperren auch Wörter, die meist aus ihr stammen („Sahne“, „Tofu“, „Grieß“), bis sie „ja“ sagt oder eine Ausnahme je Wort festhält. Die Liste (`TYPICAL`) ist eine Hilfe und nie vollständig.
+
 Neben „nein“ stehen zwei Hilfetexte: die Ausnahmen in Anhang II (etwa Glukosesirup aus Weizen, vollständig raffiniertes Sojaöl) und die Schwelle für Sulfite, 10 mg/kg, bezogen auf das verzehrfertige Erzeugnis. Ändert eine Person nur Lieferant oder Notiz, entsteht trotzdem eine Fassung.
 
 Ein überschriebener BLS-Wert behält den Originalwert (`blsValue`), damit der Rechenweg beide zeigt. Modifizierte Stärke braucht nur den Klassennamen (Anhang VII Teil C).

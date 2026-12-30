@@ -73,9 +73,10 @@ export function runChecks({ draft: d, items, calculation: c, missingMm, dish, no
     const signs = noGlyph(t).join(' ');
     if (signs) block('no-glyph', field, { message: `Diese Zeichen kann das Etikett nicht drucken: ${signs}` });
   }
-  for (const i of items) for (const { word, allergen, excepted } of unmarkedAllergens(i.data)) {
+  for (const i of items) for (const { word, allergen, typical, excepted } of unmarkedAllergens(i.data)) {
     const group = ALLERGEN[allergen];
     if (excepted) confirm('allergen-exception', 'recipe', { message: `Zutat „${i.name}“: „${word}“ ist mit Absicht nicht als Allergen (${group}) hervorgehoben, weil hier keins gemeint ist.` });
+    else if (typical) block('allergen-unmarked', 'recipe', { message: `Zutat „${i.name}“: „${word}“ stammt meist aus einem Allergen (${group}), beantwortet ist es mit „nein“. Leg eine neue Fassung der Zutat an und übernimm sie ins Rezept.` });
     else block('allergen-unmarked', 'recipe', { message: `Zutat „${i.name}“: „${word}“ nennt ein Allergen (${group}) und ist nicht hervorgehoben. Leg eine neue Fassung der Zutat an und übernimm sie ins Rezept.` });
   }
   for (const i of items) {

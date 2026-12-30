@@ -15,6 +15,10 @@ Das System MUSS (SHALL) Zutaten mit Etikett-Text, Nährwerten je 100 g, Quelle u
 - **WHEN** jemand „Weizenmehl“ ohne Hervorhebung speichert und Gluten mit „nein“ beantwortet
 - **THEN** lehnt das System ab und nennt das Wort
 
+#### Scenario: Lebensmittel, das meist aus einem Allergen stammt
+- **WHEN** jemand „Sahne“ speichert und Milch mit „nein“ beantwortet
+- **THEN** lehnt das System ab, bis Milch „ja“ ist oder eine Ausnahme für das Wort festgehalten ist
+
 #### Scenario: Zweite Stelle ohne Hervorhebung
 - **WHEN** „[[Milch]]pulver, Vollmilch“ mit Milch „ja“ gespeichert wird
 - **THEN** lehnt das System ab, weil „Vollmilch“ nicht hervorgehoben ist

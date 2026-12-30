@@ -7,6 +7,7 @@ import { installCommonForAll } from '../packs/install.ts';
 import { loadGrants, type Actor } from '../policy.ts';
 import { newToken } from '../sensors/index.ts';
 import { ingestReadings } from '../sensors/process.ts';
+import { seedDemoLabels } from './labels.ts';
 
 /** Marks an organisation that holds the demo kitchen of `seedDemoContent`; nothing is added anywhere else. */
 const DEMO_UNIT = 'Hackfleisch-Theke';
@@ -128,5 +129,7 @@ export async function seedDemoWave2(db: Db, org: string, now = new Date()): Prom
     });
     added.push('Dokument mit Ablaufdatum');
   }
+  // ---------- Two invented products with food labels, one of them outdated ----------
+  if (await seedDemoLabels(db, org, owner)) added.push('Etiketten');
   return added;
 }

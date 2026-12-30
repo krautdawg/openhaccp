@@ -19,6 +19,8 @@ Dieses Plugin verbindet Claude Code über MCP mit einem Betrieb in OpenHACCP. Du
 
 Was der Agent nie tut: Werte erfinden oder schätzen, vergangene Tage nachtragen, eine Sofortmaßnahme ausdenken, Einträge ändern oder löschen (eine Korrektur ist ein neuer Eintrag mit Begründung), Zugänge, Rollen, Tokens oder Prüf-Links verwalten. Er erfasst nur, was Du gerade selbst gemessen oder gesehen hast oder was ein Fühler geliefert hat.
 
+Etiketten für verpackte Ware kann der Agent entwerfen, und er sagt, was noch fehlt. Zutaten und Allergene bestätigen, Hinweise bestätigen, freigeben und drucken musst Du selbst im Browser.
+
 ## Zugriff entziehen
 
 **Einstellungen → Agenten → Trennen** in OpenHACCP. Das wirkt sofort: Der nächste Aufruf bekommt 401. Dort siehst Du auch jeden Aufruf des Agenten. Das Plugin entfernst Du mit `/plugin uninstall openhaccp@openhaccp`.
@@ -36,5 +38,6 @@ This plugin connects Claude Code to an OpenHACCP kitchen over MCP. You sign in o
 - Install: `/plugin marketplace add krautdawg/openhaccp`, then `/plugin install openhaccp@openhaccp`. Enter your instance address when asked (for example `https://haccp.example.org`, without `/mcp`; the public demo is `https://haccp.saas-killer.de`, enter no real data there), then run `/mcp`, choose `openhaccp` and sign in.
 - Skills: `tagesstand` (today's status), `kontrolle-erfassen` (record a check by dictation, asking for the corrective action when a limit is broken), `kontrolle-vorbereiten` (prepare for the food inspector), `wochenrueckblick` (weekly review), `betrieb-einrichten` (set up a kitchen from a trade pack), plus `openhaccp` with the ground rules. The skills are written in German; the agent answers in your language.
 - The agent never invents or estimates values, never backfills past days, never makes up a corrective action and never edits or deletes entries. It records only what you measured or saw just now, or what a sensor delivered.
+- Labels for packaged food: the agent can draft them and names what is still open. Confirming ingredients, allergens and hints, releasing and printing stays with you in the browser.
 - Revoke access under **Settings → Agents → Disconnect**; the next call gets 401. Uninstall with `/plugin uninstall openhaccp@openhaccp`.
 - Privacy: no code runs on your machine and no token is stored in a file; the only address used is `<instance_url>/mcp`. Every agent call is logged on the instance for you.

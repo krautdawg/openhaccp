@@ -29,6 +29,7 @@ import { type Actor, AUDIT_MODULES, can, level, loadGrants, MODULES, requirePerm
 import { patchOf } from '../../shared/patch.ts';
 import { haccpCounts } from '../haccp/query.ts';
 import { staffDueCount } from '../haccp/staffDue.ts';
+import { outdatedLabelCount } from '../labels/store.ts';
 import { orgToday } from '../tenant.ts';
 
 CONSTRAINT_MESSAGES.role_organization_id_name_key = 'Eine Rolle mit diesem Namen gibt es schon.';
@@ -455,6 +456,7 @@ export const accessRoutes: FastifyPluginAsyncZod = async (app) => {
         openFindings: can(actor, 'deviations', 'read') ? haccp!.openFindings : null,
         overdueFindings: can(actor, 'deviations', 'read') ? haccp!.overdueFindings : null,
         sensorAlarms: can(actor, 'plan', 'read') && haccp ? haccp.sensorAlarms : null,
+        outdatedLabels: can(actor, 'labels', 'read') ? await outdatedLabelCount(db, org) : null,
         // Critical actions (new accesses, roles, exports) need the second factor, so it comes first for whoever does them.
         setup: { mfa: actor.mfa && (actor.mfa.required || level(actor, 'settings') === 'write') ? actor.mfa.enrolled : null, orgDetails: !!(o.street && o.postal_code && o.city && o.email), persons: persons === null ? null : persons > 0, users: users === null ? null : users > 1, haccp: settings === null ? null : !!settings?.onboarded_at },
       };

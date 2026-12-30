@@ -12,7 +12,7 @@ import { actorFromRequest } from './auth/session.ts';
 import { config } from './config.ts';
 import type { Db } from './db.ts';
 import type { Actor } from './policy.ts';
-import { errorHandler, Problem, sendProblem } from './http/problem.ts';
+import { errorHandler, Problem, sendProblem, unstorable } from './http/problem.ts';
 import { authRoutes } from './routes/auth.ts';
 import { accessRoutes } from './routes/access.ts';
 import { messageRoutes } from './routes/messages.ts';
@@ -37,6 +37,7 @@ import { deviationRoutes } from './routes/haccp/deviations.ts';
 import { staffRoutes } from './routes/haccp/staff.ts';
 import { supplierRoutes } from './routes/haccp/suppliers.ts';
 import { allergenRoutes } from './routes/haccp/allergens.ts';
+import { labelRoutes } from './routes/haccp/labels.ts';
 import { conceptRoutes } from './routes/haccp/concept.ts';
 import { exportRoutes } from './routes/haccp/exports.ts';
 import { inspectRoutes } from './routes/haccp/inspect.ts';
@@ -135,6 +136,11 @@ export async function buildApp(db: Db, opts: { logger?: boolean; serveWeb?: bool
     if (String(route.method) === 'PATCH' && route.schema?.body) patchBodies.set(route.url, route.schema.body);
     if (route.schema && !route.schema.operationId) route.schema.operationId = operationIdOf(String(route.method), route.url);
   });
+  // PostgreSQL stores neither NUL nor half a surrogate pair: refused here for every route, before anything reads the input.
+  app.addHook('preValidation', async (req) => {
+    const field = unstorable({ params: req.params, query: req.query, body: req.body });
+    if (field !== null) throw new Problem(400, 'validation', 'Die Eingaben sind nicht gültig.', undefined, { errors: [{ field, message: 'Der Text enthält ein Zeichen, das sich nicht speichern lässt.' }] });
+  });
   // An empty PATCH changes nothing: answered here, before a handler builds an UPDATE without columns (invalid SQL)
   // or writes an audit event for nothing.
   app.addHook('preHandler', async (req) => {
@@ -214,6 +220,7 @@ export async function buildApp(db: Db, opts: { logger?: boolean; serveWeb?: bool
       await api.register(staffRoutes);
       await api.register(supplierRoutes);
       await api.register(allergenRoutes);
+      await api.register(labelRoutes);
       await api.register(conceptRoutes);
       await api.register(exportRoutes);
       await api.register(inspectRoutes);

@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { config } from '../src/server/config.ts';
+import { BREAD, BREAD_DRAFT, breadRecipe } from '../src/server/demo/labels.ts';
+import type { LabelCheck } from '../src/shared/labels/label.ts';
 import { client, enrollTotp, reset, setupOrganization, testApp, userWithRole } from './helpers.ts';
 
 /**
@@ -12,6 +14,8 @@ const ctx = await testApp();
 afterAll(() => ctx.close());
 
 const SECRET = { lastName: 'Zzyzxperson', email: 'zzyzx@example.org', note: 'Notiz-Qwertz-intern', birthDate: '1977-07-17' };
+/** A recipe amount that appears nowhere else. */
+const RECIPE_AMOUNT = '1003.457';
 let adminCookie: string;
 let ids: string[] = [];
 let personId: string;
@@ -28,8 +32,24 @@ beforeAll(async () => {
   const folder = (await admin.post('/folders', { name: 'Akten' })).body;
   const file = (await ctx.app.inject({ method: 'POST', url: `/api/v1/files?personId=${p.id}`, headers: { cookie: adminCookie, 'content-type': 'application/octet-stream', 'x-file-name': 'akte.pdf' }, payload: 'akte' })).json();
   const view = (await admin.post('/person-views', { name: 'Ansicht', params: 'q=z' })).body;
-  ids = [p.id, consent.id, task.id, folder.id, file.id, view.id].filter(Boolean);
-  expect(ids).toHaveLength(6);
+  // Food labels: recipes are trade secrets, so their amounts are scanned for like a person's data.
+  const versions: Record<string, string> = {};
+  let ingredient = '';
+  for (const [key, b] of Object.entries(BREAD)) {
+    const i = (await admin.post('/labels/ingredients', b)).body.ingredient;
+    versions[key] = i.current.id;
+    ingredient = i.id;
+  }
+  const recipe = breadRecipe(versions as Parameters<typeof breadRecipe>[0]);
+  recipe.items[0]!.amountG = Number(RECIPE_AMOUNT);
+  const labelRecipe = (await admin.post('/labels/recipes', { name: 'Hausbrot', ...recipe })).body.recipe.id;
+  const label = (await admin.post('/labels/labels', { recipeId: labelRecipe, draft: BREAD_DRAFT })).body.label.id;
+  const seen = (await admin.get(`/labels/labels/${label}/checks`)).body as { checks: LabelCheck[]; contentHash: string };
+  const released = (await ctx.app.inject({ method: 'POST', url: `/api/v1/labels/labels/${label}/release`, headers: { cookie: adminCookie, 'if-match': '*', 'idempotency-key': crypto.randomUUID() }, payload: { contentHash: seen.contentHash, confirmed: seen.checks.map((c) => c.key) } })).json();
+  const release = released.label.currentRelease.id;
+  const print = (await admin.post(`/labels/releases/${release}/print`, { date: null, datePlace: 'Deckel', lot: '1', copies: 1, layout: 'single' })).body.id;
+  ids = [p.id, consent.id, task.id, folder.id, file.id, view.id, ingredient, labelRecipe, label, release, print].filter(Boolean);
+  expect(ids).toHaveLength(11);
 });
 
 /** Every route of a method from the OpenAPI document, with path parameters filled in (lists also filtered by the person). */
@@ -82,14 +102,15 @@ describe('permission attacks', () => {
     const admin = client(ctx.app, { cookie: adminCookie });
     await admin.post('/roles', { name: 'Nur Aufgaben', permissions: { persons: 'none', documents: 'read' } });
     const helper = await userWithRole(ctx.app, adminCookie, 'Nur Aufgaben', 'helfer@example.org');
-    expect(await scan(helper, Object.values(SECRET))).toEqual([]);
+    expect(await scan(helper, [...Object.values(SECRET), RECIPE_AMOUNT])).toEqual([]);
     expect(await writes(helper)).toEqual([]);
   });
 
   it('the scanner itself works: an admin does see the data', async () => {
-    const leaks = await scan(adminCookie, [SECRET.lastName, SECRET.note]);
+    const leaks = await scan(adminCookie, [SECRET.lastName, SECRET.note, RECIPE_AMOUNT]);
     console.log(`scanned ${urls().length} URLs; admin sees ${leaks.length} hits`);
     expect(leaks.some((l) => l.includes(SECRET.note))).toBe(true);
+    expect(leaks.some((l) => l.includes(RECIPE_AMOUNT))).toBe(true);
   });
 
   it('an admin of another organisation on the same installation sees and changes nothing of this one', async () => {
@@ -102,7 +123,7 @@ describe('permission attacks', () => {
     // With a fresh second factor, so critical routes run up to their organisation filter instead of stopping at step-up.
     await enrollTotp(ctx.app, other);
     // The sign-in branding is public and follows the host, not the session: it names the host's organisation to anyone.
-    const leaks = (await scan(other, [...Object.values(SECRET), 'Musterorganisation Lindenhof'])).filter((l) => !l.startsWith('/api/v1/public/branding'));
+    const leaks = (await scan(other, [...Object.values(SECRET), RECIPE_AMOUNT, 'Musterorganisation Lindenhof'])).filter((l) => !l.startsWith('/api/v1/public/branding'));
     expect(leaks).toEqual([]);
     expect(await writes(other)).toEqual([]);
     // Routes that take the first organisation's ids in the body.

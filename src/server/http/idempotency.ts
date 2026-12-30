@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { sql } from 'kysely';
 import type { Db } from '../db.ts';
 import { requirePermission, type Module } from '../policy.ts';
-import { Problem } from './problem.ts';
+import { loggable, Problem } from './problem.ts';
 
 /**
  * POST routes whose repeat would create a second object: they need an `Idempotency-Key` header. Each names the module
@@ -16,6 +16,8 @@ export const IDEMPOTENT_ROUTES: Record<string, Module> = {
   '/api/v1/checks/entries/:id/corrections': 'checks',
   // The offline queue retries photo uploads with the same key (design.md of haccp-wave-2, §3).
   '/api/v1/checks/files': 'checks',
+  // A repeated print request must not record a second print.
+  '/api/v1/labels/releases/:id/print': 'labels',
 };
 const TTL_HOURS = 24;
 
@@ -65,7 +67,7 @@ export function registerIdempotency(app: FastifyInstance, db: Db) {
     const q = db.updateTable('idempotency_key').where('organization_id', '=', req.actor.organizationId).where('actor', '=', id.actor).where('key', '=', id.key);
     if (reply.statusCode >= 200 && reply.statusCode < 300) {
       if (typeof payload !== 'string' && payload !== null && payload !== undefined) req.log.warn({ route: req.routeOptions.url }, 'idempotent route sent a non-text body; replay disabled');
-      else await q.set({ status_code: reply.statusCode, response: (payload as string | null) ?? '', content_type: String(reply.getHeader('content-type') ?? 'application/json') }).execute().catch((err) => req.log.error({ err }, 'idempotency result not stored; key stays pending'));
+      else await q.set({ status_code: reply.statusCode, response: (payload as string | null) ?? '', content_type: String(reply.getHeader('content-type') ?? 'application/json') }).execute().catch((err) => req.log.error({ err: loggable(err) }, 'idempotency result not stored; key stays pending'));
     } else if (reply.statusCode < 500) {
       // A refusal changed nothing: the key is free for the corrected retry.
       await db.deleteFrom('idempotency_key').where('organization_id', '=', req.actor.organizationId).where('actor', '=', id.actor).where('key', '=', id.key).execute();

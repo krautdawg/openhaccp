@@ -67,12 +67,14 @@ describe('demo mode', () => {
   }, 120_000);
 
   it('adds the wave-2 demo parts to a kitchen seeded before, once, and leaves other organisations alone', async () => {
-    const { me } = await setupOrganization(ctx.app, { organizationName: 'Staging-Küche' });
+    const { me, cookie: demoCookie } = await setupOrganization(ctx.app, { organizationName: 'Staging-Küche' });
     const org: string = me.organization.id;
     expect(await seedDemoWave2(ctx.db, org)).toEqual([]);
     await seedDemoContent(ctx.db, org);
     const before = await ctx.db.selectFrom('check_entry').select('id').where('organization_id', '=', org).execute();
-    expect(await seedDemoWave2(ctx.db, org)).toEqual(['Bereich Küche', 'Bereich Lager', 'Vorfall', 'Betriebsbegehung mit Mangel', 'Fühler Kühlschrank 1', 'Dokument mit Ablaufdatum']);
+    expect(await seedDemoWave2(ctx.db, org)).toEqual(['Bereich Küche', 'Bereich Lager', 'Vorfall', 'Betriebsbegehung mit Mangel', 'Fühler Kühlschrank 1', 'Dokument mit Ablaufdatum', 'Etiketten']);
+    const labels = (await client(ctx.app, { cookie: demoCookie }).get('/labels/labels')).body as { status: string }[];
+    expect(labels.map((l) => l.status).sort()).toEqual(['outdated', 'released']);
     expect(await seedDemoWave2(ctx.db, org)).toEqual([]);
     expect(await ctx.db.selectFrom('area').select('id').where('organization_id', '=', org).execute()).toHaveLength(2);
     expect(await ctx.db.selectFrom('finding').select('title').where('organization_id', '=', org).execute()).toHaveLength(1);

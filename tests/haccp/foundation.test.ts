@@ -19,11 +19,11 @@ type Role = 'owner' | 'lead' | 'staff' | 'station' | 'reader';
 type Lvl = 'read' | 'write';
 /** The built-in role matrix (design.md D1, spec haccp-navigation-roles). */
 const PERMS: Record<Role, Partial<Record<string, Lvl>>> = {
-  owner: { checks: 'write', plan: 'write', deviations: 'write', staff: 'write', allergens: 'write', suppliers: 'write', haccp: 'write', exports: 'write' },
-  lead: { checks: 'write', plan: 'write', deviations: 'write', staff: 'write', allergens: 'write', suppliers: 'write', haccp: 'write', exports: 'write' },
+  owner: { checks: 'write', plan: 'write', deviations: 'write', staff: 'write', allergens: 'write', suppliers: 'write', haccp: 'write', exports: 'write', labels: 'write' },
+  lead: { checks: 'write', plan: 'write', deviations: 'write', staff: 'write', allergens: 'write', suppliers: 'write', haccp: 'write', exports: 'write', labels: 'write' },
   staff: { checks: 'write', plan: 'read', deviations: 'read', allergens: 'read', suppliers: 'read', haccp: 'read' },
   station: { checks: 'write', allergens: 'read' },
-  reader: { checks: 'read', plan: 'read', deviations: 'read', staff: 'read', allergens: 'read', suppliers: 'read', haccp: 'read', exports: 'read' },
+  reader: { checks: 'read', plan: 'read', deviations: 'read', staff: 'read', allergens: 'read', suppliers: 'read', haccp: 'read', exports: 'read', labels: 'read' },
 };
 const allows = (r: Role, module: string, level: Lvl) => {
   const have = PERMS[r][module];
@@ -50,6 +50,7 @@ const ROUTES: [method: 'get' | 'post' | 'del', url: string, module: string, leve
   ['post', `/suppliers/${id}/archive`, 'suppliers', 'write'],
   ['get', '/allergens/dishes', 'allergens', 'read'],
   ['post', `/allergens/dishes/${id}/archive`, 'allergens', 'write'],
+  ['get', '/labels/labels', 'labels', 'read'],
   ['get', '/haccp/concept', 'haccp', 'read'],
   ['del', '/haccp/concept/draft', 'haccp', 'write'],
   ['get', '/exports/inspector-links', 'exports', 'write'],

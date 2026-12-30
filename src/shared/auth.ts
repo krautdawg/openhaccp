@@ -96,5 +96,7 @@ export const overviewCounts = z.object({
   openFindings: z.number().int().nullable().default(null),
   overdueFindings: z.number().int().nullable().default(null),
   sensorAlarms: z.number().int().nullable().default(null),
+  /** Released food labels whose recipe or an ingredient has a newer version; null without read access to labels. */
+  outdatedLabels: z.number().int().nullable().default(null),
 });
 export type OverviewCounts = z.infer<typeof overviewCounts>;

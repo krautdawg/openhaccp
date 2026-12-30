@@ -55,7 +55,7 @@ Sichere Datenbank (`pg_dump`) und das Datei-Volume (`/data`) zusammen und kopier
 
 Hochgeladene Dateien verschlüsselt die App mit `DATA_KEY`; Dateien aus älteren Versionen bleiben lesbar, liegen aber weiter unverschlüsselt. Die Datenbank verschlüsselt die App nicht: Dafür braucht der Server eine verschlüsselte Festplatte (zum Beispiel LUKS).
 
-Jede Anonymisierung steht in der Datenbank (`erasure_log`) und wird an `FILES_DIR/erasure-log.jsonl` angehängt. Beim Start anonymisiert der Server jede Person aus dieser Datei erneut, die eine zurückgespielte Datenbank wiedergebracht hat. Behalte beim Zurückspielen deshalb die aktuelle `erasure-log.jsonl`.
+Jede Anonymisierung steht in der Datenbank (`erasure_log`) und wird an `FILES_DIR/erasure-log.jsonl` angehängt. Beim Start anonymisiert der Server jede Person aus dieser Datei erneut, die eine zurückgespielte Datenbank wiedergebracht hat. Behalte beim Zurückspielen deshalb die aktuelle `/data/files/erasure-log.jsonl`.
 
 Mit den Compose-Dateien aus `deploy/` (hinter einem eigenen Proxy überall zusätzlich `-f deploy/compose.external.yml`):
 
@@ -69,7 +69,7 @@ git pull && $dc up -d --build
 $dc stop app
 $dc exec -T db dropdb -U openapps openapps && $dc exec -T db createdb -U openapps openapps
 $dc exec -T db pg_restore -U openapps -d openapps --exit-on-error < ../db.dump
-$dc run --rm -T --no-deps --entrypoint tar app -C /data --exclude ./erasure-log.jsonl -xzf - < ../files.tgz
+$dc run --rm -T --no-deps --entrypoint tar app -C /data --exclude ./files/erasure-log.jsonl -xzf - < ../files.tgz
 $dc up -d
 ```
 

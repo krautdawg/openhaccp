@@ -15,6 +15,6 @@
 
 ## 3. Prüfung
 
-- [ ] 3.1 Fachrecht und Rechnung, unabhängig
-- [ ] 3.2 Sicherheit und Datentrennung, unabhängig
-- [ ] 3.3 Funde beheben, Oberfläche bei 390, 768 und 1280 px in beiden Themen prüfen, alle Prüfungen und Docker-Build grün
+- [x] 3.1 Fachrecht und Rechnung, unabhängig
+- [x] 3.2 Sicherheit und Datentrennung, unabhängig
+- [x] 3.3 Funde beheben, Oberfläche bei 390, 768 und 1280 px in beiden Themen prüfen, alle Prüfungen und Docker-Build grün

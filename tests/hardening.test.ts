@@ -1,5 +1,5 @@
 import { sql } from 'kysely';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDb, type Db } from '../src/server/db.ts';
 import { client, reset, setupOrganization, testApp, url, userWithRole } from './helpers.ts';
 
@@ -21,16 +21,23 @@ describe('hardening', () => {
     const lost: unknown[] = [];
     const onError = (e: unknown) => void lost.push(e);
     process.on('uncaughtException', onError);
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     const db = createDb(url);
     try {
-      const kill = (pid: number) => sql`select pg_terminate_backend(${pid})`.execute(ctx.db).then(() => new Promise((r) => setTimeout(r, 200)));
       const pid = async (d: Db) => (await sql<{ p: number }>`select pg_backend_pid() as p`.execute(d)).rows[0]!.p;
+      // The listener has spoken once Node knows of the loss; the signal alone says nothing about that.
+      const kill = async (id: number) => {
+        logged.mockClear();
+        await sql`select pg_terminate_backend(${id})`.execute(ctx.db);
+        await vi.waitFor(() => expect(logged).toHaveBeenCalledWith('database connection lost', expect.any(String)), 5000);
+      };
       await expect(db.transaction().execute(async (tx) => { await kill(await pid(tx)); await sql`select 1`.execute(tx); })).rejects.toThrow();
       await kill(await pid(db));
       expect(await pid(db)).toBeGreaterThan(0);
       expect(lost).toEqual([]);
     } finally {
       process.off('uncaughtException', onError);
+      logged.mockRestore();
       await db.destroy();
     }
   });

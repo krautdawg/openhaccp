@@ -1077,8 +1077,13 @@ export interface Database {
 export type AppUser = Selectable<AppUserTable>;
 
 export function createDb(connectionString: string) {
+  const pool = new pg.Pool({ connectionString, max: 10 });
+  // Without a listener a lost connection ends the whole process: idle ones report to the pool, those in use to their client.
+  const lost = (err: Error) => console.error('database connection lost', err.message);
+  pool.on('error', lost);
+  pool.on('connect', (client) => void client.on('error', lost));
   return new Kysely<Database>({
-    dialect: new PostgresDialect({ pool: new pg.Pool({ connectionString, max: 10 }) }),
+    dialect: new PostgresDialect({ pool }),
   });
 }
 

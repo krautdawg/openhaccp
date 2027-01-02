@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { localDay } from '../../src/server/haccp/due.ts';
 import { recordEntry } from '../../src/server/haccp/entries.ts';
 import { loadExport } from '../../src/server/haccp-export/data.ts';
 import { csvCell } from '../../src/server/haccp-export/csv.ts';
@@ -37,19 +38,20 @@ beforeEach(async () => {
 
 describe('inspector PDF', () => {
   it('numbers each export per year and audits range, head hash and checksum', async () => {
+    const year = localDay(new Date(), 'Europe/Berlin').slice(0, 4);
     const a = await ctx.app.inject({ method: 'POST', url: '/api/v1/exports/inspection.pdf', headers: { cookie: k.cookies.owner, 'content-type': 'application/json' }, payload: NOV });
     expect(a.statusCode).toBe(200);
     expect(a.headers['content-type']).toBe('application/pdf');
     expect(a.rawPayload.subarray(0, 5).toString()).toBe('%PDF-');
-    expect(a.headers['x-export-number']).toBe('2026-0001');
+    expect(a.headers['x-export-number']).toBe(`${year}-0001`);
     const b = await ctx.app.inject({ method: 'POST', url: '/api/v1/exports/inspection.pdf', headers: { cookie: k.cookies.owner, 'content-type': 'application/json' }, payload: NOV });
-    expect(b.headers['x-export-number']).toBe('2026-0002');
+    expect(b.headers['x-export-number']).toBe(`${year}-0002`);
 
     const ev = await ctx.db.selectFrom('audit_event').select(['diff', 'actor_label']).where('action', '=', 'export.inspector_pdf').orderBy('at').execute();
     expect(ev).toHaveLength(2);
     const diff = ev[0]!.diff as Record<string, unknown>;
     const head = await ctx.db.selectFrom('check_entry').select(['seq', 'hash']).where('organization_id', '=', k.org).orderBy('seq', 'desc').limit(1).executeTakeFirstOrThrow();
-    expect(diff).toMatchObject({ number: '2026-0001', from: NOV.from, to: NOV.to, headSeq: head.seq, headHash: head.hash, chainOk: true, sha256: createHash('sha256').update(a.rawPayload).digest('hex') });
+    expect(diff).toMatchObject({ number: `${year}-0001`, from: NOV.from, to: NOV.to, headSeq: head.seq, headHash: head.hash, chainOk: true, sha256: createHash('sha256').update(a.rawPayload).digest('hex') });
     expect(ev[0]!.actor_label).toBe('Erika Mustermann');
   });
 

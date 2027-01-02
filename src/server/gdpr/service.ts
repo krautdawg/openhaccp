@@ -126,7 +126,7 @@ export async function replayErasures(db: Db, log: { warn: (msg: string) => void 
   for (const o of purged) {
     if (!(await db.selectFrom('organization').select('id').where('id', '=', o).executeTakeFirst())) continue;
     try {
-      await purgeTenant(db, o);
+      await purgeTenant(db, o, undefined, true);
       log.warn(`organisation ${o} deleted again after a restore`);
       n++;
     } catch (err) {

@@ -9,7 +9,7 @@ import { config } from '../src/server/config.ts';
 import { encrypt } from '../src/server/crypto.ts';
 import type { Db } from '../src/server/db.ts';
 import { replayErasures } from '../src/server/gdpr/service.ts';
-import { purgeTenant } from '../src/server/tenantPurge.ts';
+import { purgeTenant, recordPurgeFile, withdrawIfThere } from '../src/server/tenantPurge.ts';
 import { client, enrollTotp, reset, testApp } from './helpers.ts';
 
 config.filesDir = await mkdtemp(join(tmpdir(), 'ov-tenants-'));
@@ -142,6 +142,36 @@ describe('managed hosting (several organisations)', () => {
     await vi.waitFor(async () => expect(await last()).toMatchObject({ o: a.id, purge: false }), 5000);
     await replayErasures(ctx.db, { warn: () => {} });
     expect((await operator('GET', '/tenants')).json()).toHaveLength(1);
+  });
+
+  it('a deletion that cannot be repeated after a restore is tried again at the next start', async () => {
+    const a = await tenant('Organisation A', 'kunde-a.example.org', 'admin-a@example.org');
+    await recordPurgeFile(a.id);
+    // The restored database refuses: a reference from another schema.
+    await sql`create schema if not exists replay_test`.execute(ctx.db);
+    await sql`create table replay_test.holds (organization_id uuid references public.organization(id))`.execute(ctx.db);
+    try {
+      await sql`insert into replay_test.holds values (${a.id})`.execute(ctx.db);
+      await expect(replayErasures(ctx.db, { warn: () => {} })).rejects.toThrow();
+      expect((await operator('GET', '/tenants')).json()).toHaveLength(1);
+    } finally {
+      await sql`drop schema replay_test cascade`.execute(ctx.db);
+    }
+    await replayErasures(ctx.db, { warn: () => {} });
+    expect((await operator('GET', '/tenants')).json()).toHaveLength(0);
+  });
+
+  it('withdraws the intent only once the commit under way is decided', async () => {
+    const a = await tenant('Organisation A', 'kunde-a.example.org', 'admin-a@example.org');
+    let withdrawn: Promise<boolean> | undefined;
+    const slow = { transaction: () => ({ execute: <T>(run: (tx: Db) => Promise<T>) => ctx.db.transaction().execute(async (tx) => {
+      const r = await run(tx);
+      withdrawn = withdrawIfThere(ctx.db, a.id);
+      await new Promise((done) => setTimeout(done, 300));
+      return r;
+    }) }) } as unknown as Db;
+    await purgeTenant(slow, a.id);
+    expect(await withdrawn).toBe(false);
   });
 
   it('catches a reference from another schema, keeps the OIDC secret out of the export, and records operator actions', async () => {

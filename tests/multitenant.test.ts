@@ -1,13 +1,15 @@
-import { mkdtemp } from 'node:fs/promises';
+import { mkdtemp, readFile } from 'node:fs/promises';
 import { BRAND } from '../src/shared/brand.ts';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import { sql } from 'kysely';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { config } from '../src/server/config.ts';
 import { encrypt } from '../src/server/crypto.ts';
+import type { Db } from '../src/server/db.ts';
 import { replayErasures } from '../src/server/gdpr/service.ts';
+import { purgeTenant, recordPurgeFile, withdrawIfThere } from '../src/server/tenantPurge.ts';
 import { client, enrollTotp, reset, testApp } from './helpers.ts';
 
 config.filesDir = await mkdtemp(join(tmpdir(), 'ov-tenants-'));
@@ -123,6 +125,53 @@ describe('managed hosting (several organisations)', () => {
     expect(await count(a.id)).toBe(before);
     expect((await operator('GET', '/tenants')).json()).toHaveLength(2);
     expect((await sql<{ r: string }>`select current_setting('session_replication_role') as r`.execute(ctx.db)).rows[0]!.r).toBe('origin');
+  });
+
+  it('a deletion that fails together with the database is not repeated at a later start', async () => {
+    const a = await tenant('Organisation A', 'kunde-a.example.org', 'admin-a@example.org');
+    let call = 0;
+    const broken = {
+      transaction: () => ({ execute: <T>(run: (tx: Db) => Promise<T>) => {
+        call++;
+        if (call === 2) return Promise.reject(new Error('connection refused'));
+        return ctx.db.transaction().execute(async (tx) => { const r = await run(tx); if (call === 1) throw new Error('connection lost'); return r; });
+      } }),
+    } as unknown as Db;
+    await expect(purgeTenant(broken, a.id)).rejects.toThrow('connection lost');
+    const last = async () => JSON.parse((await readFile(join(config.filesDir, 'erasure-log.jsonl'), 'utf8')).trim().split('\n').at(-1)!);
+    await vi.waitFor(async () => expect(await last()).toMatchObject({ o: a.id, purge: false }), 5000);
+    await replayErasures(ctx.db, { warn: () => {} });
+    expect((await operator('GET', '/tenants')).json()).toHaveLength(1);
+  });
+
+  it('a deletion that cannot be repeated after a restore is tried again at the next start', async () => {
+    const a = await tenant('Organisation A', 'kunde-a.example.org', 'admin-a@example.org');
+    await recordPurgeFile(a.id);
+    // The restored database refuses: a reference from another schema.
+    await sql`create schema if not exists replay_test`.execute(ctx.db);
+    await sql`create table replay_test.holds (organization_id uuid references public.organization(id))`.execute(ctx.db);
+    try {
+      await sql`insert into replay_test.holds values (${a.id})`.execute(ctx.db);
+      await expect(replayErasures(ctx.db, { warn: () => {} })).rejects.toThrow();
+      expect((await operator('GET', '/tenants')).json()).toHaveLength(1);
+    } finally {
+      await sql`drop schema replay_test cascade`.execute(ctx.db);
+    }
+    await replayErasures(ctx.db, { warn: () => {} });
+    expect((await operator('GET', '/tenants')).json()).toHaveLength(0);
+  });
+
+  it('withdraws the intent only once the commit under way is decided', async () => {
+    const a = await tenant('Organisation A', 'kunde-a.example.org', 'admin-a@example.org');
+    let withdrawn: Promise<boolean> | undefined;
+    const slow = { transaction: () => ({ execute: <T>(run: (tx: Db) => Promise<T>) => ctx.db.transaction().execute(async (tx) => {
+      const r = await run(tx);
+      withdrawn = withdrawIfThere(ctx.db, a.id);
+      await new Promise((done) => setTimeout(done, 300));
+      return r;
+    }) }) } as unknown as Db;
+    await purgeTenant(slow, a.id);
+    expect(await withdrawn).toBe(false);
   });
 
   it('catches a reference from another schema, keeps the OIDC secret out of the export, and records operator actions', async () => {

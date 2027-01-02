@@ -22,9 +22,10 @@ export const lockOrganization = (tx: Db, organizationId: string) => sql`select p
  * The deletion is written to the erasure log file (and synced) before anything is deleted, then to operator_event,
  * so restoring an older backup deletes the organisation again at start-up (replayErasures); a deletion that fails after the
  * intent is written stays pending and is repeated at the next start. Files go with the next sweep (sweepFiles removes unreferenced blobs).
+ * With `replay` the intent is in the file already and stays there when the deletion fails: the next start must try again.
  * With `confirmHostname`, the organisation's host name is checked inside the transaction, on the locked row.
  */
-export async function purgeTenant(db: Db, organizationId: string, confirmHostname?: string) {
+export async function purgeTenant(db: Db, organizationId: string, confirmHostname?: string, replay = false) {
   let intent = false;
   const counts = await db.transaction().execute(async (tx) => {
     const su = await sql<{ ok: boolean }>`select rolsuper as ok from pg_roles where rolname = current_user`.execute(tx);
@@ -34,8 +35,9 @@ export async function purgeTenant(db: Db, organizationId: string, confirmHostnam
     if (!o) throw notFound('Organisation');
     if (confirmHostname !== undefined && (!o.hostname || confirmHostname !== o.hostname)) throw new Problem(400, 'validation', 'Zur Bestätigung den Hostnamen der Organisation angeben.', undefined, { errors: [{ field: 'confirmHostname', message: 'Stimmt nicht mit dem Hostnamen überein.' }] });
     // The intent first: a crash or a full disk after the commit must not leave a deletion that a restore undoes.
-    await recordPurgeFile(organizationId);
-    intent = true;
+    // Set first: a write that fails half way may have left its line.
+    intent = !replay;
+    if (intent) await recordPurgeFile(organizationId);
     await sql`set local session_replication_role = replica`.execute(tx);
     const counts: Record<string, number> = {};
     const del = async (table: string, q: Promise<{ numAffectedRows?: bigint }>) => {
@@ -55,10 +57,31 @@ export async function purgeTenant(db: Db, organizationId: string, confirmHostnam
     return counts;
   }).catch(async (err: unknown) => {
     // Rolled back (the organisation is still there): the intent is withdrawn, so a restart does not try again.
-    if (intent && (await db.selectFrom('organization').select('id').where('id', '=', organizationId).executeTakeFirst())) await recordPurgeFile(organizationId, false);
+    if (intent) await withdrawIntent(db, organizationId);
     throw err;
   });
   return counts;
+}
+
+/** Under the row lock, like the intent itself: another deletion under way is waited for, and the lines stay in the order of the events. */
+export const withdrawIfThere = (db: Db, organizationId: string) => db.transaction().execute(async (tx) => {
+  await sql`set local lock_timeout = '5s'`.execute(tx);
+  if (!(await tx.selectFrom('organization').select('id').where('id', '=', organizationId).forUpdate().executeTakeFirst())) return false;
+  await recordPurgeFile(organizationId, false);
+  return true;
+});
+
+/**
+ * With the database gone nobody knows whether the deletion went through. It is asked again until it answers: an intent left
+ * behind would delete the organisation at some later start, also one that has come back since. A crash meanwhile is fine, the
+ * start repeats the deletion before anybody can sign in.
+ */
+async function withdrawIntent(db: Db, organizationId: string, waitMs = 1000) {
+  try {
+    await withdrawIfThere(db, organizationId);
+  } catch {
+    setTimeout(() => void withdrawIntent(db, organizationId, Math.min(waitMs * 2, 60_000)), waitMs).unref();
+  }
 }
 
 /** The same file as person erasures: `ovctl restore` keeps it, and start-up replays it. */

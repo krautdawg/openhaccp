@@ -1,3 +1,4 @@
+import nodemailer from 'nodemailer';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { processQueue } from '../src/server/mail/worker.ts';
 import { setMailer } from '../src/server/mail/transport.ts';
@@ -91,6 +92,15 @@ describe('messages', () => {
     expect(await processQueue(ctx.db)).toBe(0);
     await admin.post('/mail/resume', {});
     expect((await admin.get('/organization')).body.mailPausedReason).toBeNull();
+
+    // So does a sender that nodemailer refuses before it asks any server.
+    await ctx.db.updateTable('delivery').set({ next_attempt_at: new Date(0) }).execute();
+    const real = nodemailer.createTransport({ jsonTransport: true });
+    setMailer({ sendMail: (m: object) => real.sendMail({ ...m, from: 'kein Absender' }) } as never);
+    await processQueue(ctx.db);
+    expect((await admin.get('/organization')).body.mailPausedReason).toContain('Invalid sender');
+    expect((await admin.get(`/messages/${t.body.id}`)).body.deliveries[0].status).toBe('queued');
+    await admin.post('/mail/resume', {});
   });
 
   it('mails invitations to new users with edited system texts, and lets admins block and unblock addresses', async () => {

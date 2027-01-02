@@ -20,7 +20,7 @@ export function deliveryFromToken(token: string) {
 export const emailHash = (email: string) => blindIndex(`email:${email.trim().toLowerCase()}`);
 
 const MAX_ATTEMPTS = 3;
-type SmtpError = { responseCode?: number; code?: string; rejected?: unknown[] };
+type SmtpError = { responseCode?: number; code?: string; command?: string; rejected?: unknown[] };
 /** Only a 5xx answer to the recipient itself (RCPT TO) means the mailbox is dead. */
 const isBounce = (err: unknown) => {
   const e = err as SmtpError;
@@ -29,7 +29,7 @@ const isBounce = (err: unknown) => {
 /** Login, connection or sender refusals are the organisation's setup, not the person's address: pause the queue. */
 const isSetupError = (err: unknown) => {
   const e = err as SmtpError;
-  return ['EAUTH', 'ECONNECTION', 'ESOCKET', 'ETIMEDOUT', 'EDNS', 'ETLS'].includes(e.code ?? '') || (e.code === 'EENVELOPE' && (e.responseCode ?? 0) >= 500 && !e.rejected?.length);
+  return ['EAUTH', 'ECONNECTION', 'ESOCKET', 'ETIMEDOUT', 'EDNS', 'ETLS'].includes(e.code ?? '') || (e.code === 'EENVELOPE' && ((e.responseCode ?? 0) >= 500 || e.command === 'API') && !e.rejected?.length); // API: nodemailer itself refused the sender
 };
 
 /**
